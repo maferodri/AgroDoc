@@ -1,6 +1,6 @@
 /**
  * Documento: estilos del panel de administración.
- * Define la tarjeta de cada usuario y el encabezado del dashboard.
+ * Define la barra lateral, la tarjeta de cada usuario y el encabezado.
  */
 import { StyleSheet } from 'react-native';
 
@@ -8,7 +8,17 @@ export const getStyles = ({ colors, spacing, radius, shadow, typography }) =>
     StyleSheet.create({
         screen: {
             flex: 1,
+            flexDirection: 'row',
             minHeight: '100vh',
+            backgroundColor: colors.background,
+        },
+        sidebar: {
+            width: 320,
+            borderRightWidth: 1,
+            borderRightColor: colors.border,
+        },
+        main: {
+            flex: 1,
             backgroundColor: colors.background,
         },
         content: {

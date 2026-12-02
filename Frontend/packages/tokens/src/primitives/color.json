@@ -2,11 +2,16 @@
     "color": {
         "green": {
             "50": { "value": "#6BBF59" },
+            "100": { "value": "#D8F5D0" },
             "500": { "value": "#0B6E4F" },
             "600": { "value": "#004532" },
             "800": { "value": "#073B3A" }
         },
+        "teal": {
+            "100": { "value": "#D5F0EC" }
+        },
         "red": {
+            "100": { "value": "#FBDDDD" },
             "500": { "value": "#F15156" }
         },
         "yellow": {
