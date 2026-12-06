@@ -1,7 +1,8 @@
 /**
  * Documento: Playground de componentes (solo desarrollo).
  * Catálogo por niveles (átomos, moléculas, organismos y feedback) para
- * revisar y probar los componentes de @agrodoc/ui.
+ * revisar los componentes de @agrodoc/ui y los exclusivos de la web.
+ * Los componentes exclusivos del móvil no se cargan aquí.
  */
 import { useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
@@ -16,24 +17,29 @@ import {
     CheckboxInput,
     CodeInput,
     ConfidenceBar,
+    ConfidenceScore,
     ConfirmDialog,
     DigitInput,
     Divider,
     DynamicBar,
     FormField,
+    GreetingTitle,
     Icon,
     ICON_NAMES,
     Input,
     LoginForm,
+    NavItem,
     OrDivider,
     PasswordInput,
     PasswordResetConfirmForm,
     PasswordResetForm,
+    PestName,
     RegisterForm,
     StepIndicator,
     Text,
     useTheme,
 } from '@agrodoc/ui';
+import { SidebarNav } from '../components/SidebarNav';
 
 /** Cabecera grande que separa cada nivel de composición. */
 const LevelSection = ({ title, description, children }) => {
@@ -233,6 +239,89 @@ const TabBarDemo = () => {
                     </Pressable>
                 );
             })}
+        </View>
+    );
+};
+
+const NavItemDemo = () => {
+    const theme = useTheme();
+
+    const states = [
+        { label: 'Deseleccionado', props: {} },
+        { label: 'Seleccionado', props: { selected: true } },
+        { label: 'Deshabilitado', props: { disabled: true } },
+    ];
+
+    return (
+        <>
+            <SubTitle>Web</SubTitle>
+            <View
+                style={{
+                    gap: theme.spacing.xs,
+                    padding: theme.spacing.sm,
+                    backgroundColor: theme.colors.surface,
+                    borderRadius: theme.radius.card,
+                }}
+            >
+                {states.map((state) => (
+                    <NavItem
+                        key={state.label}
+                        icon="home"
+                        label={state.label}
+                        {...state.props}
+                    />
+                ))}
+            </View>
+
+            <SubTitle>Móvil</SubTitle>
+            <View
+                style={{
+                    flexDirection: 'row',
+                    justifyContent: 'space-around',
+                    padding: theme.spacing.sm,
+                    backgroundColor: theme.colors.surface,
+                    borderRadius: theme.radius.card,
+                }}
+            >
+                {states.map((state) => (
+                    <NavItem
+                        key={state.label}
+                        variant="mobile"
+                        icon="home"
+                        label={state.label}
+                        {...state.props}
+                    />
+                ))}
+            </View>
+        </>
+    );
+};
+
+const GreetingTitleDemo = () => (
+    <GreetingTitle greeting="Buenos Días" name="Carlos Estévez" />
+);
+
+const SidebarNavDemo = () => {
+    const theme = useTheme();
+    const [activeKey, setActiveKey] = useState('queries');
+
+    return (
+        <View
+            style={{
+                width: 420,
+                height: 720,
+                borderWidth: 1,
+                borderColor: theme.colors.background,
+                borderRadius: theme.radius.card,
+                overflow: 'hidden',
+            }}
+        >
+            <SidebarNav
+                activeKey={activeKey}
+                onSelect={setActiveKey}
+                onPremium={() => alert('Suscripción premium')}
+                onLogout={() => alert('Cerrar sesión')}
+            />
         </View>
     );
 };
@@ -990,6 +1079,23 @@ const ConfidenceBarDemo = () => {
     );
 };
 
+const PestNameDemo = () => {
+    const theme = useTheme();
+
+    return (
+        <View
+            style={{
+                maxWidth: 480,
+                padding: theme.spacing.lg,
+                borderRadius: theme.radius.card,
+                backgroundColor: theme.colors.special,
+            }}
+        >
+            <PestName name="Cafe Roya" />
+        </View>
+    );
+};
+
 const CalloutDemo = () => (
     <View style={{ maxWidth: 480 }}>
         <Callout message="Si no tienes acceso a tu correo, contacta con el administrador de la finca o el panel de soporte técnico." />
@@ -1017,6 +1123,23 @@ const DigitInputDemo = () => {
                     accessibilityLabel={`Dígito ${index + 1} de ejemplo`}
                 />
             ))}
+        </View>
+    );
+};
+
+const ConfidenceScoreDemo = () => {
+    const theme = useTheme();
+
+    return (
+        <View
+            style={{
+                maxWidth: 480,
+                padding: theme.spacing.lg,
+                borderRadius: theme.radius.card,
+                backgroundColor: theme.colors.special,
+            }}
+        >
+            <ConfidenceScore value={92.8} />
         </View>
     );
 };
@@ -1284,6 +1407,18 @@ export default function Playground() {
                         <ConfidenceBarDemo />
                     </CatalogItem>
 
+                    <CatalogItem name="PestName">
+                        <PestNameDemo />
+                    </CatalogItem>
+
+                    <CatalogItem name="ConfidenceScore">
+                        <ConfidenceScoreDemo />
+                    </CatalogItem>
+
+                    <CatalogItem name="NavItem">
+                        <NavItemDemo />
+                    </CatalogItem>
+
                     <CatalogItem name="Callout">
                         <CalloutDemo />
                     </CatalogItem>
@@ -1301,6 +1436,14 @@ export default function Playground() {
                         <RegisterFormDemo />
                     </CatalogItem>
 
+                    <CatalogItem name="GreetingTitle">
+                        <GreetingTitleDemo />
+                    </CatalogItem>
+
+                    <CatalogItem name="SidebarNav (web)">
+                        <SidebarNavDemo />
+                    </CatalogItem>
+
                     <CatalogItem name="PasswordResetForm">
                         <PasswordResetFormDemo />
                     </CatalogItem>
@@ -1310,7 +1453,8 @@ export default function Playground() {
                     </CatalogItem>
 
                     <ComingSoon>
-                        card de cultivo, header y navegación.
+                        card de cultivo y header. La barra inferior móvil vive
+                        en apps/mobile.
                     </ComingSoon>
                 </LevelSection>
 
