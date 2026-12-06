@@ -144,14 +144,14 @@ pnpm --filter @agrodoc/mobile start
 |---|---|---|
 | Tokens | ✅ | build exporta valores planos y números |
 | Tema | ✅ | `ThemeProvider` + `useTheme` |
-| UI atoms | 🟡 | `Button`, `Input`, `Icon`, `Avatar`, `Text`, `Checkbox`, `DynamicBar`, `Divider`, `Badge`; falta `Switch` |
+| UI atoms | 🟡 | `Button`, `Input`, `DigitInput`, `Icon`, `Avatar`, `Text`, `Checkbox`, `DynamicBar`, `Divider`, `Badge`; falta `Switch` |
 | UI assets | ✅ | logotipo (`AGRODOC_LOGO`) y fondos de auth (`LOGIN_BACKGROUND`, `REGISTER_BACKGROUND`) |
-| UI moléculas | ✅ | `FormField`, `PasswordInput`, `CheckboxInput`, `StepIndicator`, `OrDivider`, `ConfidenceBar`, `PestName`, `ConfidenceScore`, `NavItem` |
-| UI organismos | 🟡 | `LoginForm`, `RegisterForm`, `Alert`, `ConfirmDialog`, `GreetingTitle`; faltan header compartido y card de cultivo |
-| Playground web | ✅ | catálogo por niveles con Badge, ConfidenceBar, Alert, ConfirmDialog, NavItem, GreetingTitle y SidebarNav (web) |
-| App web | ✅ | login, registro, guard por rol, panel admin, bandeja del agrónomo y home del agricultor con saludo y barra lateral (`src/components/SidebarNav`) |
-| App móvil | ✅ | login, registro, bloqueo admin e inicio del agricultor con saludo, barra superior (`src/components/TopBar`), barra inferior (`src/components/BottomNav`), cámara real (`src/screens/farmer/CameraScreen`), verificación de la foto (`src/components/PhotoVerification`) con validación de peso/formato, envío a `/detection/predict` con modal de progreso (`src/components/AnalysisModal`) y resultado del diagnóstico (`src/screens/farmer/DiagnosisResultScreen` + `src/components/DiagnosisInfo`); backend por IP de Metro o `EXPO_PUBLIC_API_URL` |
-| Feature auth | ✅ | esquemas, servicios, hooks (401/409), store, `RoleGuard`, recuperación y `LogoutButton` |
+| UI moléculas | ✅ | `FormField`, `PasswordInput`, `CheckboxInput`, `StepIndicator`, `OrDivider`, `ConfidenceBar`, `PestName`, `ConfidenceScore`, `NavItem`, `Callout`, `CodeInput` |
+| UI organismos | 🟡 | `LoginForm`, `RegisterForm`, `PasswordResetForm`, `PasswordResetConfirmForm`, `Alert`, `ConfirmDialog`, `GreetingTitle`; faltan header compartido, navegación y card de cultivo |
+| Playground web | ✅ | catálogo por niveles con Badge, ConfidenceBar, Alert, ConfirmDialog, NavItem, GreetingTitle, SidebarNav (web), Callout, CodeInput y formularios de recuperación |
+| App web | ✅ | login, registro, recuperación de contraseña, guard por rol, panel admin (activar/desactivar), bandeja del agrónomo y home del agricultor con saludo y barra lateral (`src/components/SidebarNav`) |
+| App móvil | ✅ | login, registro, recuperación de contraseña, bloqueo admin e inicio del agricultor con saludo, barra superior (`src/components/TopBar`), barra inferior (`src/components/BottomNav`), cámara real (`src/screens/farmer/CameraScreen`), verificación de la foto (`src/components/PhotoVerification`) con validación de peso/formato, envío a `/detection/predict` con modal de progreso (`src/components/AnalysisModal`) y resultado del diagnóstico (`src/screens/farmer/DiagnosisResultScreen` + `src/components/DiagnosisInfo`); backend por IP de Metro o `EXPO_PUBLIC_API_URL` |
+| Feature auth | ✅ | esquemas, servicios, hooks (401/409), store, `RoleGuard`, recuperación en dos pasos y `LogoutButton` |
 | Feature diagnóstico | ✅ | análisis con MSW, predicción directa (`/detection/predict`), validación de peso y formato de la foto, confianza alta/media/baja, consulta con agrónomo |
 | Feature suscripciones | ✅ | plan básico sin muro de pago y registro de pagos |
 | Feature admin | ✅ | lista de usuarios y cambio de estado |
@@ -178,9 +178,8 @@ Reglas de escritura:
 ## Pendientes
 
 - Persistir la sesión móvil con almacenamiento seguro (hoy queda en memoria).
-- Crear pantalla y ruta web de recuperación de contraseña (el hook ya existe).
 - Habilitar «Ver Tratamiento» en el resultado del diagnóstico cuando exista la pantalla de tratamientos.
-- Crear átomo `Switch` y organismos pendientes (header compartido, card de cultivo).
+- Crear átomo `Switch`, organismos pendientes (header compartido, card de cultivo) y moléculas restantes de navegación.
 - Añadir script `watch` de tokens para desarrollo.
 - Eliminar `apps/web/src/App.css` (resto del template Vite, ya sin uso).
 - Ejecutar el flujo Maestro contra un backend/emulador real en CI.
@@ -198,9 +197,11 @@ Reglas de escritura:
 - **API móvil inalcanzable en Expo Go** → `apps/mobile/src/config/api.js` resuelve la URL al arrancar: `EXPO_PUBLIC_API_URL`, luego la IP de Metro con puerto 8000 y, por último, `localhost`. En producción la variable es obligatoria; en modo túnel (`*.exp.direct`) también, porque el túnel no expone el backend.
 - **Iconos no cargan en dev o falla `TurboModuleRegistry`** → el optimizer de Vite 8 no hereda `resolve.alias` ni `resolve.extensions`; revisar `optimizeDeps.rolldownOptions` en `apps/web/vite.config.js` (los alias deben repetirse ahí en formato objeto).
 - El Playground no existe en producción (`import.meta.env.DEV`).
+- `pnpm --filter @agrodoc/web build` falla con Vite 8.3.2/Rolldown al resolver el shim `react-native-svg-sound` como ruta relativa (`../../UNLOADABLE_DEPENDENCY`); el modo dev y los tests no se ven afectados.
 - `packages/ui/src/theme/tokens.js` existe pero **no** está exportado en `index.js`; no asumir que está disponible.
 - `Text` resuelve su `fontFamily` con `fontFamily.web.js`; en web agrega fallback sans porque Inter no se carga por defecto.
 - Los hooks de `@agrodoc/features` (React Query) fallan sin `QueryClientProvider`; la app debe montarlo antes del router.
+- **Código de recuperación de un solo uso** → `/auth/password-reset/verify` marca el código como verificado. Si el `confirm` falla por red, reutilizar el `reset_token` guardado; volver a verificar el mismo código responde `invalid_reset_code` y obliga a reenviar uno nuevo.
 
 <!-- BEGIN:turborepo-agent-rules -->
 
