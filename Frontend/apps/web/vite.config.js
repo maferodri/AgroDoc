@@ -59,10 +59,6 @@ export default defineConfig({
   resolve: {
     alias: [
       {
-        find: /(?:^|\/)fabric\/NativeSvgSoundModule(?:\.js)?$/,
-        replacement: reactNativeSvgSoundShim,
-      },
-      {
         find: /^@react-native\/assets-registry\/registry$/,
         replacement: 'react-native-web/asset-registry',
       },
