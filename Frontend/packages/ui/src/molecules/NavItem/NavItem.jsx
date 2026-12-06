@@ -35,7 +35,7 @@ export function NavItem({
     const isMobile = resolvedVariant === 'mobile';
     const active = selected && !disabled;
     const color = disabled
-        ? theme.colors.notselected
+        ? theme.colors.track
         : active
             ? isMobile
                 ? theme.colors.primary
