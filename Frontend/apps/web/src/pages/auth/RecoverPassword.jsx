@@ -4,7 +4,7 @@
  * fondo de registro y delega la lógica a los hooks de `@agrodoc/features`.
  */
 import { useMemo } from 'react';
-import { Image, View } from 'react-native';
+import { Image, useWindowDimensions, View } from 'react-native';
 import { useNavigate } from 'react-router-dom';
 import {
     useConfirmPasswordResetForm,
@@ -19,10 +19,14 @@ import {
 import { ROUTES } from '../../router/routes';
 import { getStyles } from './RecoverPassword.styles';
 
+/** Ancho a partir del cual la tarjeta deja de ocupar todo el ancho disponible. */
+const MOBILE_BREAKPOINT = 768;
+
 export default function RecoverPassword() {
     const theme = useTheme();
     const styles = useMemo(() => getStyles(theme), [theme]);
     const navigate = useNavigate();
+    const { width } = useWindowDimensions();
 
     const { email, errors, message, error, loading, setEmail, submit } =
         useRecoverPasswordForm();
@@ -64,6 +68,8 @@ export default function RecoverPassword() {
                         confirmPasswordError={confirm.errors.confirmPassword}
                         error={confirm.error}
                         loading={confirm.loading}
+                        email={email}
+                        showLogo={width >= MOBILE_BREAKPOINT}
                     />
                 ) : (
                     <PasswordResetForm

@@ -74,12 +74,17 @@ describe('PasswordResetConfirmForm', () => {
         renderWithTheme(
             <PasswordResetConfirmForm
                 variant="web"
+                email="agricultor@agro.com"
                 onSubmit={onSubmit}
                 onCancel={onCancel}
             />
         );
 
         expect(screen.getByText('Paso 2/2')).toBeInTheDocument();
+        expect(screen.getByText('agricultor@agro.com')).toBeInTheDocument();
+        expect(
+            screen.getByLabelText('Logotipo de AgroDoc')
+        ).toBeInTheDocument();
         expect(screen.getByText('Código de Verificación')).toBeInTheDocument();
         expect(screen.getByLabelText('Nueva Contraseña')).toBeInTheDocument();
         expect(
@@ -93,5 +98,15 @@ describe('PasswordResetConfirmForm', () => {
 
         expect(onSubmit).toHaveBeenCalledTimes(1);
         expect(onCancel).toHaveBeenCalledTimes(1);
+    });
+
+    it('oculta el logotipo cuando showLogo es false', () => {
+        renderWithTheme(
+            <PasswordResetConfirmForm variant="web" showLogo={false} />
+        );
+
+        expect(
+            screen.queryByLabelText('Logotipo de AgroDoc')
+        ).not.toBeInTheDocument();
     });
 });

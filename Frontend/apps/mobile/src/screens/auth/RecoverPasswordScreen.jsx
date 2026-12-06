@@ -87,6 +87,7 @@ export default function RecoverPasswordScreen({ onLogin }) {
                                 }
                                 error={confirm.error}
                                 loading={confirm.loading}
+                                email={email}
                             />
                         ) : (
                             <PasswordResetForm

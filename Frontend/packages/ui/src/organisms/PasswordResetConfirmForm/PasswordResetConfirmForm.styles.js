@@ -50,6 +50,7 @@ export const getStyles = ({ colors, spacing, radius, shadow, size }) => {
             textAlign: 'center',
         },
         description: {
+            gap: spacing.xs,
             marginBottom: spacing.xl,
         },
         form: {

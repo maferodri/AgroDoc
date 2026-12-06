@@ -187,7 +187,7 @@ export function PasswordResetForm({
             {!isWeb && showLogin && onLogin ? (
                 <View style={styles.login}>
                     <Text variant="body" color="notselected" align="center">
-                        ¿Ya tienes una cuenta?
+                        ¿Recordaste tu contraseña?
                     </Text>
                     <Text variant="link" align="center" onPress={onLogin}>
                         Iniciar Sesión
