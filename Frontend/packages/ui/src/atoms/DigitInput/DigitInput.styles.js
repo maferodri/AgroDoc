@@ -18,6 +18,8 @@ export const getStyles = ({ colors, spacing, radius, typography }) =>
             paddingHorizontal: spacing.xs,
             // En web hay que anular el outline nativo; el foco lo dibuja el borde.
             outlineStyle: 'none',
+            // react-native-web ignora la prop textAlign del TextInput; va en el estilo.
+            textAlign: 'center',
             color: colors.text,
             fontSize: typography.subtitle.fontSize,
             fontWeight: typography.subtitle.fontWeight,

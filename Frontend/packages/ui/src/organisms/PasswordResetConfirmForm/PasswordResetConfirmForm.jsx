@@ -45,6 +45,8 @@ const PASSWORD_HELPER = 'Mínimo 8 caracteres, incluye un número.';
  * @param {string} [brand] Nombre de la marca bajo el logotipo (variante web).
  * @param {string} [subtitle] Bajo título descriptivo (variante web).
  * @param {string} [description] Instrucción bajo la cabecera.
+ * @param {string} [email] Correo al que se envió el código (se muestra para verificarlo).
+ * @param {boolean} [showLogo] Muestra el logotipo en la cabecera web.
  * @param {string} [codeLabel] Etiqueta del código.
  * @param {object|string} [logoSource] Logo alternativo al asset oficial.
  */
@@ -74,6 +76,8 @@ export function PasswordResetConfirmForm({
     brand,
     subtitle = 'Restablecimiento de Contraseña',
     description = 'Hemos enviado un código de seguridad a su correo electrónico. Ingrese el código y su nueva contraseña a continuación',
+    email,
+    showLogo = true,
     codeLabel = 'Código de Verificación',
     logoSource = AGRODOC_LOGO,
     style,
@@ -115,12 +119,14 @@ export function PasswordResetConfirmForm({
 
             {isWeb && (
                 <View style={styles.header}>
-                    <Image
-                        source={logoSource}
-                        style={styles.logo}
-                        resizeMode="contain"
-                        accessibilityLabel="Logotipo de AgroDoc"
-                    />
+                    {showLogo ? (
+                        <Image
+                            source={logoSource}
+                            style={styles.logo}
+                            resizeMode="contain"
+                            accessibilityLabel="Logotipo de AgroDoc"
+                        />
+                    ) : null}
                     <Text
                         variant="title"
                         color="text"
@@ -145,14 +151,26 @@ export function PasswordResetConfirmForm({
                 </View>
             )}
 
-            <Text
-                variant="body"
-                color="notselected"
-                align={isWeb ? 'center' : 'left'}
-                style={styles.description}
-            >
-                {description}
-            </Text>
+            {/* El correo enviado se repite aquí para que el usuario verifique el destino. */}
+            <View style={styles.description}>
+                <Text
+                    variant="body"
+                    color="notselected"
+                    align={isWeb ? 'center' : 'left'}
+                >
+                    {description}
+                </Text>
+                {email ? (
+                    <Text
+                        variant="label"
+                        color="primary"
+                        align={isWeb ? 'center' : 'left'}
+                        accessibilityLabel={`Código enviado a ${email}`}
+                    >
+                        {email}
+                    </Text>
+                ) : null}
+            </View>
 
             <View style={styles.form}>
                 <CodeInput

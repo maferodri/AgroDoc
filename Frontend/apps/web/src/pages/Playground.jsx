@@ -917,6 +917,7 @@ const PasswordResetConfirmFormPreview = ({ variant }) => {
             onCancel={() => alert('Cancelar')}
             onResend={() => alert('Reenviar código')}
             loading={loading}
+            email="usuario@agro.com"
         />
     );
 };
