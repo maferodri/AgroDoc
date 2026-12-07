@@ -14,6 +14,7 @@ Contrato vigente del registro: `email`, `password` y `full_name`.
 import hashlib
 import uuid
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
 import jwt
 import pytest
@@ -29,9 +30,11 @@ from app.core.security import (
 )
 from app.features.auth import repository, service
 from app.features.auth.dependency import require_roles
+from app.features.auth.models import RefreshToken
 from app.features.auth.schemas import (
     AuthResponse,
     LoginRequest,
+    RefreshRequest,
     RegisterRequest,
     User,
 )
@@ -1142,6 +1145,166 @@ def test_logout_rejects_empty_refresh_token(client, monkeypatch, make_user) -> N
         json={"refresh_token": ""},
         headers=_bearer(create_access_token(str(user.id), role=user.role)),
     )
+
+    assert response.status_code == 400
+    assert response.json()["field"] == "refresh_token"
+
+
+# ---------------------------------------------------------------------------
+# Renovar sesión (refresh) con rotación
+# ---------------------------------------------------------------------------
+
+REFRESH_URL = f"{API}/auth/refresh"
+REFRESH_BODY = {"refresh_token": "refresh-token"}
+
+
+def _stored_refresh_token(user, *, token: str = "refresh-token", **overrides):
+    now = datetime.now(UTC)
+    defaults = {
+        "id": uuid.uuid4(),
+        "user_id": user.id,
+        "token_hash": service._hash_refresh_token(token),
+        "expires_at": now + timedelta(days=1),
+        "revoked_at": None,
+        "created_at": now,
+    }
+    return RefreshToken(**{**defaults, **overrides})
+
+
+@pytest.fixture
+def refresh_store(monkeypatch, make_user):
+    user = make_user()
+    stored = _stored_refresh_token(user)
+    state = {"revoked": [], "issued": []}
+
+    monkeypatch.setattr(
+        repository,
+        "get_refresh_token_by_hash",
+        lambda db, *, token_hash: stored,
+    )
+    monkeypatch.setattr(repository, "get_user_by_id", lambda db, user_id: user)
+
+    def _revoke(db, *, user_id, token_hash, revoked_at):
+        state["revoked"].append({"user_id": user_id, "token_hash": token_hash})
+        stored.revoked_at = revoked_at
+        return True
+
+    def _add(db, *, user, token_hash, expires_at):
+        state["issued"].append({"user": user, "token_hash": token_hash})
+
+    monkeypatch.setattr(repository, "revoke_refresh_token", _revoke)
+    monkeypatch.setattr(repository, "add_refresh_token", _add)
+
+    return SimpleNamespace(user=user, stored=stored, state=state)
+
+
+def test_refresh_rotates_the_session(fake_db, refresh_store) -> None:
+    response = service.refresh_session(
+        fake_db,
+        RefreshRequest(refresh_token="refresh-token"),
+    )
+
+    assert fake_db.commits == 1
+    assert len(refresh_store.state["revoked"]) == 1
+    assert len(refresh_store.state["issued"]) == 1
+    assert response.refresh_token != "refresh-token"
+    assert decode_token(response.access_token)["sub"] == str(refresh_store.user.id)
+    assert refresh_store.stored.revoked_at is not None
+
+
+def test_refresh_token_cannot_be_reused(fake_db, refresh_store) -> None:
+    service.refresh_session(fake_db, RefreshRequest(refresh_token="refresh-token"))
+
+    with pytest.raises(UnauthorizedError, match="Sesión inválida o expirada"):
+        service.refresh_session(fake_db, RefreshRequest(refresh_token="refresh-token"))
+
+    assert fake_db.commits == 1
+    assert len(refresh_store.state["issued"]) == 1
+
+
+def test_refresh_rejects_unknown_token(fake_db, monkeypatch) -> None:
+    monkeypatch.setattr(
+        repository,
+        "get_refresh_token_by_hash",
+        lambda db, *, token_hash: None,
+    )
+
+    with pytest.raises(UnauthorizedError, match="Sesión inválida o expirada"):
+        service.refresh_session(fake_db, RefreshRequest(refresh_token="no-existe"))
+
+    assert fake_db.commits == 0
+
+
+def test_refresh_rejects_revoked_token(fake_db, refresh_store) -> None:
+    refresh_store.stored.revoked_at = datetime.now(UTC)
+
+    with pytest.raises(UnauthorizedError, match="Sesión inválida o expirada"):
+        service.refresh_session(fake_db, RefreshRequest(refresh_token="refresh-token"))
+
+    assert fake_db.commits == 0
+
+
+def test_refresh_rejects_expired_token(fake_db, refresh_store) -> None:
+    refresh_store.stored.expires_at = datetime.now(UTC) - timedelta(seconds=1)
+
+    with pytest.raises(UnauthorizedError, match="Sesión inválida o expirada"):
+        service.refresh_session(fake_db, RefreshRequest(refresh_token="refresh-token"))
+
+    assert fake_db.commits == 0
+
+
+def test_refresh_rejects_inactive_user(fake_db, refresh_store) -> None:
+    refresh_store.user.is_active = False
+
+    with pytest.raises(UnauthorizedError, match="Sesión inválida o expirada"):
+        service.refresh_session(fake_db, RefreshRequest(refresh_token="refresh-token"))
+
+    assert fake_db.commits == 0
+
+
+def test_refresh_rejects_concurrent_rotation(fake_db, refresh_store, monkeypatch) -> None:
+    monkeypatch.setattr(repository, "revoke_refresh_token", lambda db, **kwargs: False)
+
+    with pytest.raises(UnauthorizedError, match="Sesión inválida o expirada"):
+        service.refresh_session(fake_db, RefreshRequest(refresh_token="refresh-token"))
+
+    assert fake_db.commits == 0
+    assert refresh_store.state["issued"] == []
+
+
+def test_refresh_endpoint_returns_new_tokens(client, fake_db, refresh_store) -> None:
+    response = client.post(REFRESH_URL, json=REFRESH_BODY)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["user"]["id"] == str(refresh_store.user.id)
+    assert body["access_token"]
+    assert body["refresh_token"] != "refresh-token"
+    assert fake_db.commits == 1
+
+
+def test_refresh_endpoint_invalid_token_returns_401(client, monkeypatch) -> None:
+    monkeypatch.setattr(
+        repository,
+        "get_refresh_token_by_hash",
+        lambda db, *, token_hash: None,
+    )
+
+    response = client.post(REFRESH_URL, json=REFRESH_BODY)
+
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "unauthorized"
+
+
+def test_refresh_endpoint_requires_refresh_token(client) -> None:
+    response = client.post(REFRESH_URL, json={})
+
+    assert response.status_code == 400
+    assert response.json()["field"] == "refresh_token"
+
+
+def test_refresh_endpoint_rejects_empty_refresh_token(client) -> None:
+    response = client.post(REFRESH_URL, json={"refresh_token": ""})
 
     assert response.status_code == 400
     assert response.json()["field"] == "refresh_token"

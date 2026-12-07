@@ -40,6 +40,7 @@ from app.features.auth.schemas import (
     PasswordResetRequest,
     PasswordResetVerifyRequest,
     PasswordResetVerifyResponse,
+    RefreshRequest,
     RegisterRequest,
 )
 from app.features.auth.schemas import User as UserSchema
@@ -53,6 +54,7 @@ PASSWORD_RESET_REQUEST_MESSAGE = (
 PASSWORD_RESET_INVALID_CODE_MESSAGE = "Código inválido o expirado"
 PASSWORD_RESET_INVALID_TOKEN_MESSAGE = "El token de recuperación es inválido o expiró"
 LOGOUT_MESSAGE = "Sesión cerrada correctamente."
+REFRESH_INVALID_SESSION_MESSAGE = "Sesión inválida o expirada"
 
 
 @dataclass(frozen=True)
@@ -157,6 +159,39 @@ def login(db: Session, payload: LoginRequest) -> AuthResponse:
     user = _authenticate(db, payload.email, payload.password)
     if not user.is_active:
         raise ForbiddenError("La cuenta está desactivada")
+    response = _issue_tokens(db, user)
+    db.commit()
+    return response
+
+
+def refresh_session(db: Session, payload: RefreshRequest) -> AuthResponse:
+    """Renueva la sesión a partir de un refresh token vigente.
+
+    Rota el refresh token: revoca el anterior y emite uno nuevo. Así un token
+    robado solo puede usarse una vez y el cliente siempre queda con un token
+    fresco.
+    """
+    now = datetime.now(UTC)
+    token_hash = _hash_refresh_token(payload.refresh_token)
+    stored = repository.get_refresh_token_by_hash(db, token_hash=token_hash)
+
+    if stored is None or stored.revoked_at is not None or stored.expires_at <= now:
+        raise UnauthorizedError(REFRESH_INVALID_SESSION_MESSAGE)
+
+    user = repository.get_user_by_id(db, stored.user_id)
+    if user is None or not user.is_active:
+        raise UnauthorizedError(REFRESH_INVALID_SESSION_MESSAGE)
+
+    consumed = repository.revoke_refresh_token(
+        db,
+        user_id=user.id,
+        token_hash=token_hash,
+        revoked_at=now,
+    )
+    if not consumed:
+        # Otra petición rotó el mismo token entre la lectura y el UPDATE.
+        raise UnauthorizedError(REFRESH_INVALID_SESSION_MESSAGE)
+
     response = _issue_tokens(db, user)
     db.commit()
     return response

@@ -27,6 +27,7 @@ from app.features.auth.schemas import (
     PasswordResetRequest,
     PasswordResetVerifyRequest,
     PasswordResetVerifyResponse,
+    RefreshRequest,
     RegisterRequest,
     UpdateUserRoleRequest,
     UpdateUserStatusRequest,
@@ -58,6 +59,18 @@ def register(
 @router.post("/auth/login", response_model=AuthResponse, summary="Iniciar sesión")
 def login(payload: LoginRequest, db: Session = Depends(get_db)) -> AuthResponse:
     return service.login(db, payload)
+
+
+@router.post(
+    "/auth/refresh",
+    response_model=AuthResponse,
+    summary="Renovar token de acceso",
+)
+def refresh(
+    payload: RefreshRequest,
+    db: Session = Depends(get_db),
+) -> AuthResponse:
+    return service.refresh_session(db, payload)
 
 
 @router.post("/auth/logout", response_model=MessageResponse, summary="Cerrar sesión")

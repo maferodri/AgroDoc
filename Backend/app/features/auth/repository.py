@@ -51,6 +51,11 @@ def get_user_by_id(db: Session, user_id: uuid.UUID) -> User | None:
     return db.get(User, user_id)
 
 
+def get_refresh_token_by_hash(db: Session, *, token_hash: str) -> RefreshToken | None:
+    """Sesión asociada al hash del refresh token. `None` si no existe."""
+    return db.scalar(select(RefreshToken).where(RefreshToken.token_hash == token_hash))
+
+
 def list_users(db: Session) -> list[User]:
     """Todas las cuentas, de la más reciente a la más antigua."""
     return list(db.scalars(select(User).order_by(User.created_at.desc(), User.email.asc())))
@@ -280,14 +285,15 @@ def revoke_refresh_token(
     user_id: uuid.UUID,
     token_hash: str,
     revoked_at: datetime,
-) -> None:
+) -> bool:
     """Revoca una sesión concreta del usuario. Hace `flush`, no `commit`.
 
-    El filtro por `user_id` evita que un token de otra cuenta pueda revocarse
-    desde esta operación. Si la sesión ya estaba revocada, el UPDATE no afecta
-    filas y la operación sigue siendo exitosa (idempotente).
+    Devuelve `True` si la sesión estaba activa y se revocó. El filtro por
+    `user_id` evita revocar tokens de otras cuentas. El `WHERE revoked_at IS
+    NULL` hace la operación atómica: si dos peticiones intentan rotar el mismo
+    refresh token, solo una obtiene `True`.
     """
-    db.execute(
+    revoked_id = db.scalar(
         update(RefreshToken)
         .where(
             RefreshToken.user_id == user_id,
@@ -295,5 +301,7 @@ def revoke_refresh_token(
             RefreshToken.revoked_at.is_(None),
         )
         .values(revoked_at=revoked_at)
+        .returning(RefreshToken.id)
     )
     db.flush()
+    return revoked_id is not None
