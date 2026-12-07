@@ -52,6 +52,7 @@ PASSWORD_RESET_REQUEST_MESSAGE = (
 )
 PASSWORD_RESET_INVALID_CODE_MESSAGE = "Código inválido o expirado"
 PASSWORD_RESET_INVALID_TOKEN_MESSAGE = "El token de recuperación es inválido o expiró"
+LOGOUT_MESSAGE = "Sesión cerrada correctamente."
 
 
 @dataclass(frozen=True)
@@ -159,6 +160,24 @@ def login(db: Session, payload: LoginRequest) -> AuthResponse:
     response = _issue_tokens(db, user)
     db.commit()
     return response
+
+
+def logout(db: Session, *, current_user: User, refresh_token: str) -> MessageResponse:
+    """Cierra la sesión del refresh token enviado por el usuario autenticado.
+
+    Es idempotente: si el token ya estaba revocado, expiró o no pertenece al
+    usuario, igual responde 200. Así el cliente puede limpiar su estado local
+    sin que un cierre de sesión repetido falle, y la respuesta no revela si el
+    token existía.
+    """
+    repository.revoke_refresh_token(
+        db,
+        user_id=current_user.id,
+        token_hash=_hash_refresh_token(refresh_token),
+        revoked_at=datetime.now(UTC),
+    )
+    db.commit()
+    return MessageResponse(message=LOGOUT_MESSAGE)
 
 
 def request_password_reset(

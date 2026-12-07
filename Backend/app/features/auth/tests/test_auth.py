@@ -1062,3 +1062,86 @@ def test_set_user_active_endpoint_requires_auth(client, make_user, monkeypatch) 
     )
 
     assert response.status_code == 401
+
+
+# ---------------------------------------------------------------------------
+# Router: cerrar sesión
+# ---------------------------------------------------------------------------
+
+LOGOUT_URL = f"{API}/auth/logout"
+
+
+def test_logout_revokes_the_session_and_commits(client, fake_db, monkeypatch, make_user) -> None:
+    user = make_user()
+    revoked: list[dict] = []
+
+    def _revoke(db, *, user_id, token_hash, revoked_at):
+        revoked.append({"user_id": user_id, "token_hash": token_hash, "revoked_at": revoked_at})
+
+    _patch_current_user(monkeypatch, user)
+    monkeypatch.setattr(repository, "revoke_refresh_token", _revoke)
+
+    response = client.post(
+        LOGOUT_URL,
+        json={"refresh_token": "refresh-token"},
+        headers=_bearer(create_access_token(str(user.id), role=user.role)),
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"message": "Sesión cerrada correctamente."}
+    assert fake_db.commits == 1
+    assert len(revoked) == 1
+    assert revoked[0]["user_id"] == user.id
+    assert revoked[0]["token_hash"] == hashlib.sha256(b"refresh-token").hexdigest()
+
+
+def test_logout_is_idempotent_when_the_session_was_already_revoked(
+    client, fake_db, monkeypatch, make_user
+) -> None:
+    user = make_user()
+    _patch_current_user(monkeypatch, user)
+    monkeypatch.setattr(repository, "revoke_refresh_token", lambda db, **kwargs: False)
+
+    response = client.post(
+        LOGOUT_URL,
+        json={"refresh_token": "refresh-token"},
+        headers=_bearer(create_access_token(str(user.id), role=user.role)),
+    )
+
+    assert response.status_code == 200
+    assert fake_db.commits == 1
+
+
+def test_logout_requires_authentication(client) -> None:
+    response = client.post(LOGOUT_URL, json={"refresh_token": "refresh-token"})
+
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "unauthorized"
+
+
+def test_logout_requires_a_refresh_token(client, monkeypatch, make_user) -> None:
+    user = make_user()
+    _patch_current_user(monkeypatch, user)
+
+    response = client.post(
+        LOGOUT_URL,
+        json={},
+        headers=_bearer(create_access_token(str(user.id), role=user.role)),
+    )
+
+    assert response.status_code == 400
+    assert response.json()["field"] == "refresh_token"
+
+
+def test_logout_rejects_empty_refresh_token(client, monkeypatch, make_user) -> None:
+    user = make_user()
+    _patch_current_user(monkeypatch, user)
+
+    response = client.post(
+        LOGOUT_URL,
+        json={"refresh_token": ""},
+        headers=_bearer(create_access_token(str(user.id), role=user.role)),
+    )
+
+    assert response.status_code == 400
+    assert response.json()["field"] == "refresh_token"

@@ -21,6 +21,7 @@ from app.features.auth.models import User
 from app.features.auth.schemas import (
     AuthResponse,
     LoginRequest,
+    LogoutRequest,
     MessageResponse,
     PasswordResetConfirmRequest,
     PasswordResetRequest,
@@ -57,6 +58,19 @@ def register(
 @router.post("/auth/login", response_model=AuthResponse, summary="Iniciar sesión")
 def login(payload: LoginRequest, db: Session = Depends(get_db)) -> AuthResponse:
     return service.login(db, payload)
+
+
+@router.post("/auth/logout", response_model=MessageResponse, summary="Cerrar sesión")
+def logout(
+    payload: LogoutRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> MessageResponse:
+    return service.logout(
+        db,
+        current_user=current_user,
+        refresh_token=payload.refresh_token,
+    )
 
 
 @router.post(

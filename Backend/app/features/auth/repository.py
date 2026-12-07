@@ -272,3 +272,28 @@ def revoke_all_refresh_tokens(
         .values(revoked_at=revoked_at)
     )
     db.flush()
+
+
+def revoke_refresh_token(
+    db: Session,
+    *,
+    user_id: uuid.UUID,
+    token_hash: str,
+    revoked_at: datetime,
+) -> None:
+    """Revoca una sesión concreta del usuario. Hace `flush`, no `commit`.
+
+    El filtro por `user_id` evita que un token de otra cuenta pueda revocarse
+    desde esta operación. Si la sesión ya estaba revocada, el UPDATE no afecta
+    filas y la operación sigue siendo exitosa (idempotente).
+    """
+    db.execute(
+        update(RefreshToken)
+        .where(
+            RefreshToken.user_id == user_id,
+            RefreshToken.token_hash == token_hash,
+            RefreshToken.revoked_at.is_(None),
+        )
+        .values(revoked_at=revoked_at)
+    )
+    db.flush()
