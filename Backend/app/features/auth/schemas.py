@@ -140,6 +140,14 @@ class PasswordResetVerifyResponse(BaseModel):
     expires_in: int
 
 
+class LogoutRequest(BaseModel):
+    """Body de `POST /auth/logout`."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    refresh_token: str = Field(min_length=1, max_length=512)
+
+
 class MessageResponse(BaseModel):
     message: str
 
