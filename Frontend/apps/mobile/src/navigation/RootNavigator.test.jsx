@@ -84,9 +84,13 @@ describe('RootNavigator', () => {
 
         await renderNavigator();
 
+        expect(screen.getByText('¡Hola, Administrador!')).toBeTruthy();
         expect(
-            screen.getByText('Acceso no disponible en móvil')
+            screen.getByText(
+                /Para administrar AgroDoc y sus usuarios ingresa con tus credenciales/
+            )
         ).toBeTruthy();
+        expect(screen.getByLabelText('Logotipo de AgroDoc')).toBeTruthy();
     });
 
     it('muestra el inicio del agricultor', async () => {

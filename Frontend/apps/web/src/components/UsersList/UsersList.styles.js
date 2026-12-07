@@ -4,14 +4,18 @@
  */
 import { StyleSheet } from 'react-native';
 
-/** Reparto proporcional de las columnas de la tabla. */
+/**
+ * Reparto proporcional de las columnas de la tabla.
+ * Nombre y email son las más anchas; rol, estado y fecha comparten el
+ * espacio medio y acciones se centra sobre el botón de tres puntos.
+ */
 const COLUMNS = {
-    name: { flex: 2.1 },
-    email: { flex: 2.1 },
-    role: { flex: 1.1 },
-    status: { flex: 1.1 },
-    date: { flex: 1 },
-    actions: { flex: 0.6, alignItems: 'flex-end' },
+    name: { flex: 2.4 },
+    email: { flex: 2.8 },
+    role: { flex: 1.9 },
+    status: { flex: 1.6 },
+    date: { flex: 1.4 },
+    actions: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 };
 
 export const getStyles = ({ colors, spacing, radius, typography }) =>
@@ -19,9 +23,12 @@ export const getStyles = ({ colors, spacing, radius, typography }) =>
         scroll: {
             width: '100%',
         },
+        scrollContent: {
+            flexGrow: 1,
+        },
         container: {
             width: '100%',
-            minWidth: 960,
+            minWidth: 900,
             borderWidth: 1,
             borderColor: colors.border,
             borderRadius: radius.lg,
@@ -62,10 +69,11 @@ export const getStyles = ({ colors, spacing, radius, typography }) =>
         userName: {
             flexShrink: 1,
             fontSize: typography.body.fontSize,
+            color: colors.text,
         },
         userEmail: {
             fontSize: typography.body.fontSize,
-            color: colors.text,
+            color: colors.notselected,
         },
         dateText: {
             fontSize: typography.body.fontSize,

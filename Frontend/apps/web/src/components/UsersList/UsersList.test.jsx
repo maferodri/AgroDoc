@@ -2,7 +2,7 @@
  * Documento: pruebas del organismo UsersList.
  * Verifican el recorte por página, el pie de resultados y las acciones.
  */
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { light } from '@agrodoc/tokens';
 import { ThemeProvider } from '@agrodoc/ui';
@@ -58,7 +58,7 @@ describe('UsersList', () => {
         ).toBeInTheDocument();
     });
 
-    it('cambia de página y dispara las opciones del usuario', () => {
+    it('cambia de página y dispara las opciones del usuario', async () => {
         const onPageChange = vi.fn();
         const onOptionsPress = vi.fn();
 
@@ -78,7 +78,8 @@ describe('UsersList', () => {
         );
 
         expect(onPageChange).toHaveBeenCalledWith(2);
-        expect(onOptionsPress).toHaveBeenCalledWith(users[0]);
+        await waitFor(() => expect(onOptionsPress).toHaveBeenCalled());
+        expect(onOptionsPress.mock.calls[0][0]).toEqual(users[0]);
     });
 
     it('muestra roles, estados y fecha de ingreso', () => {

@@ -4,7 +4,7 @@
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '../../auth/store/authStore.js';
-import { listUsers, setUserActive } from '../api/adminApi.js';
+import { listUsers, setUserActive, setUserRole } from '../api/adminApi.js';
 
 export const adminKeys = {
     all: ['admin'],
@@ -29,6 +29,19 @@ export function useSetUserActive() {
 
     return useMutation({
         mutationFn: (input) => setUserActive(input, { accessToken }),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: adminKeys.users });
+        },
+    });
+}
+
+/** Cambia el rol de un usuario y refresca la lista. */
+export function useSetUserRole() {
+    const accessToken = useAuthStore((state) => state.accessToken);
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: (input) => setUserRole(input, { accessToken }),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: adminKeys.users });
         },

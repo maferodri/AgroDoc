@@ -4,7 +4,7 @@
  * revisar los componentes de @agrodoc/ui y los exclusivos de la web.
  * Los componentes exclusivos del móvil no se cargan aquí.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import {
     AGRODOC_LOGO,
@@ -44,6 +44,8 @@ import {
 } from '@agrodoc/ui';
 import { SidebarNav } from '../components/SidebarNav';
 import { UsersList } from '../components/UsersList';
+import { UserActionsMenu } from '../components/UserActionsMenu';
+import { ChangeRoleDialog } from '../components/ChangeRoleDialog';
 
 /** Cabecera grande que separa cada nivel de composición. */
 const LevelSection = ({ title, description, children }) => {
@@ -1231,6 +1233,77 @@ const UsersListDemo = () => {
     );
 };
 
+/** Ejemplo del menú de acciones anclado a su botón de tres puntos. */
+const UserActionsMenuDemo = () => {
+    const [visible, setVisible] = useState(false);
+    const [anchor, setAnchor] = useState(null);
+    const triggerRef = useRef(null);
+    const user = DEMO_USERS_BASE[0];
+
+    const openMenu = () => {
+        triggerRef.current?.measureInWindow((x, y, width, height) => {
+            setAnchor({ x, y, width, height });
+            setVisible(true);
+        });
+    };
+
+    return (
+        <View style={{ alignItems: 'flex-start' }}>
+            <View ref={triggerRef} collapsable={false}>
+                <OptionsButton
+                    accessibilityLabel="Opciones de demostración"
+                    onPress={openMenu}
+                />
+            </View>
+            <UserActionsMenu
+                visible={visible}
+                user={user}
+                anchor={anchor}
+                onClose={() => setVisible(false)}
+                onRoleChange={(selected) => {
+                    setVisible(false);
+                    alert(`Cambiar rol de ${selected.full_name}`);
+                }}
+                onToggleActive={(selected) => {
+                    setVisible(false);
+                    alert(`Alternar acceso de ${selected.full_name}`);
+                }}
+            />
+        </View>
+    );
+};
+
+/** Ejemplo interactivo del diálogo de cambio de rol. */
+const ChangeRoleDialogDemo = () => {
+    const [visible, setVisible] = useState(false);
+    const [user, setUser] = useState(DEMO_USERS_BASE[0]);
+    const [role, setRole] = useState(DEMO_USERS_BASE[0].role);
+
+    return (
+        <>
+            <Button
+                title="Cambiar rol"
+                variant="outline"
+                onPress={() => {
+                    setRole(user.role);
+                    setVisible(true);
+                }}
+            />
+            <ChangeRoleDialog
+                visible={visible}
+                user={user}
+                selectedRole={role}
+                onSelectRole={setRole}
+                onConfirm={(nextRole) => {
+                    setUser((current) => ({ ...current, role: nextRole }));
+                    setVisible(false);
+                }}
+                onCancel={() => setVisible(false)}
+            />
+        </>
+    );
+};
+
 const BadgeDemo = () => {
     const theme = useTheme();
 
@@ -1457,6 +1530,7 @@ export default function Playground() {
                         <Button title="Secondary" variant="secondary" />
                         <Button title="Danger" variant="danger" />
                         <Button title="Ghost" variant="ghost" />
+                        <Button title="Outline" variant="outline" />
                         <Button title="Disabled" disabled />
                         <Button title="Loading" loading />
                         <Button title="Full width" fullWidth />
@@ -1677,6 +1751,14 @@ export default function Playground() {
 
                     <CatalogItem name="UsersList (web)">
                         <UsersListDemo />
+                    </CatalogItem>
+
+                    <CatalogItem name="UserActionsMenu (web)">
+                        <UserActionsMenuDemo />
+                    </CatalogItem>
+
+                    <CatalogItem name="ChangeRoleDialog (web)">
+                        <ChangeRoleDialogDemo />
                     </CatalogItem>
 
                     <CatalogItem name="PasswordResetForm">

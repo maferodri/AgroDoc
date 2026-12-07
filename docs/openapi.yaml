@@ -1049,7 +1049,7 @@ components:
       properties:
         role:
           type: string
-          enum: [agronomist, admin]
+          enum: [farmer, agronomist, admin]
 
     AuthResponse:
       type: object

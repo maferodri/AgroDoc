@@ -148,13 +148,13 @@ pnpm --filter @agrodoc/mobile start
 | UI assets | ✅ | logotipo (`AGRODOC_LOGO`) y fondos de auth (`LOGIN_BACKGROUND`, `REGISTER_BACKGROUND`) |
 | UI moléculas | ✅ | `FormField`, `PasswordInput`, `CheckboxInput`, `StepIndicator`, `OrDivider`, `ConfidenceBar`, `PestName`, `ConfidenceScore`, `NavItem`, `Callout`, `CodeInput`, `ListNavigator` |
 | UI organismos | 🟡 | `LoginForm`, `RegisterForm`, `PasswordResetForm`, `PasswordResetConfirmForm`, `Alert`, `ConfirmDialog`, `GreetingTitle`; faltan header compartido, navegación y card de cultivo |
-| Playground web | ✅ | catálogo por niveles con Badge, ListNavButton, OptionsButton, ConfidenceBar, Alert, ConfirmDialog, NavItem, ListNavigator, GreetingTitle, SidebarNav (web), UsersList (web), Callout, CodeInput y formularios de recuperación |
-| App web | ✅ | login, registro, recuperación de contraseña, guard por rol, barra lateral por portal (agricultor/admin), panel admin (activar/desactivar), bandeja del agrónomo y home del agricultor con saludo y cierre de sesión |
-| App móvil | ✅ | login, registro, recuperación de contraseña, bloqueo admin e inicio del agricultor con saludo, barra superior (`src/components/TopBar`), barra inferior (`src/components/BottomNav`), cámara real (`src/screens/farmer/CameraScreen`), verificación de la foto (`src/components/PhotoVerification`) con validación de peso/formato, envío a `/detection/predict` con modal de progreso (`src/components/AnalysisModal`) y resultado del diagnóstico (`src/screens/farmer/DiagnosisResultScreen` + `src/components/DiagnosisInfo`); backend por IP de Metro o `EXPO_PUBLIC_API_URL` |
+| Playground web | ✅ | catálogo por niveles con Badge, ListNavButton, OptionsButton, ConfidenceBar, Alert, ConfirmDialog, NavItem, ListNavigator, GreetingTitle, SidebarNav (web), UsersList (web), UserActionsMenu (web), ChangeRoleDialog (web), Callout, CodeInput y formularios de recuperación |
+| App web | ✅ | login, registro, recuperación de contraseña, guard por rol, barra lateral por portal (agricultor/admin), panel admin con tabla de usuarios paginada, menú de acciones (cambio de rol y activar/desactivar), bandeja del agrónomo y home del agricultor con saludo y cierre de sesión |
+| App móvil | ✅ | login, registro, recuperación de contraseña, bloqueo admin con logotipo, saludo y acceso web, inicio del agricultor con saludo, barra superior (`src/components/TopBar`), barra inferior (`src/components/BottomNav`), cámara real (`src/screens/farmer/CameraScreen`), verificación de la foto (`src/components/PhotoVerification`) con validación de peso/formato, envío a `/detection/predict` con modal de progreso (`src/components/AnalysisModal`) y resultado del diagnóstico (`src/screens/farmer/DiagnosisResultScreen` + `src/components/DiagnosisInfo`); backend por IP de Metro o `EXPO_PUBLIC_API_URL` |
 | Feature auth | ✅ | esquemas, servicios, hooks (401/409), store, `RoleGuard`, recuperación en dos pasos y `LogoutButton` |
 | Feature diagnóstico | ✅ | análisis con MSW, predicción directa (`/detection/predict`), validación de peso y formato de la foto, confianza alta/media/baja, consulta con agrónomo |
 | Feature suscripciones | ✅ | plan básico sin muro de pago y registro de pagos |
-| Feature admin | ✅ | lista de usuarios y cambio de estado |
+| Feature admin | ✅ | lista de usuarios, cambio de estado y de rol |
 | api / store / utils | 🟡 | `@agrodoc/api` con cliente y MSW; `utils` con confianza y validación de fotos; `store` sigue como scaffold |
 | Pruebas | ✅ | `pnpm lint`, `pnpm test`, Playwright y Storybook funcionan |
 
