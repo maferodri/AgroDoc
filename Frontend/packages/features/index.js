@@ -3,11 +3,17 @@
  * Reexporta la lógica de cada épica; las apps nunca importan rutas internas.
  */
 export * from './auth/index.js';
-export { adminUserListSchema, listUsers, setUserActive } from './admin/api/adminApi.js';
+export {
+    adminUserListSchema,
+    listUsers,
+    setUserActive,
+    setUserRole,
+} from './admin/api/adminApi.js';
 export {
     adminKeys,
     useAdminUsers,
     useSetUserActive,
+    useSetUserRole,
 } from './admin/hooks/useAdminUsers.js';
 export { cropResponseSchema, cropSchema } from './crops/schemas/cropSchemas.js';
 export {

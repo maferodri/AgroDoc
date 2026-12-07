@@ -27,7 +27,7 @@ from . import validators
 UserRole = Literal["farmer", "agronomist", "admin"]
 
 # Roles que un administrador puede asignar al editar una cuenta
-AssignableRole = Literal["agronomist", "admin"]
+AssignableRole = Literal["farmer", "agronomist", "admin"]
 
 # Tipos reutilizables
 NormalizedEmail = Annotated[EmailStr, BeforeValidator(validators.normalize_email)]
@@ -142,6 +142,14 @@ class PasswordResetVerifyResponse(BaseModel):
 
 class LogoutRequest(BaseModel):
     """Body de `POST /auth/logout`."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    refresh_token: str = Field(min_length=1, max_length=512)
+
+
+class RefreshRequest(BaseModel):
+    """Body de `POST /auth/refresh`."""
 
     model_config = ConfigDict(extra="forbid")
 

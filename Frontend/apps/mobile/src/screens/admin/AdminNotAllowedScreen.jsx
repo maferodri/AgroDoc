@@ -1,35 +1,42 @@
 /**
  * Documento: bloqueo del panel admin en móvil.
- * El rol administrador solo opera en la web; la app le impide entrar al panel
- * y le ofrece cerrar sesión.
+ * El rol administrador solo opera en la web. La pantalla saluda al usuario,
+ * le explica que debe entrar desde la web y le permite volver al inicio.
  */
-import { View } from 'react-native';
-import { LogoutButton } from '@agrodoc/features';
-import { Text, useTheme } from '@agrodoc/ui';
+import { useMemo } from 'react';
+import { Image, View } from 'react-native';
+import { useAuth, LogoutButton } from '@agrodoc/features';
+import { AGRODOC_LOGO, Text, useTheme } from '@agrodoc/ui';
+import { getStyles } from './AdminNotAllowedScreen.styles';
 
 export default function AdminNotAllowedScreen() {
     const theme = useTheme();
+    const styles = useMemo(() => getStyles(theme), [theme]);
+    const { user } = useAuth();
+    const name = user?.full_name ?? 'Administrador';
 
     return (
-        <View
-            testID="admin-mobile-blocked"
-            style={{
-                flex: 1,
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: theme.spacing.md,
-                padding: theme.spacing.lg,
-                backgroundColor: theme.colors.background,
-            }}
-        >
-            <Text variant="title" align="center">
-                Acceso no disponible en móvil
-            </Text>
-            <Text variant="body" color="notselected" align="center">
-                El panel de administración solo está disponible en la versión
-                web de AgroDoc.
-            </Text>
-            <LogoutButton label="Volver al inicio" variant="primary" />
+        <View testID="admin-mobile-blocked" style={styles.container}>
+            <Image
+                source={AGRODOC_LOGO}
+                style={styles.logo}
+                resizeMode="contain"
+                accessibilityLabel="Logotipo de AgroDoc"
+            />
+
+            <View style={styles.copy}>
+                <Text variant="title" align="center">
+                    ¡Hola, {name}!
+                </Text>
+                <Text variant="body" color="notselected" align="center">
+                    Para administrar AgroDoc y sus usuarios ingresa con tus
+                    credenciales desde nuestra vista web.
+                </Text>
+            </View>
+
+            <View style={styles.actions}>
+                <LogoutButton label="Volver al inicio" variant="primary" />
+            </View>
         </View>
     );
 }

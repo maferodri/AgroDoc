@@ -6,11 +6,16 @@ export default {
   "color": {
     "green": {
       "50": "#6BBF59",
+      "100": "#D8F5D0",
       "500": "#0B6E4F",
       "600": "#004532",
       "800": "#073B3A"
     },
+    "teal": {
+      "100": "#D5F0EC"
+    },
     "red": {
+      "100": "#FBDDDD",
       "500": "#F15156"
     },
     "yellow": {
@@ -163,7 +168,11 @@ export default {
     "surface": "#FFFFFF",
     "border": "#C5C6CC",
     "track": "#D9D9D9",
-    "notselected": "#75777C"
+    "notselected": "#75777C",
+    "successSoft": "#D8F5D0",
+    "infoSoft": "#D5F0EC",
+    "dangerSoft": "#FBDDDD",
+    "neutralSoft": "#EEF1EF"
   },
   "size": {
     "avatarSm": 40,

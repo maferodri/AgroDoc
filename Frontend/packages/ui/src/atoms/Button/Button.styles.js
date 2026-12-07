@@ -30,6 +30,11 @@ export const getStyles = ({ colors, spacing, radius, typography }) => {
         secondary: { backgroundColor: colors.secondary },
         danger:    { backgroundColor: colors.danger },
         ghost:     { backgroundColor: 'transparent' },
+        outline:   {
+            backgroundColor: colors.surface,
+            borderWidth: 1,
+            borderColor: colors.border,
+        },
     });
 
     const labelVariant = StyleSheet.create({
@@ -37,6 +42,7 @@ export const getStyles = ({ colors, spacing, radius, typography }) => {
         secondary: { color: colors.special },
         danger:    { color: colors.textOnPrimary },
         ghost:     { color: colors.primary },
+        outline:   { color: colors.text },
     });
 
     return { ...base, variant, labelVariant };

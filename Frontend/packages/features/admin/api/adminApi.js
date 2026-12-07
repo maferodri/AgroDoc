@@ -1,6 +1,7 @@
 /**
  * Documento: servicios de administración de usuarios.
- * Listan cuentas y permiten activarlas o desactivarlas desde el panel web.
+ * Listan cuentas y permiten activarlas, desactivarlas o cambiar su rol desde
+ * el panel web.
  */
 import { request } from '@agrodoc/api';
 import { z } from 'zod';
@@ -37,6 +38,23 @@ export async function setUserActive(
     const response = await request(`/admin/users/${userId}`, {
         method: 'PATCH',
         body: { is_active: isActive },
+        token: accessToken,
+    });
+
+    return userSchema.parse(response);
+}
+
+/**
+ * Cambia el rol de una cuenta.
+ *
+ * @param {{ userId: string, role: string }} input Rol solicitado.
+ * @param {{ accessToken: string }} [options] Sesión del administrador.
+ * @returns {Promise<object>} Usuario actualizado.
+ */
+export async function setUserRole({ userId, role }, { accessToken } = {}) {
+    const response = await request(`/users/${userId}/role`, {
+        method: 'PATCH',
+        body: { role },
         token: accessToken,
     });
 

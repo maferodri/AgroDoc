@@ -173,10 +173,12 @@ erDiagram
         uuid owner_id "ref lógica a users"
         uuid farm_id FK
         smallint crop_type_id FK
-        text name
+        text name "lote"
         date planted_on
         text growth_stage
         text status "active | harvested | discarded"
+        numeric latitude "inmutable"
+        numeric longitude "inmutable"
     }
     crop_events {
         uuid id PK
@@ -317,6 +319,7 @@ Todas las llamadas son funciones del mismo proceso. No hay HTTP interno ni trans
 
 ## 9. Detalles de diseño
 
+* **`crops.latitude`/`crops.longitude` son la ubicación por coordenadas** del cultivo. Son **inmutables**: se exigen al crear (NOT NULL) y no se expone ningún endpoint ni schema que permita modificarlas después. La restricción de rango se aplica en la base (CHECK) y en el schema de creación.
 * **`diagnoses.low_confidence` es una columna calculada** (`confidence < threshold_used`), así nunca se contradice con la confianza guardada. El umbral se configura en `CONFIDENCE_THRESHOLD` y se guarda en cada fila para saber con cuál se decidió.
 * **`diagnoses.top_k`** guarda las mejores predicciones alternativas del modelo en JSON: `[{"label": "...", "confidence": 0.12}]`.
 * **`consultations` guarda una copia** de la imagen, la etiqueta y la confianza del modelo. Así el agrónomo ve el caso completo sin depender de `diagnosis` en cada lectura.
@@ -327,9 +330,9 @@ Todas las llamadas son funciones del mismo proceso. No hay HTTP interno ni trans
 
 ## 10. Pendientes y decisiones abiertas
 
-- [ ] **Modelos SQLAlchemy:** `auth` ya tiene sus modelos y migraciones; faltan los de `crops`, `diagnosis` y `consultations`.
+- [x] **Modelos SQLAlchemy:** `auth`, `crops`, `diagnosis` y `consultations` ya tienen sus modelos y migraciones.
 - [ ] **Almacenamiento de imágenes:** las tablas guardan `image_path`, pero aún no hay dónde se guardan los archivos (volumen de Docker compartido, MinIO/S3, etc.). Hay que decidirlo y agregarlo al compose.
-- [ ] **Datos iniciales (seed):** `crop_types` debe venir con maíz, café y frijol; `pests`, `pest_crops` y `treatments` deben llenarse con las plagas del modelo y sus tratamientos, idealmente revisados por un agrónomo.
+- [x] **Datos iniciales (seed):** `crop_types`, `pests`, `pest_crops` y `treatments` ya vienen sembrados vía migración (9 plagas y 18 tratamientos desde `ml/export/clases.json`).
 - [ ] **Umbral de confianza:** definir el valor inicial (por defecto 0.70) y dónde se configura. Ya existe `CONFIDENCE_THRESHOLD` en `docker-compose.yml`.
 - [ ] **Índices:** agregar índices a `diagnoses.user_id`, `diagnoses.crop_id` y `consultations.status` cuando existan consultas reales.
 

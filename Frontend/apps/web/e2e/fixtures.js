@@ -147,6 +147,17 @@ export async function mockApi(page) {
             return json(updated);
         }
 
+        if (path.startsWith('/users/') && path.endsWith('/role') && method === 'PATCH') {
+            const id = path.split('/')[2];
+            const body = request.postDataJSON();
+            currentUsers = currentUsers.map((user) =>
+                user.id === id ? { ...user, role: body.role } : user
+            );
+            const updated = currentUsers.find((user) => user.id === id);
+
+            return json(updated);
+        }
+
         if (path === '/consultations' && method === 'GET') {
             return json(consultations);
         }

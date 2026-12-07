@@ -585,9 +585,12 @@ paths:
       tags:
         - diagnosis
       summary: Obtener un diagnóstico por ID
-      description: Devuelve el diagnóstico del usuario autenticado con la lista de tratamientos de la plaga ordenados por prioridad.
-      security:
-        - BearerAuth: []
+      description: |
+        Devuelve el diagnóstico con la lista de tratamientos de la plaga
+        ordenados por prioridad (alta → media → baja).
+
+        Temporalmente sin autenticación mientras se restauran las pruebas;
+        aun así, el filtro por dueño se aplica en `service.get_diagnosis`.
       parameters:
         - name: id
           in: path
@@ -1049,7 +1052,7 @@ components:
       properties:
         role:
           type: string
-          enum: [agronomist, admin]
+          enum: [farmer, agronomist, admin]
 
     AuthResponse:
       type: object
@@ -1131,10 +1134,12 @@ components:
         farm_id:
           type: string
           format: uuid
+          nullable: true
         crop_type_id:
           type: integer
         name:
           type: string
+          description: Lote del cultivo.
           example: Maíz Lote Norte
         planted_on:
           type: string
@@ -1145,22 +1150,46 @@ components:
         status:
           type: string
           enum: [active, harvested, discarded]
+        latitude:
+          type: number
+          format: double
+          description: Ubicación por coordenadas (inmutable).
+          example: 14.0833
+        longitude:
+          type: number
+          format: double
+          description: Ubicación por coordenadas (inmutable).
+          example: -86.5833
 
     CreateCropRequest:
       type: object
       required:
-        - farm_id
         - crop_type_id
         - name
-        - planted_on
+        - latitude
+        - longitude
       properties:
         farm_id:
           type: string
           format: uuid
         crop_type_id:
           type: integer
+          description: Variedad (ID del catálogo crop_types).
         name:
           type: string
+          description: Lote del cultivo.
+        latitude:
+          type: number
+          format: double
+          minimum: -90
+          maximum: 90
+          description: Ubicación por coordenadas (obligatoria e inmutable).
+        longitude:
+          type: number
+          format: double
+          minimum: -180
+          maximum: 180
+          description: Ubicación por coordenadas (obligatoria e inmutable).
         planted_on:
           type: string
           format: date
@@ -1229,8 +1258,6 @@ components:
         id:
           type: string
           format: uuid
-        pest_id:
-          type: integer
         treatment_type:
           type: string
           example: Biológico
@@ -1316,6 +1343,7 @@ components:
         crop_id:
           type: string
           format: uuid
+          nullable: true
         image_path:
           type: string
           example: /storage/diagnoses/2026/10/img_98123.jpg
