@@ -27,7 +27,7 @@ from . import validators
 UserRole = Literal["farmer", "agronomist", "admin"]
 
 # Roles que un administrador puede asignar al editar una cuenta
-AssignableRole = Literal["agronomist", "admin"]
+AssignableRole = Literal["farmer", "agronomist", "admin"]
 
 # Tipos reutilizables
 NormalizedEmail = Annotated[EmailStr, BeforeValidator(validators.normalize_email)]

@@ -1,12 +1,12 @@
 /**
  * Documento: lobby del agricultor (web).
  * La web es de consulta: el diagnóstico por cámara vive solo en la app móvil.
- * Incluye la barra lateral con únicamente la sección de inicio habilitada y
- * el saludo del inicio.
+ * Incluye la barra lateral con únicamente la sección de inicio habilitada,
+ * el cierre de sesión disponible y el saludo del inicio.
  */
 import { useMemo } from 'react';
 import { View } from 'react-native';
-import { useAuth } from '@agrodoc/features';
+import { useAuth, useLogout } from '@agrodoc/features';
 import { GreetingTitle, Text, useTheme } from '@agrodoc/ui';
 import { SidebarNav } from '../../components/SidebarNav';
 
@@ -18,12 +18,12 @@ const DISABLED_KEYS = [
     'payments',
     'settings',
     'premium',
-    'logout',
 ];
 
 export default function FarmerLobby() {
     const theme = useTheme();
     const { user } = useAuth();
+    const logout = useLogout();
     const styles = useMemo(
         () => ({
             screen: {
@@ -51,7 +51,11 @@ export default function FarmerLobby() {
     return (
         <View style={styles.screen}>
             <View style={styles.sidebar}>
-                <SidebarNav activeKey="home" disabledKeys={DISABLED_KEYS} />
+                <SidebarNav
+                    activeKey="home"
+                    disabledKeys={DISABLED_KEYS}
+                    onLogout={() => logout.mutate()}
+                />
             </View>
 
             <View style={styles.content}>

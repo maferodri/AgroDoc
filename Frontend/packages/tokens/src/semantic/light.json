@@ -12,7 +12,11 @@
         "surface": { "value": "{color.white}" },
         "border": { "value": "{color.gray.500}" },
         "track": { "value": "{color.gray.300}" },
-        "notselected": { "value": "{color.gray.700}" }
+        "notselected": { "value": "{color.gray.700}" },
+        "successSoft": { "value": "{color.green.100}" },
+        "infoSoft": { "value": "{color.teal.100}" },
+        "dangerSoft": { "value": "{color.red.100}" },
+        "neutralSoft": { "value": "{color.gray.200}" }
     },
     "spacing": {
         "screenPadding": { "value": "{spacing.md}" },

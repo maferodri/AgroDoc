@@ -692,7 +692,7 @@ def _role_url(user_id: uuid.UUID) -> str:
     return ROLE_URL.format(user_id=user_id)
 
 
-@pytest.mark.parametrize("new_role", ["agronomist", "admin"])
+@pytest.mark.parametrize("new_role", ["farmer", "agronomist", "admin"])
 def test_update_user_role_changes_target_role_and_commits(
     monkeypatch, fake_db, make_user, new_role
 ) -> None:
@@ -784,7 +784,7 @@ def test_update_user_role_endpoint_rejects_invalid_role(client, make_user, monke
     token = create_access_token(str(admin.id), role="admin")
     response = client.patch(
         _role_url(uuid.uuid4()),
-        json={"role": "farmer"},
+        json={"role": "owner"},
         headers=_bearer(token),
     )
 

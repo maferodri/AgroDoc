@@ -15,7 +15,7 @@ export function Button({
     title,
     icon,
     onPress,
-    variant = 'primary', // primary | secondary | danger | ghost
+    variant = 'primary', // primary | secondary | danger | ghost | outline
     disabled = false,
     loading = false,
     fullWidth = false,

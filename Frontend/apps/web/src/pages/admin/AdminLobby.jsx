@@ -1,7 +1,9 @@
 /**
  * Documento: panel del administrador (web).
- * Lista usuarios, permite activar/desactivar cuentas con confirmación y
- * cerrar sesión. El backend se consume solo a través de @agrodoc/features.
+ * Compone la barra lateral con el portal de administración y la tabla de
+ * usuarios. Desde el menú de acciones de cada fila se cambia el rol o se
+ * activa/desactiva el acceso con confirmación. El backend se consume solo a
+ * través de @agrodoc/features.
  */
 import { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -10,15 +12,20 @@ import {
     useAuth,
     useLogout,
     useSetUserActive,
+    useSetUserRole,
 } from '@agrodoc/features';
-import {
-    Badge,
-    Button,
-    ConfirmDialog,
-    Text,
-    useTheme,
-} from '@agrodoc/ui';
+import { ConfirmDialog, Text, useTheme } from '@agrodoc/ui';
+import { ChangeRoleDialog } from '../../components/ChangeRoleDialog';
+import { SidebarNav } from '../../components/SidebarNav';
+import { UserActionsMenu } from '../../components/UserActionsMenu';
+import { UsersList } from '../../components/UsersList';
 import { getStyles } from './AdminLobby.styles';
+
+/** Secciones aún sin pantalla: solo Usuarios está habilitado. */
+const DISABLED_KEYS = ['dashboard', 'subscriptions', 'settings'];
+
+/** Filas por página de la tabla, según el diseño del panel. */
+const PAGE_SIZE = 3;
 
 export default function AdminLobby() {
     const theme = useTheme();
@@ -26,12 +33,18 @@ export default function AdminLobby() {
     const { user: currentUser } = useAuth();
     const usersQuery = useAdminUsers();
     const setUserActive = useSetUserActive();
+    const setUserRole = useSetUserRole();
     const logout = useLogout();
     const [action, setAction] = useState(null);
+    const [page, setPage] = useState(1);
+    const [roleDraft, setRoleDraft] = useState(null);
 
     const users = usersQuery.data ?? [];
+    const menuUser = action?.type === 'menu' ? action.user : null;
+    const roleUser = action?.type === 'role' ? action.user : null;
     const pendingUser = action?.type === 'toggle' ? action.user : null;
     const isLogout = action?.type === 'logout';
+    const isConfirmOpen = Boolean(pendingUser) || isLogout;
 
     const closeDialog = () => setAction(null);
 
@@ -50,71 +63,95 @@ export default function AdminLobby() {
         logout.mutate(undefined, { onSettled: closeDialog });
     };
 
+    const confirmRoleChange = (role) => {
+        if (!roleUser) {
+            return;
+        }
+
+        setUserRole.mutate(
+            { userId: roleUser.id, role },
+            { onSettled: closeDialog }
+        );
+    };
+
     return (
-        <ScrollView
-            testID="admin-dashboard"
-            style={styles.screen}
-            contentContainerStyle={styles.content}
-        >
-            <View style={styles.header}>
-                <View style={styles.headerText}>
-                    <Text variant="title">Panel de administración</Text>
-                    <Text variant="body" color="notselected">
-                        {currentUser?.full_name ?? 'Administrador'}
-                    </Text>
-                </View>
-                <Button
-                    title="Cerrar sesión"
-                    variant="ghost"
-                    onPress={() => setAction({ type: 'logout' })}
+        <View style={styles.screen}>
+            <View style={styles.sidebar}>
+                <SidebarNav
+                    variant="admin"
+                    activeKey="users"
+                    disabledKeys={DISABLED_KEYS}
+                    onLogout={() => setAction({ type: 'logout' })}
                 />
             </View>
 
-            <View style={styles.section}>
-                <Text variant="subtitle">Usuarios</Text>
+            <ScrollView
+                testID="admin-dashboard"
+                style={styles.main}
+                contentContainerStyle={styles.content}
+            >
+                <View style={styles.header}>
+                    <View style={styles.headerText}>
+                        <Text variant="title">Panel de administración</Text>
+                        <Text variant="body" color="notselected">
+                            {currentUser?.full_name ?? 'Administrador'}
+                        </Text>
+                    </View>
+                </View>
 
-                {usersQuery.isLoading ? (
-                    <Text color="notselected">Cargando usuarios…</Text>
-                ) : null}
+                <View style={styles.section}>
+                    <Text variant="subtitle">Usuarios</Text>
 
-                {usersQuery.isError ? (
-                    <Text color="danger">
-                        No se pudieron cargar los usuarios.
-                    </Text>
-                ) : null}
+                    {usersQuery.isLoading ? (
+                        <Text color="notselected">Cargando usuarios…</Text>
+                    ) : null}
 
-                {users.map((user) => (
-                    <View key={user.id} style={styles.userCard}>
-                        <View style={styles.userInfo}>
-                            <Text variant="label">{user.full_name}</Text>
-                            <Text variant="caption" color="notselected">
-                                {user.email}
-                            </Text>
-                            <View style={styles.badges}>
-                                <Badge
-                                    variant={
-                                        user.is_active ? 'healthy' : 'danger'
-                                    }
-                                >
-                                    {user.is_active ? 'Activo' : 'Inactivo'}
-                                </Badge>
-                                <Badge variant="premium">{user.role}</Badge>
-                            </View>
-                        </View>
+                    {usersQuery.isError ? (
+                        <Text color="danger">
+                            No se pudieron cargar los usuarios.
+                        </Text>
+                    ) : null}
 
-                        <Button
-                            title={user.is_active ? 'Desactivar' : 'Activar'}
-                            variant={user.is_active ? 'danger' : 'secondary'}
-                            onPress={() =>
-                                setAction({ type: 'toggle', user })
+                    {usersQuery.isSuccess ? (
+                        <UsersList
+                            users={users}
+                            page={page}
+                            pageSize={PAGE_SIZE}
+                            onPageChange={setPage}
+                            onOptionsPress={(user, anchor) =>
+                                setAction({ type: 'menu', user, anchor })
                             }
                         />
-                    </View>
-                ))}
-            </View>
+                    ) : null}
+                </View>
+            </ScrollView>
+
+            <UserActionsMenu
+                visible={Boolean(menuUser)}
+                user={menuUser}
+                anchor={action?.anchor}
+                onClose={closeDialog}
+                onRoleChange={(user) => {
+                    setRoleDraft(user.role);
+                    setAction({ type: 'role', user });
+                }}
+                onToggleActive={(user) =>
+                    setAction({ type: 'toggle', user })
+                }
+            />
+
+            <ChangeRoleDialog
+                visible={Boolean(roleUser)}
+                user={roleUser}
+                selectedRole={roleDraft ?? roleUser?.role}
+                onSelectRole={setRoleDraft}
+                loading={setUserRole.isPending}
+                onConfirm={confirmRoleChange}
+                onCancel={closeDialog}
+            />
 
             <ConfirmDialog
-                visible={Boolean(action)}
+                visible={isConfirmOpen}
                 title={
                     isLogout
                         ? 'Cerrar sesión'
@@ -135,6 +172,6 @@ export default function AdminLobby() {
                 onConfirm={confirmAction}
                 onCancel={closeDialog}
             />
-        </ScrollView>
+        </View>
     );
 }

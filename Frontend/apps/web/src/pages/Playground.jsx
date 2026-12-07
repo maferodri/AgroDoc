@@ -4,7 +4,7 @@
  * revisar los componentes de @agrodoc/ui y los exclusivos de la web.
  * Los componentes exclusivos del móvil no se cargan aquí.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import {
     AGRODOC_LOGO,
@@ -27,8 +27,11 @@ import {
     Icon,
     ICON_NAMES,
     Input,
+    ListNavButton,
+    ListNavigator,
     LoginForm,
     NavItem,
+    OptionsButton,
     OrDivider,
     PasswordInput,
     PasswordResetConfirmForm,
@@ -40,6 +43,9 @@ import {
     useTheme,
 } from '@agrodoc/ui';
 import { SidebarNav } from '../components/SidebarNav';
+import { UsersList } from '../components/UsersList';
+import { UserActionsMenu } from '../components/UserActionsMenu';
+import { ChangeRoleDialog } from '../components/ChangeRoleDialog';
 
 /** Cabecera grande que separa cada nivel de composición. */
 const LevelSection = ({ title, description, children }) => {
@@ -190,6 +196,76 @@ const IconGallery = () => {
     );
 };
 
+/**
+ * Ejemplo del átomo ListNavButton en sus variantes y estados.
+ */
+const ListNavButtonDemo = () => {
+    const theme = useTheme();
+
+    return (
+        <>
+            <SubTitle>Anterior y siguiente</SubTitle>
+            <View
+                style={{
+                    flexDirection: 'row',
+                    flexWrap: 'wrap',
+                    gap: theme.spacing.sm,
+                }}
+            >
+                <ListNavButton
+                    variant="previous"
+                    label="Anterior"
+                    disabled
+                    onPress={() => alert('Página anterior')}
+                />
+                <ListNavButton
+                    variant="next"
+                    label="Siguiente"
+                    onPress={() => alert('Página siguiente')}
+                />
+            </View>
+
+            <SubTitle>Números de página</SubTitle>
+            <View
+                style={{
+                    flexDirection: 'row',
+                    flexWrap: 'wrap',
+                    gap: theme.spacing.sm,
+                }}
+            >
+                {[1, 2, 3].map((number) => (
+                    <ListNavButton
+                        key={number}
+                        label={String(number)}
+                        active={number === 1}
+                        onPress={() => alert(`Página ${number}`)}
+                    />
+                ))}
+            </View>
+        </>
+    );
+};
+
+/**
+ * Ejemplo del átomo OptionsButton habilitado y deshabilitado.
+ */
+const OptionsButtonDemo = () => {
+    const theme = useTheme();
+
+    return (
+        <View
+            style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: theme.spacing.md,
+            }}
+        >
+            <OptionsButton onPress={() => alert('Más opciones')} />
+            <OptionsButton disabled />
+        </View>
+    );
+};
+
 const TabBarDemo = () => {
     const theme = useTheme();
     const [selected, setSelected] = useState('home');
@@ -297,6 +373,23 @@ const NavItemDemo = () => {
     );
 };
 
+/**
+ * Ejemplo interactivo de la molécula ListNavigator.
+ */
+const ListNavigatorDemo = () => {
+    const theme = useTheme();
+    const [page, setPage] = useState(2);
+
+    return (
+        <View style={{ gap: theme.spacing.sm, maxWidth: 520 }}>
+            <ListNavigator page={page} totalPages={5} onChange={setPage} />
+            <Text variant="caption" color="notselected">
+                Página {page} de 5
+            </Text>
+        </View>
+    );
+};
+
 const GreetingTitleDemo = () => (
     <GreetingTitle greeting="Buenos Días" name="Carlos Estévez" />
 );
@@ -320,6 +413,33 @@ const SidebarNavDemo = () => {
                 activeKey={activeKey}
                 onSelect={setActiveKey}
                 onPremium={() => alert('Suscripción premium')}
+                onLogout={() => alert('Cerrar sesión')}
+            />
+        </View>
+    );
+};
+
+/** Ejemplo de la barra lateral del portal administrador. */
+const SidebarNavAdminDemo = () => {
+    const theme = useTheme();
+    const [activeKey, setActiveKey] = useState('users');
+
+    return (
+        <View
+            style={{
+                width: 320,
+                height: 640,
+                borderWidth: 1,
+                borderColor: theme.colors.border,
+                borderRadius: theme.radius.card,
+                overflow: 'hidden',
+            }}
+        >
+            <SidebarNav
+                variant="admin"
+                activeKey={activeKey}
+                disabledKeys={['dashboard', 'subscriptions', 'settings']}
+                onSelect={setActiveKey}
                 onLogout={() => alert('Cerrar sesión')}
             />
         </View>
@@ -1048,22 +1168,190 @@ const PasswordResetConfirmFormDemo = () => {
     );
 };
 
+/** Datos de ejemplo para el organismo UsersList. */
+const DEMO_USERS_BASE = [
+    {
+        full_name: 'Carlos Estévez',
+        email: 'carlos.e@agricola.com',
+        role: 'farmer',
+        is_active: true,
+        created_at: '2023-10-12T00:00:00.000Z',
+    },
+    {
+        full_name: 'María Rodríguez',
+        email: 'maria.r@agrodoc.com',
+        role: 'agronomist',
+        is_active: true,
+        created_at: '2023-11-05T00:00:00.000Z',
+    },
+    {
+        full_name: 'Juan López',
+        email: 'j.lopez@fincanorte.com',
+        role: 'farmer',
+        is_active: false,
+        created_at: '2023-08-22T00:00:00.000Z',
+    },
+    {
+        full_name: 'Ana Administradora',
+        email: 'ana.admin@agrodoc.com',
+        role: 'admin',
+        is_active: true,
+        created_at: '2023-09-01T00:00:00.000Z',
+    },
+];
+
+/** Genera 45 usuarios para mostrar la paginación completa del diseño. */
+const DEMO_USERS = Array.from({ length: 45 }, (_, index) => {
+    const base = DEMO_USERS_BASE[index % DEMO_USERS_BASE.length];
+
+    return {
+        ...base,
+        id: `demo-user-${index}`,
+        full_name:
+            index < DEMO_USERS_BASE.length
+                ? base.full_name
+                : `${base.full_name} ${index}`,
+        email:
+            index < DEMO_USERS_BASE.length
+                ? base.email
+                : base.email.replace('@', `${index}@`),
+    };
+});
+
+/** Ejemplo interactivo del organismo UsersList. */
+const UsersListDemo = () => {
+    const [page, setPage] = useState(1);
+
+    return (
+        <UsersList
+            users={DEMO_USERS}
+            page={page}
+            pageSize={3}
+            onPageChange={setPage}
+            onOptionsPress={(user) => alert(`Opciones de ${user.full_name}`)}
+        />
+    );
+};
+
+/** Ejemplo del menú de acciones anclado a su botón de tres puntos. */
+const UserActionsMenuDemo = () => {
+    const [visible, setVisible] = useState(false);
+    const [anchor, setAnchor] = useState(null);
+    const triggerRef = useRef(null);
+    const user = DEMO_USERS_BASE[0];
+
+    const openMenu = () => {
+        triggerRef.current?.measureInWindow((x, y, width, height) => {
+            setAnchor({ x, y, width, height });
+            setVisible(true);
+        });
+    };
+
+    return (
+        <View style={{ alignItems: 'flex-start' }}>
+            <View ref={triggerRef} collapsable={false}>
+                <OptionsButton
+                    accessibilityLabel="Opciones de demostración"
+                    onPress={openMenu}
+                />
+            </View>
+            <UserActionsMenu
+                visible={visible}
+                user={user}
+                anchor={anchor}
+                onClose={() => setVisible(false)}
+                onRoleChange={(selected) => {
+                    setVisible(false);
+                    alert(`Cambiar rol de ${selected.full_name}`);
+                }}
+                onToggleActive={(selected) => {
+                    setVisible(false);
+                    alert(`Alternar acceso de ${selected.full_name}`);
+                }}
+            />
+        </View>
+    );
+};
+
+/** Ejemplo interactivo del diálogo de cambio de rol. */
+const ChangeRoleDialogDemo = () => {
+    const [visible, setVisible] = useState(false);
+    const [user, setUser] = useState(DEMO_USERS_BASE[0]);
+    const [role, setRole] = useState(DEMO_USERS_BASE[0].role);
+
+    return (
+        <>
+            <Button
+                title="Cambiar rol"
+                variant="outline"
+                onPress={() => {
+                    setRole(user.role);
+                    setVisible(true);
+                }}
+            />
+            <ChangeRoleDialog
+                visible={visible}
+                user={user}
+                selectedRole={role}
+                onSelectRole={setRole}
+                onConfirm={(nextRole) => {
+                    setUser((current) => ({ ...current, role: nextRole }));
+                    setVisible(false);
+                }}
+                onCancel={() => setVisible(false)}
+            />
+        </>
+    );
+};
+
 const BadgeDemo = () => {
     const theme = useTheme();
 
     return (
-        <View
-            style={{
-                flexDirection: 'row',
-                flexWrap: 'wrap',
-                gap: theme.spacing.sm,
-            }}
-        >
-            <Badge variant="healthy">Saludable</Badge>
-            <Badge variant="warning">Atención</Badge>
-            <Badge variant="danger">Riesgo</Badge>
-            <Badge variant="premium">Premium</Badge>
-        </View>
+        <>
+            <SubTitle>Variantes base</SubTitle>
+            <View
+                style={{
+                    flexDirection: 'row',
+                    flexWrap: 'wrap',
+                    gap: theme.spacing.sm,
+                }}
+            >
+                <Badge variant="healthy">Saludable</Badge>
+                <Badge variant="warning">Atención</Badge>
+                <Badge variant="danger">Riesgo</Badge>
+                <Badge variant="premium">Premium</Badge>
+            </View>
+
+            <SubTitle>Roles</SubTitle>
+            <View
+                style={{
+                    flexDirection: 'row',
+                    flexWrap: 'wrap',
+                    gap: theme.spacing.sm,
+                }}
+            >
+                <Badge variant="farmer">Agricultor</Badge>
+                <Badge variant="agronomist">Agrónomo</Badge>
+                <Badge variant="admin">Administrador</Badge>
+            </View>
+
+            <SubTitle>Estados con indicador</SubTitle>
+            <View
+                style={{
+                    flexDirection: 'row',
+                    flexWrap: 'wrap',
+                    gap: theme.spacing.sm,
+                }}
+            >
+                <Badge variant="active" dot>
+                    ACTIVO
+                </Badge>
+                <Badge variant="inactive" dot>
+                    INACTIVO
+                </Badge>
+            </View>
+        </>
     );
 };
 
@@ -1242,6 +1530,7 @@ export default function Playground() {
                         <Button title="Secondary" variant="secondary" />
                         <Button title="Danger" variant="danger" />
                         <Button title="Ghost" variant="ghost" />
+                        <Button title="Outline" variant="outline" />
                         <Button title="Disabled" disabled />
                         <Button title="Loading" loading />
                         <Button title="Full width" fullWidth />
@@ -1373,6 +1662,14 @@ export default function Playground() {
                     <CatalogItem name="Badge">
                         <BadgeDemo />
                     </CatalogItem>
+
+                    <CatalogItem name="ListNavButton">
+                        <ListNavButtonDemo />
+                    </CatalogItem>
+
+                    <CatalogItem name="OptionsButton">
+                        <OptionsButtonDemo />
+                    </CatalogItem>
                 </LevelSection>
 
                 <LevelSection
@@ -1419,6 +1716,10 @@ export default function Playground() {
                         <NavItemDemo />
                     </CatalogItem>
 
+                    <CatalogItem name="ListNavigator">
+                        <ListNavigatorDemo />
+                    </CatalogItem>
+
                     <CatalogItem name="Callout">
                         <CalloutDemo />
                     </CatalogItem>
@@ -1442,6 +1743,22 @@ export default function Playground() {
 
                     <CatalogItem name="SidebarNav (web)">
                         <SidebarNavDemo />
+                    </CatalogItem>
+
+                    <CatalogItem name="SidebarNav admin (web)">
+                        <SidebarNavAdminDemo />
+                    </CatalogItem>
+
+                    <CatalogItem name="UsersList (web)">
+                        <UsersListDemo />
+                    </CatalogItem>
+
+                    <CatalogItem name="UserActionsMenu (web)">
+                        <UserActionsMenuDemo />
+                    </CatalogItem>
+
+                    <CatalogItem name="ChangeRoleDialog (web)">
+                        <ChangeRoleDialogDemo />
                     </CatalogItem>
 
                     <CatalogItem name="PasswordResetForm">

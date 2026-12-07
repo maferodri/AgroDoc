@@ -1,7 +1,8 @@
 /**
- * Documento: barra lateral del portal web del agricultor.
+ * Documento: barra lateral de los portales web.
  * Solo se usa en la app web; por eso vive en la app y no en @agrodoc/ui.
- * Todo el estado y las acciones llegan por props.
+ * La variante define la marca y las secciones; el estado y las acciones
+ * llegan por props.
  */
 import { useMemo } from 'react';
 import { Image, View } from 'react-native';
@@ -14,14 +15,35 @@ import {
 } from '@agrodoc/ui';
 import { getStyles } from './SidebarNav.styles';
 
-/** Secciones principales visibles solo en la web. */
-const NAV_ITEMS = [
-    { key: 'home', icon: 'home', label: 'Inicio' },
-    { key: 'crops', icon: 'leaf', label: 'Cultivos' },
-    { key: 'history', icon: 'history', label: 'Historial' },
-    { key: 'queries', icon: 'chat', label: 'Consultas' },
-    { key: 'payments', icon: 'card', label: 'Pagos' },
-];
+/** Secciones y portal de cada variante de la barra. */
+const SIDEBAR_VARIANTS = {
+    farmer: {
+        portal: 'Portal Agricultor',
+        defaultActiveKey: 'queries',
+        showPremium: true,
+        navItems: [
+            { key: 'home', icon: 'home', label: 'Inicio' },
+            { key: 'crops', icon: 'leaf', label: 'Cultivos' },
+            { key: 'history', icon: 'history', label: 'Historial' },
+            { key: 'queries', icon: 'chat', label: 'Consultas' },
+            { key: 'payments', icon: 'card', label: 'Pagos' },
+        ],
+    },
+    admin: {
+        portal: 'Portal Administrador',
+        defaultActiveKey: 'users',
+        showPremium: false,
+        navItems: [
+            { key: 'dashboard', icon: 'grid', label: 'Panel de Control' },
+            { key: 'users', icon: 'person', label: 'Usuarios' },
+            {
+                key: 'subscriptions',
+                icon: 'subscriptions',
+                label: 'Suscripciones',
+            },
+        ],
+    },
+};
 
 /** Acciones de cuenta ancladas al pie de la barra. */
 const FOOTER_ITEMS = [
@@ -29,14 +51,16 @@ const FOOTER_ITEMS = [
 ];
 
 /**
+ * @param {'farmer'|'admin'} [variant] Portal que se muestra.
  * @param {string} [activeKey] Sección seleccionada.
  * @param {string[]} [disabledKeys] Claves de secciones y acciones bloqueadas.
  * @param {(key: string) => void} [onSelect] Cambia la sección activa.
  * @param {() => void} [onPremium] Abre la suscripción premium.
- * @param {() => void} [onLogout] Cierra la sesión.
+ * @param {() => void} [onLogout] Cierra la sesión; siempre está habilitado.
  */
 export function SidebarNav({
-    activeKey = 'queries',
+    variant = 'farmer',
+    activeKey,
     disabledKeys = [],
     onSelect,
     onPremium,
@@ -46,6 +70,8 @@ export function SidebarNav({
 }) {
     const theme = useTheme();
     const styles = useMemo(() => getStyles(theme), [theme]);
+    const config = SIDEBAR_VARIANTS[variant] ?? SIDEBAR_VARIANTS.farmer;
+    const currentKey = activeKey ?? config.defaultActiveKey;
 
     return (
         <View {...rest} style={[styles.container, style]}>
@@ -63,17 +89,17 @@ export function SidebarNav({
                         </Text>
                     </View>
                     <Text variant="body" color="notselected">
-                        Portal Agricultor
+                        {config.portal}
                     </Text>
                 </View>
 
                 <View style={styles.nav}>
-                    {NAV_ITEMS.map((item) => (
+                    {config.navItems.map((item) => (
                         <NavItem
                             key={item.key}
                             icon={item.icon}
                             label={item.label}
-                            selected={activeKey === item.key}
+                            selected={currentKey === item.key}
                             disabled={disabledKeys.includes(item.key)}
                             onPress={() => onSelect?.(item.key)}
                         />
@@ -82,27 +108,31 @@ export function SidebarNav({
             </View>
 
             <View style={styles.footer}>
-                <Button
-                    title="SUSCRIPCIÓN PREMIUM"
-                    variant="secondary"
-                    fullWidth
-                    disabled={disabledKeys.includes('premium')}
-                    onPress={onPremium}
-                />
+                {config.showPremium ? (
+                    <Button
+                        title="SUSCRIPCIÓN PREMIUM"
+                        variant="secondary"
+                        fullWidth
+                        disabled={disabledKeys.includes('premium')}
+                        onPress={onPremium}
+                    />
+                ) : null}
+
                 {FOOTER_ITEMS.map((item) => (
                     <NavItem
                         key={item.key}
                         icon={item.icon}
                         label={item.label}
-                        selected={activeKey === item.key}
+                        selected={currentKey === item.key}
                         disabled={disabledKeys.includes(item.key)}
                         onPress={() => onSelect?.(item.key)}
                     />
                 ))}
+
+                {/* Cerrar sesión nunca se bloquea: es la salida de cualquier portal. */}
                 <NavItem
                     icon="door"
                     label="Cerrar Sesión"
-                    disabled={disabledKeys.includes('logout')}
                     onPress={onLogout}
                 />
             </View>

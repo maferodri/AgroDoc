@@ -410,4 +410,23 @@ export const handlers = [
 
         return HttpResponse.json(users[index]);
     }),
+
+    http.patch(`${API_BASE_URL}/users/:id/role`, async ({ request, params }) => {
+        const user = userFromRequest(request);
+
+        if (!user || user.role !== 'admin') {
+            return errorResponse(403, 'FORBIDDEN', 'Acceso solo para administradores.');
+        }
+
+        const body = await request.json();
+        const index = users.findIndex((candidate) => candidate.id === params.id);
+
+        if (index < 0) {
+            return errorResponse(404, 'NOT_FOUND', 'Usuario no encontrado.');
+        }
+
+        users[index] = { ...users[index], role: body.role };
+
+        return HttpResponse.json(users[index]);
+    }),
 ];

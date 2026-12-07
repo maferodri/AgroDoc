@@ -72,6 +72,7 @@ export function NavItem({
             />
             <Text
                 variant="body"
+                numberOfLines={1}
                 style={[
                     isMobile ? styles.labelMobile : styles.label,
                     { color },
