@@ -2,6 +2,7 @@
     "typography": {
         "fontFamily": {
             "primary": { "value": "Inter" },
+            "display": { "value": "Schibsted Grotesk" },
             "mono": { "value": "Roboto Mono" }
         },
         "fontSize": {

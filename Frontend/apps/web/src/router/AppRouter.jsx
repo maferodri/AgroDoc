@@ -11,24 +11,23 @@ import Register from '../pages/auth/Register';
 import AdminLobby from '../pages/admin/AdminLobby';
 import AgronomistLobby from '../pages/agronomist/AgronomistLobby';
 import FarmerLobby from '../pages/farmer/FarmerLobby';
+import Landing from '../pages/landing/Landing';
 import Playground from '../pages/Playground';
 import { ProtectedRoute } from './ProtectedRoute';
 import { ROUTES, getHomeRoute } from './routes';
 
-/** Lleva al lobby del rol actual o al login si no hay sesión. */
-function HomeRedirect() {
+/**
+ * Muestra la landing pública a los visitantes; si hay sesión, lleva al lobby
+ * del rol para no obligar a un usuario autenticado a volver a entrar.
+ */
+function LandingHome() {
     const { isAuthenticated, role } = useAuth();
 
-    return (
-        <Navigate
-            to={
-                isAuthenticated && role
-                    ? getHomeRoute(role)
-                    : ROUTES.login
-            }
-            replace
-        />
-    );
+    if (isAuthenticated && role) {
+        return <Navigate to={getHomeRoute(role)} replace />;
+    }
+
+    return <Landing />;
 }
 
 /** Evita mostrar el login cuando el usuario ya tiene sesión activa. */
@@ -75,7 +74,7 @@ export default function AppRouter() {
                 path={ROUTES.recoverPassword}
                 element={<PublicRecoverPassword />}
             />
-            <Route path="/" element={<HomeRedirect />} />
+            <Route path="/" element={<LandingHome />} />
 
             {/* Lobbies por rol, protegidos contra acceso cruzado */}
             <Route
