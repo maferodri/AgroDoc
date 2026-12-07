@@ -51,6 +51,18 @@ def get_user_by_id(db: Session, user_id: uuid.UUID) -> User | None:
     return db.get(User, user_id)
 
 
+def list_users(db: Session) -> list[User]:
+    """Todas las cuentas, de la más reciente a la más antigua."""
+    return list(db.scalars(select(User).order_by(User.created_at.desc(), User.email.asc())))
+
+
+def set_user_active(db: Session, *, user: User, is_active: bool) -> User:
+    """Activa o desactiva una cuenta. Hace `flush`, no `commit`."""
+    user.is_active = is_active
+    db.flush()
+    return user
+
+
 def create_user(
     db: Session,
     *,

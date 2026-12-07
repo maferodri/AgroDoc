@@ -72,6 +72,14 @@ class UpdateUserRoleRequest(BaseModel):
     role: AssignableRole
 
 
+class UpdateUserStatusRequest(BaseModel):
+    """Body de `PATCH /admin/users/{user_id}` (solo administradores)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    is_active: bool
+
+
 class RegisterRequest(BaseModel):
     """Body de `POST /auth/register`."""
 
