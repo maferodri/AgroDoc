@@ -38,3 +38,6 @@ dist
 *.local
 graphify-out/
 .agents/
+
+# Estado local del skill design-taste-frontend
+.taste-skill/

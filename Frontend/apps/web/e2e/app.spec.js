@@ -65,3 +65,15 @@ test('el agrónomo ve la bandeja con imagen, diagnóstico y confianza', async ({
         page.getByRole('img', { name: 'Foto del cultivo de María Agricultora' })
     ).toBeVisible();
 });
+
+test('la landing pública presenta AgroDoc y lleva al login', async ({ page }) => {
+    await page.goto('/');
+
+    await expect(
+        page.getByRole('heading', { name: 'Diagnóstico de plagas para tu cultivo' })
+    ).toBeVisible();
+
+    await page.getByRole('button', { name: 'Iniciar sesión' }).first().click();
+
+    await expect(page).toHaveURL(/\/login$/);
+});

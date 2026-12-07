@@ -142,14 +142,14 @@ pnpm --filter @agrodoc/mobile start
 
 | Área | Estado | Nota |
 |---|---|---|
-| Tokens | ✅ | build exporta valores planos y números |
+| Tokens | ✅ | build exporta valores planos y números; familia display `Schibsted Grotesk` |
 | Tema | ✅ | `ThemeProvider` + `useTheme` |
 | UI atoms | 🟡 | `Button`, `Input`, `DigitInput`, `Icon`, `Avatar`, `Text`, `Checkbox`, `DynamicBar`, `Divider`, `Badge`; falta `Switch` |
 | UI assets | ✅ | logotipo (`AGRODOC_LOGO`) y fondos de auth (`LOGIN_BACKGROUND`, `REGISTER_BACKGROUND`) |
 | UI moléculas | ✅ | `FormField`, `PasswordInput`, `CheckboxInput`, `StepIndicator`, `OrDivider`, `ConfidenceBar`, `PestName`, `ConfidenceScore`, `NavItem`, `Callout`, `CodeInput` |
 | UI organismos | 🟡 | `LoginForm`, `RegisterForm`, `PasswordResetForm`, `PasswordResetConfirmForm`, `Alert`, `ConfirmDialog`, `GreetingTitle`; faltan header compartido, navegación y card de cultivo |
 | Playground web | ✅ | catálogo por niveles con Badge, ConfidenceBar, Alert, ConfirmDialog, NavItem, GreetingTitle, SidebarNav (web), Callout, CodeInput y formularios de recuperación |
-| App web | ✅ | login, registro, recuperación de contraseña, guard por rol, panel admin (activar/desactivar), bandeja del agrónomo y home del agricultor con saludo y barra lateral (`src/components/SidebarNav`) |
+| App web | ✅ | landing pública en `/` (secciones de una pantalla, fotos del brochure, ventana con la UI real y CTA a login) con acceso a login, login, registro, recuperación de contraseña, guard por rol, panel admin (activar/desactivar), bandeja del agrónomo y home del agricultor con saludo y barra lateral (`src/components/SidebarNav`) |
 | App móvil | ✅ | login, registro, recuperación de contraseña, bloqueo admin e inicio del agricultor con saludo, barra superior (`src/components/TopBar`), barra inferior (`src/components/BottomNav`), cámara real (`src/screens/farmer/CameraScreen`), verificación de la foto (`src/components/PhotoVerification`) con validación de peso/formato, envío a `/detection/predict` con modal de progreso (`src/components/AnalysisModal`) y resultado del diagnóstico (`src/screens/farmer/DiagnosisResultScreen` + `src/components/DiagnosisInfo`); backend por IP de Metro o `EXPO_PUBLIC_API_URL` |
 | Feature auth | ✅ | esquemas, servicios, hooks (401/409), store, `RoleGuard`, recuperación en dos pasos y `LogoutButton` |
 | Feature diagnóstico | ✅ | análisis con MSW, predicción directa (`/detection/predict`), validación de peso y formato de la foto, confianza alta/media/baja, consulta con agrónomo |
@@ -177,6 +177,7 @@ Reglas de escritura:
 
 ## Pendientes
 
+- Añadir `og:image` y dominio canónico a la landing.
 - Persistir la sesión móvil con almacenamiento seguro (hoy queda en memoria).
 - Habilitar «Ver Tratamiento» en el resultado del diagnóstico cuando exista la pantalla de tratamientos.
 - Crear átomo `Switch`, organismos pendientes (header compartido, card de cultivo) y moléculas restantes de navegación.
@@ -201,6 +202,7 @@ Reglas de escritura:
 - `packages/ui/src/theme/tokens.js` existe pero **no** está exportado en `index.js`; no asumir que está disponible.
 - `Text` resuelve su `fontFamily` con `fontFamily.web.js`; en web agrega fallback sans porque Inter no se carga por defecto.
 - Los hooks de `@agrodoc/features` (React Query) fallan sin `QueryClientProvider`; la app debe montarlo antes del router.
+- **Tipografías web desde Google Fonts** → `apps/web/src/index.css` importa Inter y Schibsted Grotesk (token `typography.fontFamily.display`); sin red se usa el fallback del sistema.
 - **Código de recuperación de un solo uso** → `/auth/password-reset/verify` marca el código como verificado. Si el `confirm` falla por red, reutilizar el `reset_token` guardado; volver a verificar el mismo código responde `invalid_reset_code` y obliga a reenviar uno nuevo.
 
 <!-- BEGIN:turborepo-agent-rules -->

@@ -92,6 +92,7 @@ export default {
   "typography": {
     "fontFamily": {
       "primary": "Inter",
+      "display": "Schibsted Grotesk",
       "mono": "Roboto Mono"
     },
     "fontSize": {
