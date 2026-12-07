@@ -82,13 +82,28 @@ class Farm(Base):
 
 
 class Crop(Base):
-    """Cultivo guardado. Puede o no estar asociado a una finca."""
+    """Cultivo guardado. Puede o no estar asociado a una finca.
+
+    `name` es el lote (texto libre del usuario, sanitizado en el schema).
+    `crop_type_id` es la variedad: referencia al catálogo `crop_types`, nunca
+    texto libre.
+    `latitude`/`longitude` son la ubicación por coordenadas. **Inmutable**: una
+    vez creado el cultivo no se puede cambiar (ver regla en `service.py`).
+    """
 
     __tablename__ = "crops"
     __table_args__ = (
         CheckConstraint(
             "status IN ('active', 'harvested', 'discarded')",
             name="status_valid",
+        ),
+        CheckConstraint(
+            "latitude >= -90 AND latitude <= 90",
+            name="latitude_range",
+        ),
+        CheckConstraint(
+            "longitude >= -180 AND longitude <= 180",
+            name="longitude_range",
         ),
     )
 
@@ -119,6 +134,9 @@ class Crop(Base):
     status: Mapped[str] = mapped_column(
         String(20), nullable=False, default="active", server_default="active"
     )
+    # Ubicación por coordenadas. Obligatoria al crear e inmutable después.
+    latitude: Mapped[Decimal] = mapped_column(Numeric(9, 6), nullable=False)
+    longitude: Mapped[Decimal] = mapped_column(Numeric(9, 6), nullable=False)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
