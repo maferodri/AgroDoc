@@ -8,7 +8,9 @@ así que el único transporte real es la API HTTPS de Brevo (puerto 443).
 
 import logging
 from abc import ABC, abstractmethod
+from datetime import datetime
 from functools import lru_cache
+from html import escape
 
 import httpx
 
@@ -21,6 +23,11 @@ BREVO_TIMEOUT_SECONDS = 10.0
 
 PASSWORD_RESET_SUBJECT = "Tu código de recuperación de AgroDoc"
 
+EMAIL_LOGO_URL = (
+    "https://raw.githubusercontent.com/maferodri/AgroDoc/main/"
+    "Frontend/packages/ui/src/assets/agrodoc-logo.png"
+)
+
 
 class EmailSendError(Exception):
     """No se pudo enviar el correo. El mensaje es seguro para logs."""
@@ -31,7 +38,11 @@ def render_password_reset_email(
     *,
     ttl_minutes: int = 10,
 ) -> tuple[str, str, str]:
-    """Devuelve (asunto, html, texto plano) del correo de recuperación."""
+    """Devuelve (asunto, html, texto plano) del correo de recuperación.
+
+    El HTML replica la tarjeta de recuperación del frontend: mismos colores,
+    radios y tipografía de los tokens de diseño de AgroDoc.
+    """
     text_content = (
         "Recibimos una solicitud para restablecer tu contraseña de AgroDoc.\n\n"
         f"Tu código de recuperación es: {code}\n\n"
@@ -39,25 +50,81 @@ def render_password_reset_email(
         "Si no solicitaste este cambio, puedes ignorar este mensaje.\n"
     )
 
+    safe_code = escape(code)
+    safe_ttl = escape(str(ttl_minutes))
+    year = datetime.now().year
+
     html_content = f"""<!doctype html>
 <html lang="es">
-  <body style="margin:0;padding:24px;background:#f9fafb;font-family:Arial,sans-serif;color:#1f2937;">
-    <div style="max-width:480px;margin:0 auto;padding:32px;background:#ffffff;border-radius:8px;">
-      <h1 style="margin:0 0 16px;font-size:22px;color:#166534;">Recupera tu contraseña</h1>
-      <p style="margin:0 0 16px;line-height:1.5;">
-        Recibimos una solicitud para restablecer tu contraseña de AgroDoc.
-      </p>
-      <p style="margin:0 0 16px;padding:16px;background:#f0fdf4;border-radius:8px;
-                font-size:32px;font-weight:bold;letter-spacing:8px;text-align:center;">
-        {code}
-      </p>
-      <p style="margin:0 0 16px;line-height:1.5;">
-        El código expira en {ttl_minutes} minutos y solo puede usarse una vez.
-      </p>
-      <p style="margin:0;font-size:14px;line-height:1.5;color:#6b7280;">
-        Si no solicitaste este cambio, puedes ignorar este mensaje.
-      </p>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="x-apple-disable-message-reformatting" />
+    <title>Recupera tu contraseña · AgroDoc</title>
+  </head>
+  <body style="margin:0;padding:0;background-color:#F2F2F2;">
+    <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#F2F2F2;opacity:0;">
+      Tu código de recuperación de AgroDoc está listo y expira en {safe_ttl} minutos.
     </div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+           style="background-color:#F2F2F2;">
+      <tr>
+        <td align="center" style="padding:40px 16px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+                 style="max-width:480px;width:100%;">
+            <tr>
+              <td style="background-color:#FFFFFF;border:1px solid #C5C6CC;border-radius:25px;
+                         padding:32px 24px;box-shadow:0 1px 2px rgba(0,0,0,0.07);
+                         font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#073B3A;">
+
+                <!-- Marca y título, igual que la tarjeta web. -->
+                <div style="text-align:center;margin-bottom:32px;">
+                  <img src="{EMAIL_LOGO_URL}" width="80" height="80" alt="AgroDoc"
+                       style="display:block;width:80px;height:80px;margin:0 auto 12px;border:0;outline:none;text-decoration:none;" />
+                  <div style="font-size:36px;font-weight:700;line-height:1.2;color:#073B3A;">AgroDoc</div>
+                  <div style="margin-top:8px;font-size:20px;font-weight:500;line-height:1.2;color:#75777C;">
+                    Restablecimiento de Contraseña
+                  </div>
+                </div>
+
+                <p style="margin:0 0 24px;font-size:16px;line-height:1.5;color:#75777C;">
+                  Recibimos una solicitud para restablecer la contraseña de tu cuenta de AgroDoc.
+                  Usa el siguiente código para continuar:
+                </p>
+
+                <!-- Código destacado con el verde primario. -->
+                <div style="margin:0 0 24px;padding:20px;background-color:#0B6E4F;border-radius:16px;text-align:center;">
+                  <div style="font-family:'Roboto Mono',Menlo,Consolas,monospace;font-size:34px;
+                              font-weight:700;letter-spacing:10px;line-height:1.2;color:#FFFFFF;">
+                    {safe_code}
+                  </div>
+                </div>
+
+                <p style="margin:0 0 24px;font-size:16px;line-height:1.5;color:#073B3A;">
+                  El código expira en {safe_ttl} minutos y solo puede usarse una vez.
+                </p>
+
+                <!-- Aviso gris, equivalente al Callout del formulario. -->
+                <div style="background-color:#F2F2F2;border-radius:25px;padding:20px;">
+                  <p style="margin:0;font-size:14px;line-height:1.5;color:#75777C;">
+                    Si no solicitaste este cambio, puedes ignorar este mensaje. Tu contraseña no cambiará.
+                  </p>
+                </div>
+
+                <div style="height:1px;background-color:#EEF1EF;margin:24px 0 20px;font-size:0;line-height:0;">&nbsp;</div>
+
+                <p style="margin:0;font-size:12px;line-height:1.5;color:#75777C;text-align:center;">
+                  Este es un correo automático, por favor no lo respondas.
+                </p>
+                <p style="margin:8px 0 0;font-size:12px;line-height:1.5;color:#75777C;text-align:center;">
+                  © {year} AGRODOC TECHNICAL SYSTEMS
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
   </body>
 </html>
 """
