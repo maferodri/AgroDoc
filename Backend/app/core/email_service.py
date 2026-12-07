@@ -28,6 +28,7 @@ EMAIL_LOGO_URL = (
     "Frontend/packages/ui/src/assets/agrodoc-logo.png"
 )
 
+
 class EmailSendError(Exception):
     """No se pudo enviar el correo. El mensaje es seguro para logs."""
 
@@ -128,6 +129,7 @@ def render_password_reset_email(
 </html>
 """
     return PASSWORD_RESET_SUBJECT, html_content, text_content
+
 
 class EmailSender(ABC):
     """Interfaz de envío de correos."""
