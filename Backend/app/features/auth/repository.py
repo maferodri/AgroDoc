@@ -50,9 +50,11 @@ def get_user_by_id(db: Session, user_id: uuid.UUID) -> User | None:
     """Usuario por id (lo usa la dependencia `get_current_user`). `None` si no existe."""
     return db.get(User, user_id)
 
+
 def get_refresh_token_by_hash(db: Session, *, token_hash: str) -> RefreshToken | None:
     """Sesión asociada al hash del refresh token. `None` si no existe."""
     return db.scalar(select(RefreshToken).where(RefreshToken.token_hash == token_hash))
+
 
 def list_users(db: Session) -> list[User]:
     """Todas las cuentas, de la más reciente a la más antigua."""

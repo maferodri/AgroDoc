@@ -147,12 +147,14 @@ class LogoutRequest(BaseModel):
 
     refresh_token: str = Field(min_length=1, max_length=512)
 
+
 class RefreshRequest(BaseModel):
     """Body de `POST /auth/refresh`."""
 
     model_config = ConfigDict(extra="forbid")
 
     refresh_token: str = Field(min_length=1, max_length=512)
+
 
 class MessageResponse(BaseModel):
     message: str

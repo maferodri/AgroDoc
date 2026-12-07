@@ -1149,6 +1149,7 @@ def test_logout_rejects_empty_refresh_token(client, monkeypatch, make_user) -> N
     assert response.status_code == 400
     assert response.json()["field"] == "refresh_token"
 
+
 # ---------------------------------------------------------------------------
 # Renovar sesión (refresh) con rotación
 # ---------------------------------------------------------------------------

@@ -56,6 +56,7 @@ PASSWORD_RESET_INVALID_TOKEN_MESSAGE = "El token de recuperación es inválido o
 LOGOUT_MESSAGE = "Sesión cerrada correctamente."
 REFRESH_INVALID_SESSION_MESSAGE = "Sesión inválida o expirada"
 
+
 @dataclass(frozen=True)
 class PasswordResetEmail:
     """Datos que el router envía en background (nunca salen en la respuesta)."""
@@ -162,6 +163,7 @@ def login(db: Session, payload: LoginRequest) -> AuthResponse:
     db.commit()
     return response
 
+
 def refresh_session(db: Session, payload: RefreshRequest) -> AuthResponse:
     """Renueva la sesión a partir de un refresh token vigente.
 
@@ -193,6 +195,7 @@ def refresh_session(db: Session, payload: RefreshRequest) -> AuthResponse:
     response = _issue_tokens(db, user)
     db.commit()
     return response
+
 
 def logout(db: Session, *, current_user: User, refresh_token: str) -> MessageResponse:
     """Cierra la sesión del refresh token enviado por el usuario autenticado.
