@@ -25,9 +25,7 @@ def get_crop_for_user(
     owner_id: uuid.UUID,
 ) -> Crop | None:
     """Cultivo de un usuario por id. `None` si no existe o no es del dueño."""
-    return db.scalar(
-        select(Crop).where(Crop.id == crop_id, Crop.owner_id == owner_id)
-    )
+    return db.scalar(select(Crop).where(Crop.id == crop_id, Crop.owner_id == owner_id))
 
 
 def get_crop_type(db: Session, *, crop_type_id: int) -> CropType | None:
