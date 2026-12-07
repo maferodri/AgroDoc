@@ -28,6 +28,7 @@ from app.features.auth.schemas import (
     PasswordResetVerifyResponse,
     RegisterRequest,
     UpdateUserRoleRequest,
+    UpdateUserStatusRequest,
 )
 from app.features.auth.schemas import User as UserSchema
 from app.shared.schemas import ModuleHealth
@@ -121,4 +122,37 @@ def update_user_role(
     db: Session = Depends(get_db),
 ) -> UserSchema:
     updated = service.update_user_role(db, actor=actor, target_id=user_id, new_role=payload.role)
+    return UserSchema.model_validate(updated)
+
+
+@router.get(
+    "/admin/users",
+    response_model=list[UserSchema],
+    summary="Listar todos los usuarios (solo administradores)",
+)
+def list_users(
+    actor: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> list[UserSchema]:
+    users = service.list_users(db, actor=actor)
+    return [UserSchema.model_validate(user) for user in users]
+
+
+@router.patch(
+    "/admin/users/{user_id}",
+    response_model=UserSchema,
+    summary="Activar o desactivar una cuenta (solo administradores)",
+)
+def set_user_active(
+    user_id: uuid.UUID,
+    payload: UpdateUserStatusRequest,
+    actor: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> UserSchema:
+    updated = service.set_user_active(
+        db,
+        actor=actor,
+        target_id=user_id,
+        is_active=payload.is_active,
+    )
     return UserSchema.model_validate(updated)

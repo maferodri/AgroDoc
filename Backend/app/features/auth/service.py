@@ -320,3 +320,42 @@ def update_user_role(
     updated = repository.update_user_role(db, user=target, role=new_role)
     db.commit()
     return updated
+
+
+def list_users(db: Session, *, actor: User) -> list[User]:
+    """Lista todas las cuentas. Solo administradores."""
+    if actor.role != "admin":
+        raise ForbiddenError("No tienes permisos para realizar esta acción")
+
+    return repository.list_users(db)
+
+
+def set_user_active(
+    db: Session,
+    *,
+    actor: User,
+    target_id: uuid.UUID,
+    is_active: bool,
+) -> User:
+    """Activa o desactiva una cuenta. Solo administradores."""
+    if actor.role != "admin":
+        raise ForbiddenError("No tienes permisos para realizar esta acción")
+
+    target = repository.get_user_by_id(db, target_id)
+    if target is None:
+        raise NotFoundError("Usuario no encontrado")
+
+    updated = repository.set_user_active(db, user=target, is_active=is_active)
+
+    # Al desactivar se cierran las sesiones para que no pueda renovar el token.
+    # El access token deja de servir de inmediato porque `get_current_user`
+    # comprueba `is_active` contra la base en cada petición.
+    if not is_active:
+        repository.revoke_all_refresh_tokens(
+            db,
+            user_id=target.id,
+            revoked_at=datetime.now(UTC),
+        )
+
+    db.commit()
+    return updated

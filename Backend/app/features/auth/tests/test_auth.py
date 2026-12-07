@@ -42,6 +42,8 @@ REGISTER_URL = f"{API}/auth/register"
 LOGIN_URL = f"{API}/auth/login"
 ME_URL = f"{API}/users/me"
 ROLE_URL = f"{API}/users/{{user_id}}/role"
+ADMIN_USERS_URL = f"{API}/admin/users"
+ADMIN_USER_URL = f"{API}/admin/users/{{user_id}}"
 
 REGISTER_BODY = {
     "email": "farmer@example.com",
@@ -812,5 +814,251 @@ def test_update_user_role_endpoint_requires_auth(client, make_user, monkeypatch)
     monkeypatch.setattr(repository, "get_user_by_id", lambda db, user_id: target)
 
     response = client.patch(_role_url(target.id), json={"role": "admin"})
+
+    assert response.status_code == 401
+
+
+# ---------------------------------------------------------------------------
+# Panel de administración: listar usuarios y activar/desactivar cuentas
+# ---------------------------------------------------------------------------
+
+
+def _admin_user_url(user_id: uuid.UUID) -> str:
+    return ADMIN_USER_URL.format(user_id=user_id)
+
+
+def test_list_users_returns_all_users(monkeypatch, fake_db, make_user) -> None:
+    admin = make_user(email="admin@example.com", role="admin")
+    farmer = make_user(email="pepe@example.com", role="farmer")
+
+    monkeypatch.setattr(repository, "list_users", lambda db: [admin, farmer])
+
+    users = service.list_users(fake_db, actor=admin)
+
+    assert users == [admin, farmer]
+
+
+def test_list_users_rejects_non_admin(monkeypatch, fake_db, make_user) -> None:
+    farmer = make_user(email="pepe@example.com", role="farmer")
+
+    called: list = []
+    monkeypatch.setattr(repository, "list_users", lambda db: called.append(db))
+
+    with pytest.raises(ForbiddenError, match="permisos"):
+        service.list_users(fake_db, actor=farmer)
+
+    assert called == []
+
+
+def test_set_user_active_deactivates_and_revokes_sessions(monkeypatch, fake_db, make_user) -> None:
+    admin = make_user(email="admin@example.com", role="admin")
+    farmer = make_user(email="pepe@example.com", role="farmer")
+
+    monkeypatch.setattr(repository, "get_user_by_id", lambda db, user_id: farmer)
+
+    received: list[dict] = []
+
+    def _set_active(db, *, user, is_active):
+        user.is_active = is_active
+        received.append({"user": user, "is_active": is_active})
+        return user
+
+    revoked: list[uuid.UUID] = []
+    monkeypatch.setattr(repository, "set_user_active", _set_active)
+    monkeypatch.setattr(
+        repository,
+        "revoke_all_refresh_tokens",
+        lambda db, *, user_id, revoked_at: revoked.append(user_id),
+    )
+
+    updated = service.set_user_active(fake_db, actor=admin, target_id=farmer.id, is_active=False)
+
+    assert updated is farmer
+    assert farmer.is_active is False
+    assert received == [{"user": farmer, "is_active": False}]
+    assert revoked == [farmer.id]
+    assert fake_db.commits == 1
+
+
+def test_set_user_active_reactivates_without_revoking_sessions(
+    monkeypatch, fake_db, make_user
+) -> None:
+    admin = make_user(email="admin@example.com", role="admin")
+    farmer = make_user(email="pepe@example.com", role="farmer", is_active=False)
+
+    monkeypatch.setattr(repository, "get_user_by_id", lambda db, user_id: farmer)
+
+    def _set_active(db, *, user, is_active):
+        user.is_active = is_active
+        return user
+
+    revoked: list[uuid.UUID] = []
+    monkeypatch.setattr(repository, "set_user_active", _set_active)
+    monkeypatch.setattr(
+        repository,
+        "revoke_all_refresh_tokens",
+        lambda db, *, user_id, revoked_at: revoked.append(user_id),
+    )
+
+    service.set_user_active(fake_db, actor=admin, target_id=farmer.id, is_active=True)
+
+    assert farmer.is_active is True
+    assert revoked == []
+    assert fake_db.commits == 1
+
+
+def test_set_user_active_rejects_non_admin(monkeypatch, fake_db, make_user) -> None:
+    farmer = make_user(email="pepe@example.com", role="farmer")
+    target = make_user(email="otro@example.com", role="farmer")
+
+    called: list = []
+    monkeypatch.setattr(
+        repository,
+        "set_user_active",
+        lambda db, **kwargs: called.append(kwargs),
+    )
+
+    with pytest.raises(ForbiddenError, match="permisos"):
+        service.set_user_active(fake_db, actor=farmer, target_id=target.id, is_active=False)
+
+    assert called == []
+    assert fake_db.commits == 0
+
+
+def test_set_user_active_missing_target_raises_not_found(monkeypatch, fake_db, make_user) -> None:
+    admin = make_user(email="admin@example.com", role="admin")
+    monkeypatch.setattr(repository, "get_user_by_id", lambda db, user_id: None)
+
+    with pytest.raises(NotFoundError, match="no encontrado"):
+        service.set_user_active(fake_db, actor=admin, target_id=uuid.uuid4(), is_active=False)
+
+    assert fake_db.commits == 0
+
+
+def test_list_users_endpoint_returns_all_users(client, make_user, monkeypatch) -> None:
+    admin = make_user(email="admin@example.com", role="admin")
+    farmer = make_user(email="pepe@example.com", role="farmer")
+
+    monkeypatch.setattr(repository, "get_user_by_id", lambda db, user_id: admin)
+    monkeypatch.setattr(repository, "list_users", lambda db: [admin, farmer])
+
+    token = create_access_token(str(admin.id), role="admin")
+    response = client.get(ADMIN_USERS_URL, headers=_bearer(token))
+
+    assert response.status_code == 200
+    body = response.json()
+    assert [user["id"] for user in body] == [str(admin.id), str(farmer.id)]
+    assert all("password_hash" not in user for user in body)
+
+
+def test_list_users_endpoint_forbids_non_admin(client, make_user, monkeypatch) -> None:
+    farmer = make_user(email="pepe@example.com", role="farmer")
+    monkeypatch.setattr(repository, "get_user_by_id", lambda db, user_id: farmer)
+
+    token = create_access_token(str(farmer.id), role="farmer")
+    response = client.get(ADMIN_USERS_URL, headers=_bearer(token))
+
+    assert response.status_code == 403
+
+
+def test_list_users_endpoint_requires_auth(client) -> None:
+    response = client.get(ADMIN_USERS_URL)
+
+    assert response.status_code == 401
+
+
+def test_set_user_active_endpoint_returns_updated_user(client, make_user, monkeypatch) -> None:
+    admin = make_user(email="admin@example.com", role="admin")
+    farmer = make_user(email="pepe@example.com", role="farmer")
+
+    def _get_user_by_id(db, user_id):
+        return admin if user_id == admin.id else farmer
+
+    def _set_active(db, *, user, is_active):
+        user.is_active = is_active
+        return user
+
+    monkeypatch.setattr(repository, "get_user_by_id", _get_user_by_id)
+    monkeypatch.setattr(repository, "set_user_active", _set_active)
+    monkeypatch.setattr(repository, "revoke_all_refresh_tokens", lambda db, **kwargs: None)
+
+    token = create_access_token(str(admin.id), role="admin")
+    response = client.patch(
+        _admin_user_url(farmer.id),
+        json={"is_active": False},
+        headers=_bearer(token),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["id"] == str(farmer.id)
+    assert body["is_active"] is False
+    assert "password_hash" not in body
+
+
+def test_set_user_active_endpoint_rejects_invalid_body(client, make_user, monkeypatch) -> None:
+    admin = make_user(email="admin@example.com", role="admin")
+    target = make_user(email="pepe@example.com", role="farmer")
+
+    monkeypatch.setattr(repository, "get_user_by_id", lambda db, user_id: admin)
+
+    token = create_access_token(str(admin.id), role="admin")
+    response = client.patch(
+        _admin_user_url(target.id),
+        json={"is_active": "quizás"},
+        headers=_bearer(token),
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"] == "validation_error"
+
+
+def test_set_user_active_endpoint_forbids_non_admin(client, make_user, monkeypatch) -> None:
+    farmer = make_user(email="pepe@example.com", role="farmer")
+    target = make_user(email="otro@example.com", role="farmer")
+
+    def _get_user_by_id(db, user_id):
+        return farmer if user_id == farmer.id else target
+
+    monkeypatch.setattr(repository, "get_user_by_id", _get_user_by_id)
+
+    token = create_access_token(str(farmer.id), role="farmer")
+    response = client.patch(
+        _admin_user_url(target.id),
+        json={"is_active": True},
+        headers=_bearer(token),
+    )
+
+    assert response.status_code == 403
+
+
+def test_set_user_active_endpoint_missing_target_returns_404(
+    client, make_user, monkeypatch
+) -> None:
+    admin = make_user(email="admin@example.com", role="admin")
+
+    def _get_user_by_id(db, user_id):
+        return admin if user_id == admin.id else None
+
+    monkeypatch.setattr(repository, "get_user_by_id", _get_user_by_id)
+
+    token = create_access_token(str(admin.id), role="admin")
+    response = client.patch(
+        _admin_user_url(uuid.uuid4()),
+        json={"is_active": False},
+        headers=_bearer(token),
+    )
+
+    assert response.status_code == 404
+
+
+def test_set_user_active_endpoint_requires_auth(client, make_user, monkeypatch) -> None:
+    target = make_user(email="pepe@example.com", role="farmer")
+    monkeypatch.setattr(repository, "get_user_by_id", lambda db, user_id: target)
+
+    response = client.patch(
+        _admin_user_url(target.id),
+        json={"is_active": False},
+    )
 
     assert response.status_code == 401
