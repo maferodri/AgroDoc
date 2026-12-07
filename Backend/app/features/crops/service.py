@@ -21,7 +21,7 @@ from app.core.exceptions import NotFoundError
 from app.features.auth.models import User
 from app.features.crops import repository
 from app.features.crops.models import Farm
-from app.features.crops.schemas import CropResponse, CreateCropRequest
+from app.features.crops.schemas import CreateCropRequest, CropResponse
 from app.shared.schemas import ModuleHealth
 
 MODULE = "crops"

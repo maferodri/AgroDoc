@@ -13,7 +13,7 @@ from app.core.database import get_db
 from app.features.auth.dependency import get_current_user
 from app.features.auth.models import User
 from app.features.crops import service
-from app.features.crops.schemas import CropResponse, CreateCropRequest
+from app.features.crops.schemas import CreateCropRequest, CropResponse
 from app.shared.schemas import ModuleHealth
 
 router = APIRouter(tags=["crops"])
