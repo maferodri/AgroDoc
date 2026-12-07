@@ -224,12 +224,51 @@ export const handlers = [
         new HttpResponse(null, { status: 204 })
     ),
 
-    http.post(`${API_BASE_URL}/auth/recover-password`, async ({ request }) => {
+    http.post(`${API_BASE_URL}/auth/password-reset/request`, async ({ request }) => {
         const body = await request.json();
 
         return HttpResponse.json({
-            message: `Si ${body.email} está registrado, recibirás un enlace.`,
+            message: `Si ${body.email} está registrado, recibirás un código de recuperación.`,
         });
+    }),
+
+    http.post(`${API_BASE_URL}/auth/password-reset/verify`, async ({ request }) => {
+        const body = await request.json();
+
+        if (body.code !== '123456') {
+            return HttpResponse.json(
+                {
+                    error: {
+                        code: 'invalid_reset_code',
+                        message: 'Código inválido o expirado',
+                    },
+                },
+                { status: 400 }
+            );
+        }
+
+        return HttpResponse.json({
+            reset_token: `reset.${body.email}`,
+            expires_in: 600,
+        });
+    }),
+
+    http.post(`${API_BASE_URL}/auth/password-reset/confirm`, async ({ request }) => {
+        const body = await request.json();
+
+        if (!String(body.reset_token).startsWith('reset.')) {
+            return HttpResponse.json(
+                {
+                    error: {
+                        code: 'invalid_reset_token',
+                        message: 'El token de recuperación es inválido o expiró',
+                    },
+                },
+                { status: 400 }
+            );
+        }
+
+        return HttpResponse.json({ message: 'Contraseña actualizada.' });
     }),
 
     http.get(`${API_BASE_URL}/users/me`, ({ request }) => {
@@ -266,6 +305,25 @@ export const handlers = [
         const body = await request.json();
 
         return HttpResponse.json(diagnosisFromImage(body.image));
+    }),
+
+    // Endpoint directo del modelo ONNX: espera la imagen en el campo `file`.
+    http.post(`${API_BASE_URL}/detection/predict`, async ({ request }) => {
+        const form = await request.formData();
+
+        if (!form.get('file')) {
+            return errorResponse(400, 'BAD_REQUEST', 'Falta el archivo de imagen.');
+        }
+
+        return HttpResponse.json({
+            label: 'cafe_roya',
+            confidence: 0.8734,
+            top_k: [
+                { label: 'cafe_roya', confidence: 0.8734 },
+                { label: 'cafe_sano', confidence: 0.0912 },
+            ],
+            model_version: 'v1.0.0',
+        });
     }),
 
     http.get(`${API_BASE_URL}/consultations`, ({ request }) => {

@@ -27,6 +27,7 @@ el grafo al día. El grafo es la fuente de contexto; este archivo solo resume re
 
 - **JavaScript** (`.js` / `.jsx`). No TypeScript, no archivos `.ts` / `.tsx`.
 - **Componentes UI puros**: sin llamadas a API ni acceso a stores. Todo entra por props.
+- **Componentes exclusivos de una plataforma**: si un componente solo se renderiza en web o solo en móvil, vive en `apps/web/src/components/` o `apps/mobile/src/components/`. `packages/ui` es solo para lo compartido entre ambas apps. El usuario avisa cuando un componente nuevo es exclusivo; si no lo indica, se asume compartido.
 - **Comentarios en español**: todo documento/archivo, clase, función, método o bloque complejo debe explicar con comentarios qué hace y con qué finalidad.
 - **Estilos solo con tokens**: `useTheme()` + `StyleSheet`. Nada de colores/espaciados fijos.
 - Usar **tokens semánticos** (`colors.primary`), nunca primitivos (`color.green.500`).
@@ -35,7 +36,7 @@ el grafo al día. El grafo es la fuente de contexto; este archivo solo resume re
 - Cada componente en su carpeta: `Componente.jsx`, `Componente.styles.js`, `index.js`.
 - Variantes por props (`variant`, `size`, `status`), no duplicar componentes.
 - Código específico de plataforma: `Componente.web.jsx` / `Componente.native.jsx`.
-- **Playground como catálogo**: todo componente visual nuevo debe agregarse a `apps/web/src/pages/Playground.jsx` bajo su categoría (`Átomo`, `Molécula`, `Organismo`, `Feedback`). Sin excepción.
+- **Playground como catálogo**: todo componente visual de `packages/ui` debe agregarse a `apps/web/src/pages/Playground.jsx` bajo su categoría (`Átomo`, `Molécula`, `Organismo`, `Feedback`). Los componentes exclusivos del móvil no se cargan en la web.
 - **Estilo de código — skill `ponytail` (obligatoria)**: cargar la skill `ponytail` antes de escribir o modificar cualquier código. Actuar como dev senior perezoso; el cambio más pequeño que resuelve la tarea completa (incluyendo callers y tests), sin abstracciones, opciones ni features no pedidas. Cerrar cada respuesta con lo omitido y el riesgo relevante.
 
 ## Estructura
@@ -44,7 +45,9 @@ el grafo al día. El grafo es la fuente de contexto; este archivo solo resume re
 Frontend/
 ├─ apps/
 │  ├─ web/        React + Vite · Playground en /playground (solo DEV)
+│  │              components/ = componentes exclusivos de web
 │  └─ mobile/     Expo + React Native
+│                 components/ = componentes exclusivos de móvil
 ├─ packages/
 │  ├─ tokens/     Style Dictionary → build/light.js
 │  ├─ ui/         átomos/moléculas/organismos + tema + Storybook
@@ -128,6 +131,8 @@ pnpm --filter @agrodoc/mobile start
 |---|---|
 | Nuevo token | `packages/tokens/src/{primitives,semantic}/` + build |
 | Nuevo átomo | `packages/ui/src/atoms/X/` + exportar en `packages/ui/index.js` |
+| Componente exclusivo web | `apps/web/src/components/<Nombre>/` |
+| Componente exclusivo móvil | `apps/mobile/src/components/<Nombre>/` |
 | Probar visualmente | `apps/web/src/pages/Playground.jsx` (catálogo por niveles) |
 | Nueva página web | `apps/web/src/pages/<área>/` + ruta en `apps/web/src/router/AppRouter.jsx` |
 | Nueva pantalla móvil | `apps/mobile/src/screens/<área>/` |
@@ -139,18 +144,18 @@ pnpm --filter @agrodoc/mobile start
 |---|---|---|
 | Tokens | ✅ | build exporta valores planos y números |
 | Tema | ✅ | `ThemeProvider` + `useTheme` |
-| UI atoms | 🟡 | `Button`, `Input`, `Icon`, `Avatar`, `Text`, `Checkbox`, `DynamicBar`, `Divider`, `Badge`; falta `Switch` |
+| UI atoms | 🟡 | `Button`, `Input`, `DigitInput`, `Icon`, `Avatar`, `Text`, `Checkbox`, `DynamicBar`, `Divider`, `Badge`; falta `Switch` |
 | UI assets | ✅ | logotipo (`AGRODOC_LOGO`) y fondos de auth (`LOGIN_BACKGROUND`, `REGISTER_BACKGROUND`) |
-| UI moléculas | ✅ | `FormField`, `PasswordInput`, `CheckboxInput`, `StepIndicator`, `OrDivider`, `ConfidenceBar` |
-| UI organismos | 🟡 | `LoginForm`, `RegisterForm`, `Alert`, `ConfirmDialog`; faltan header/navegación |
-| Playground web | ✅ | catálogo por niveles con Badge, ConfidenceBar, Alert y ConfirmDialog |
-| App web | ✅ | login, registro, guard por rol, panel admin (activar/desactivar) y bandeja del agrónomo |
-| App móvil | ✅ | login, registro, bloqueo admin y flujo agricultor foto → preview → diagnóstico; backend por IP de Metro o `EXPO_PUBLIC_API_URL` |
-| Feature auth | ✅ | esquemas, servicios, hooks (401/409), store, `RoleGuard`, recuperación y `LogoutButton` |
-| Feature diagnóstico | ✅ | análisis con MSW, confianza alta/media/baja, consulta con agrónomo |
+| UI moléculas | ✅ | `FormField`, `PasswordInput`, `CheckboxInput`, `StepIndicator`, `OrDivider`, `ConfidenceBar`, `PestName`, `ConfidenceScore`, `NavItem`, `Callout`, `CodeInput` |
+| UI organismos | 🟡 | `LoginForm`, `RegisterForm`, `PasswordResetForm`, `PasswordResetConfirmForm`, `Alert`, `ConfirmDialog`, `GreetingTitle`; faltan header compartido, navegación y card de cultivo |
+| Playground web | ✅ | catálogo por niveles con Badge, ConfidenceBar, Alert, ConfirmDialog, NavItem, GreetingTitle, SidebarNav (web), Callout, CodeInput y formularios de recuperación |
+| App web | ✅ | login, registro, recuperación de contraseña, guard por rol, panel admin (activar/desactivar), bandeja del agrónomo y home del agricultor con saludo y barra lateral (`src/components/SidebarNav`) |
+| App móvil | ✅ | login, registro, recuperación de contraseña, bloqueo admin e inicio del agricultor con saludo, barra superior (`src/components/TopBar`), barra inferior (`src/components/BottomNav`), cámara real (`src/screens/farmer/CameraScreen`), verificación de la foto (`src/components/PhotoVerification`) con validación de peso/formato, envío a `/detection/predict` con modal de progreso (`src/components/AnalysisModal`) y resultado del diagnóstico (`src/screens/farmer/DiagnosisResultScreen` + `src/components/DiagnosisInfo`); backend por IP de Metro o `EXPO_PUBLIC_API_URL` |
+| Feature auth | ✅ | esquemas, servicios, hooks (401/409), store, `RoleGuard`, recuperación en dos pasos y `LogoutButton` |
+| Feature diagnóstico | ✅ | análisis con MSW, predicción directa (`/detection/predict`), validación de peso y formato de la foto, confianza alta/media/baja, consulta con agrónomo |
 | Feature suscripciones | ✅ | plan básico sin muro de pago y registro de pagos |
 | Feature admin | ✅ | lista de usuarios y cambio de estado |
-| api / store / utils | 🟡 | `@agrodoc/api` con cliente y MSW; `utils` con confianza; `store` sigue como scaffold |
+| api / store / utils | 🟡 | `@agrodoc/api` con cliente y MSW; `utils` con confianza y validación de fotos; `store` sigue como scaffold |
 | Pruebas | ✅ | `pnpm lint`, `pnpm test`, Playwright y Storybook funcionan |
 
 ## Mantenimiento de este archivo
@@ -160,7 +165,7 @@ Todo agente debe actualizarlo al terminar una tarea que cambie el proyecto:
 1. **Estado actual**: actualizar solo si cambió el estado real de un área (✅ / 🟡 / ⏳).
 2. **Pendientes**: quitar lo completado y agregar lo nuevo.
 3. **Reglas / estructura / comandos / trampas**: modificar solo si el cambio afecta cómo se trabaja.
-4. **Playground**: si creaste o modificaste un componente visual, actualizarlo en `apps/web/src/pages/Playground.jsx` bajo su categoría.
+4. **Playground**: si creaste o modificaste un componente de `packages/ui` o uno exclusivo de la web, actualízalo en `apps/web/src/pages/Playground.jsx` bajo su categoría.
 5. **Grafo**: ejecutar `graphify update .` para reflejar los cambios de código.
 
 Reglas de escritura:
@@ -173,9 +178,8 @@ Reglas de escritura:
 ## Pendientes
 
 - Persistir la sesión móvil con almacenamiento seguro (hoy queda en memoria).
-- Crear pantalla y ruta web de recuperación de contraseña (el hook ya existe).
-- Implementar cámara real en móvil (hoy el flujo usa una foto local de ejemplo).
-- Crear átomo `Switch` y moléculas restantes de navegación.
+- Habilitar «Ver Tratamiento» en el resultado del diagnóstico cuando exista la pantalla de tratamientos.
+- Crear átomo `Switch`, organismos pendientes (header compartido, card de cultivo) y moléculas restantes de navegación.
 - Añadir script `watch` de tokens para desarrollo.
 - Eliminar `apps/web/src/App.css` (resto del template Vite, ya sin uso).
 - Ejecutar el flujo Maestro contra un backend/emulador real en CI.
@@ -183,6 +187,7 @@ Reglas de escritura:
 ## Trampas conocidas
 
 - **Botones sin estilos** → `build/light.js` desactualizado o tokens exportados como objetos. Ejecutar build de tokens.
+- **Subida de archivos en Expo 58** → el `fetch` global es `expo/fetch`, que solo acepta `Blob`/`File` en `FormData` (una parte `{ uri }` de React Native lanza «Unsupported FormDataPart implementation» o llega como texto). En móvil usar `new File(uri)` de `expo-file-system`; en web ese módulo no existe (`validatePath is not a function`), así que hay que convertir el data URL de la cámara con `fetch(uri).blob()`.
 - `useTheme()` lanza error si el componente no está dentro de `<ThemeProvider>`.
 - No importar rutas internas (`@agrodoc/ui/src/...`); usar `@agrodoc/ui`.
 - No usar `react-native-web` directamente en componentes compartidos.
@@ -190,11 +195,13 @@ Reglas de escritura:
 - El átomo `Text` choca con el `Text` de `react-native`; importarlo como alias (p. ej. `Text as UIText`).
 - **URL de API `undefined` en el navegador** → Vite solo inyecta variables `VITE_*` vía `import.meta.env`; `process.env` no existe en el bundle. La web fija la URL en `main.jsx`; el paquete `@agrodoc/api` mantiene un valor por defecto literal para móvil y tests.
 - **API móvil inalcanzable en Expo Go** → `apps/mobile/src/config/api.js` resuelve la URL al arrancar: `EXPO_PUBLIC_API_URL`, luego la IP de Metro con puerto 8000 y, por último, `localhost`. En producción la variable es obligatoria; en modo túnel (`*.exp.direct`) también, porque el túnel no expone el backend.
-- **Iconos no cargan en dev** → Vite 8 no aplica `resolve.extensions` al optimizer; revisar `optimizeDeps.rolldownOptions.resolve.extensions` y el alias de `react-native-svg` en `apps/web/vite.config.js`.
+- **Iconos no cargan en dev o falla `TurboModuleRegistry`** → el optimizer de Vite 8 no hereda `resolve.alias` ni `resolve.extensions`; revisar `optimizeDeps.rolldownOptions` en `apps/web/vite.config.js` (los alias deben repetirse ahí en formato objeto).
 - El Playground no existe en producción (`import.meta.env.DEV`).
+- `pnpm --filter @agrodoc/web build` falla con Vite 8.3.2/Rolldown al resolver el shim `react-native-svg-sound` como ruta relativa (`../../UNLOADABLE_DEPENDENCY`); el modo dev y los tests no se ven afectados.
 - `packages/ui/src/theme/tokens.js` existe pero **no** está exportado en `index.js`; no asumir que está disponible.
 - `Text` resuelve su `fontFamily` con `fontFamily.web.js`; en web agrega fallback sans porque Inter no se carga por defecto.
 - Los hooks de `@agrodoc/features` (React Query) fallan sin `QueryClientProvider`; la app debe montarlo antes del router.
+- **Código de recuperación de un solo uso** → `/auth/password-reset/verify` marca el código como verificado. Si el `confirm` falla por red, reutilizar el `reset_token` guardado; volver a verificar el mismo código responde `invalid_reset_code` y obliga a reenviar uno nuevo.
 
 <!-- BEGIN:turborepo-agent-rules -->
 

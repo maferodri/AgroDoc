@@ -1,9 +1,9 @@
 /**
  * Documento: pruebas de navegación móvil por rol.
- * Confirman que el administrador no tiene acceso móvil y que el agricultor
- * sí llega a su flujo de diagnóstico.
+ * Confirman que el administrador no tiene acceso móvil, que el agricultor
+ * llega a su inicio y que la cámara se abre desde la barra inferior.
  */
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { ThemeProvider } from '@agrodoc/ui';
 import { light } from '@agrodoc/tokens';
 import { useAuth } from '@agrodoc/features';
@@ -11,6 +11,7 @@ import RootNavigator from './RootNavigator';
 
 jest.mock('@agrodoc/features', () => ({
     useAuth: jest.fn(),
+    usePredictImage: () => ({ mutate: jest.fn() }),
     useLoginForm: () => ({
         email: '',
         password: '',
@@ -21,11 +22,51 @@ jest.mock('@agrodoc/features', () => ({
         setPassword: jest.fn(),
         submit: jest.fn(),
     }),
+    useRecoverPasswordForm: () => ({
+        email: '',
+        errors: {},
+        message: '',
+        error: '',
+        loading: false,
+        setEmail: jest.fn(),
+        submit: jest.fn(),
+    }),
+    useConfirmPasswordResetForm: () => ({
+        code: '',
+        newPassword: '',
+        confirmPassword: '',
+        errors: {},
+        error: '',
+        loading: false,
+        setCode: jest.fn(),
+        setNewPassword: jest.fn(),
+        setConfirmPassword: jest.fn(),
+        reset: jest.fn(),
+        submit: jest.fn(),
+    }),
     LogoutButton: () => null,
-    DiagnosisResult: () => null,
-    useAnalyzeDiagnosis: () => ({ mutate: jest.fn(), isPending: false }),
-    useCreateConsultation: () => ({ mutate: jest.fn() }),
 }));
+
+// Evita depender del módulo nativo de la cámara en las pruebas.
+jest.mock('expo-camera', () => {
+    const React = require('react');
+
+    return {
+        CameraView: React.forwardRef((props, ref) => {
+            React.useImperativeHandle(ref, () => ({
+                takePictureAsync: async () => ({
+                    uri: 'file:///tmp/cultivo.jpg',
+                }),
+            }));
+
+            return null;
+        }),
+        useCameraPermissions: () => [
+            { granted: true, canAskAgain: true },
+            jest.fn(),
+        ],
+    };
+});
 
 const renderNavigator = () =>
     render(
@@ -48,7 +89,7 @@ describe('RootNavigator', () => {
         ).toBeTruthy();
     });
 
-    it('muestra el flujo de diagnóstico al agricultor', async () => {
+    it('muestra el inicio del agricultor', async () => {
         useAuth.mockReturnValue({
             isAuthenticated: true,
             role: 'farmer',
@@ -56,8 +97,59 @@ describe('RootNavigator', () => {
 
         await renderNavigator();
 
-        expect(screen.getByText('Diagnóstico de cultivos')).toBeTruthy();
-        expect(screen.getByText('Tomar foto')).toBeTruthy();
+        expect(screen.getByText('Buenos Días')).toBeTruthy();
+        expect(
+            screen.getByRole('button', { name: 'Fotografía' })
+        ).toBeTruthy();
+    });
+
+    it('abre la cámara desde la barra inferior y regresa al inicio', async () => {
+        useAuth.mockReturnValue({
+            isAuthenticated: true,
+            role: 'farmer',
+        });
+
+        await renderNavigator();
+
+        await fireEvent.press(
+            screen.getByRole('button', { name: 'Fotografía' })
+        );
+        expect(screen.getByText('Captura')).toBeTruthy();
+
+        await fireEvent.press(
+            screen.getByRole('button', { name: 'Regresar' })
+        );
+        expect(screen.getByText('Buenos Días')).toBeTruthy();
+    });
+
+    it('muestra la verificación de la imagen después de tomar la foto', async () => {
+        useAuth.mockReturnValue({
+            isAuthenticated: true,
+            role: 'farmer',
+        });
+
+        await renderNavigator();
+
+        await fireEvent.press(
+            screen.getByRole('button', { name: 'Fotografía' })
+        );
+        await fireEvent.press(
+            screen.getByRole('button', { name: 'Tomar foto' })
+        );
+
+        expect(await screen.findByText('Vista Previa')).toBeTruthy();
+        expect(screen.getByText('Análisis')).toBeTruthy();
+        expect(
+            screen.getByRole('button', {
+                name: 'Subir Desde Galería',
+                disabled: true,
+            })
+        ).toBeTruthy();
+
+        await fireEvent.press(
+            screen.getByRole('button', { name: 'Regresar' })
+        );
+        expect(screen.getByText('Buenos Días')).toBeTruthy();
     });
 
     it('muestra el login cuando no hay sesión', async () => {
@@ -69,5 +161,17 @@ describe('RootNavigator', () => {
         await renderNavigator();
 
         expect(screen.getByText('Iniciar Sesión')).toBeTruthy();
+    });
+
+    it('abre la recuperación de contraseña desde el login', async () => {
+        useAuth.mockReturnValue({
+            isAuthenticated: false,
+            role: null,
+        });
+
+        await renderNavigator();
+        fireEvent.press(screen.getByText('¿Olvidaste tu contraseña?'));
+
+        expect(await screen.findByText('Restablecer Contraseña')).toBeTruthy();
     });
 });
