@@ -58,6 +58,12 @@ const consultations = [
     },
 ];
 
+const cropTypes = [
+    { id: 1, code: 'coffee', name_es: 'Café', scientific_name: 'Coffea arabica' },
+    { id: 2, code: 'bean', name_es: 'Frijol', scientific_name: 'Phaseolus vulgaris' },
+    { id: 3, code: 'maize', name_es: 'Maíz', scientific_name: 'Zea mays' },
+];
+
 const crops = [
     {
         id: '88888888-8888-4888-8888-888888888888',
@@ -233,6 +239,41 @@ export async function mockApi(page) {
 
         if (path === '/crops' && method === 'GET') {
             return json(crops);
+        }
+
+        if (path === '/crop-types' && method === 'GET') {
+            return json(cropTypes);
+        }
+
+        if (path === '/crops' && method === 'POST') {
+            const body = request.postDataJSON();
+            const type = cropTypes.find((item) => item.id === body.crop_type_id);
+
+            if (!type) {
+                return json(
+                    { error: 'VALIDATION_ERROR', message: 'Tipo inválido.' },
+                    422
+                );
+            }
+
+            const crop = {
+                id: '77777777-7777-4777-8777-777777777777',
+                owner_id: users.farmer.id,
+                farm_id: null,
+                crop_type_id: type.id,
+                name: body.name,
+                planted_on: body.planted_on ?? null,
+                growth_stage: null,
+                status: 'active',
+                latitude: body.latitude,
+                longitude: body.longitude,
+                created_at: '2026-01-15T10:00:00.000Z',
+                updated_at: '2026-01-15T10:00:00.000Z',
+            };
+
+            crops.push(crop);
+
+            return json(crop, 201);
         }
 
         if (path === '/consultations' && method === 'GET') {

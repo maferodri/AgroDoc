@@ -44,6 +44,7 @@ import {
     useTheme,
 } from '@agrodoc/ui';
 import { SidebarNav } from '../components/SidebarNav';
+import { TopBar } from '../components/TopBar';
 import { UsersList } from '../components/UsersList';
 import { UserActionsMenu } from '../components/UserActionsMenu';
 import { ChangeRoleDialog } from '../components/ChangeRoleDialog';
@@ -461,6 +462,17 @@ const SidebarNavAdminDemo = () => {
         </View>
     );
 };
+
+/** Ejemplo de la barra superior del portal web. */
+const TopBarDemo = () => (
+    <View style={{ gap: 16 }}>
+        <TopBar
+            userName="Carlos Estévez"
+            onBack={() => alert('Regresar')}
+        />
+        <TopBar userName="María Agricultora" />
+    </View>
+);
 
 const AvatarDemo = () => {
     const theme = useTheme();
@@ -1882,6 +1894,10 @@ export default function Playground() {
 
                     <CatalogItem name="SidebarNav admin (web)">
                         <SidebarNavAdminDemo />
+                    </CatalogItem>
+
+                    <CatalogItem name="TopBar (web)">
+                        <TopBarDemo />
                     </CatalogItem>
 
                     <CatalogItem name="UsersList (web)">

@@ -55,7 +55,39 @@ test('el agricultor ve sus cultivos y navega desde la barra lateral', async ({
     await expect(page.getByText('Tomates')).toBeVisible();
     await expect(
         page.getByRole('button', { name: 'Nuevo Lote' })
-    ).toBeDisabled();
+    ).toBeEnabled();
+});
+
+test('el agricultor registra un cultivo y abre su detalle', async ({
+    page,
+}) => {
+    await seedSession(page, users.farmer);
+    await page.context().grantPermissions(['geolocation']);
+    await page.context().setGeolocation({
+        latitude: 14.0833,
+        longitude: -86.5833,
+    });
+    await page.goto('/agricultor/cultivos');
+
+    await page.getByRole('button', { name: 'Nuevo Lote' }).click();
+    await expect(page).toHaveURL(/\/agricultor\/cultivos\/nuevo$/);
+
+    await page.getByPlaceholder('Ej. Lote Norte 05').fill('Lote Sur 12');
+    await page.getByRole('button', { name: 'Tipo De Cultivo' }).click();
+    await page.getByRole('button', { name: 'Café' }).click();
+    await page.getByRole('button', { name: 'Obtener Ubicación Actual' }).click();
+    await expect(page.getByText('14.0833° N, 86.5833° W')).toBeVisible();
+    await page.getByRole('button', { name: 'Guardar Cultivo' }).click();
+
+    await expect(page.getByTestId('crop-saved-dialog')).toBeVisible();
+    await expect(page.getByText('Cultivo Guardado')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Ver Detalles Del Cultivo' }).click();
+
+    await expect(page).toHaveURL(/\/agricultor\/cultivos\/7777/);
+    await expect(page.getByText('Detalles de Cultivo')).toBeVisible();
+    await expect(page.getByText('Lote Sur 12')).toBeVisible();
+    await expect(page.getByText('Café')).toBeVisible();
 });
 
 test('el admin desactiva un usuario con confirmación', async ({ page }) => {
