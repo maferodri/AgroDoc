@@ -67,7 +67,7 @@ export function LoginForm({
     const brandLabel = brand ?? (isWeb ? 'AgroDoc' : 'AGRODOC');
     const brandFontSize = isWeb
         ? theme.typography.fontSize.xxxl
-        : theme.typography.fontSize.xxl;
+        : theme.typography.fontSize.xl;
 
     return (
         <View

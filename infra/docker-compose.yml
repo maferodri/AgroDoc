@@ -73,6 +73,22 @@ services:
       - /app/apps/web/node_modules
     depends_on: [api]
 
+  mobile:
+    build:
+      context: ../Frontend
+      dockerfile: apps/mobile/Dockerfile
+    restart: unless-stopped
+    networks: [agrodoc]
+    ports: ["4000:80"]        # para probar local sin túnel
+    depends_on: [api]
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    networks: [agrodoc]
+    command: tunnel --no-autoupdate --url http://mobile:80
+    depends_on: [mobile]
+
 networks:
   agrodoc:
 

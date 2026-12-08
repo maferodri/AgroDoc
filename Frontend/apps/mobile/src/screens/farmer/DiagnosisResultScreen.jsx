@@ -76,6 +76,14 @@ export default function DiagnosisResultScreen({
                 />
 
                 <Button title="Ver Tratamiento" fullWidth disabled />
+                <Text
+                    variant="caption"
+                    color="notselected"
+                    align="center"
+                >
+                    Los tratamientos estarán disponibles cuando puedas guardar
+                    el diagnóstico en tus cultivos.
+                </Text>
             </View>
 
             <BottomNav activeKey="crops" onCapture={onCapture} />

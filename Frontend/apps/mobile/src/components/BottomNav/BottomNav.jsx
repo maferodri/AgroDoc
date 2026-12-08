@@ -7,6 +7,7 @@ import { useMemo } from 'react';
 import { View } from 'react-native';
 import { NavItem, useTheme } from '@agrodoc/ui';
 import { NavAction } from '../NavAction/NavAction';
+import { safeAreaBottom } from '../../config/webLayout';
 import { getStyles } from './BottomNav.styles';
 
 /** Secciones visibles solo en móvil. */
@@ -14,7 +15,7 @@ const NAV_ITEMS = [
     { key: 'home', icon: 'home', label: 'Inicio', disabled: false },
     { key: 'crops', icon: 'leaf', label: 'Cultivos', disabled: true },
     { key: 'payments', icon: 'card', label: 'Pagos', disabled: true },
-    { key: 'settings', icon: 'settings', label: 'Ajustes', disabled: true },
+    { key: 'settings', icon: 'settings', label: 'Ajustes', disabled: false },
 ];
 
 /**
@@ -49,7 +50,10 @@ export function BottomNav({
     );
 
     return (
-        <View {...rest} style={[styles.container, style]}>
+        <View
+            {...rest}
+            style={[styles.container, { paddingBottom: safeAreaBottom }, style]}
+        >
             {NAV_ITEMS.slice(0, 2).map(renderItem)}
             <View style={styles.spacer} />
             {NAV_ITEMS.slice(2).map(renderItem)}

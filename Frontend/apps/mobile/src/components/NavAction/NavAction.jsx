@@ -41,7 +41,7 @@ export function NavAction({
         >
             <Icon
                 name={icon}
-                size={theme.typography.fontSize.xxl}
+                size={theme.typography.fontSize.xxxl}
                 color={
                     disabled
                         ? theme.colors.notselected

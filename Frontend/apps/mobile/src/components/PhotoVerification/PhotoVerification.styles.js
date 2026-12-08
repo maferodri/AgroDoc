@@ -8,17 +8,10 @@ export const getStyles = ({ colors, spacing, radius, typography }) =>
     StyleSheet.create({
         container: {
             flex: 1,
-            gap: spacing.lg,
+            gap: spacing.md,
         },
         header: {
             gap: spacing.xs,
-        },
-        title: {
-            fontSize: typography.fontSize.xl,
-            fontWeight: typography.fontWeight.regular,
-            lineHeight: Math.round(
-                typography.fontSize.xl * typography.lineHeight.tight
-            ),
         },
         actions: {
             flexDirection: 'row',
@@ -27,8 +20,8 @@ export const getStyles = ({ colors, spacing, radius, typography }) =>
         tip: {
             flexDirection: 'row',
             alignItems: 'center',
-            gap: spacing.sm,
-            padding: spacing.md,
+            gap: spacing.xs,
+            padding: spacing.sm,
             borderRadius: radius.card,
             backgroundColor: colors.background,
         },

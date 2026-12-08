@@ -42,7 +42,7 @@ export function PhotoActionButton({
         >
             <Icon
                 name={icon}
-                size={theme.typography.fontSize.xl}
+                size={theme.typography.fontSize.lg}
                 color={theme.colors.primary}
             />
             <Text

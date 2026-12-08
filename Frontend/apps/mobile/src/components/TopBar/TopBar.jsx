@@ -31,7 +31,7 @@ function TopBarAction({ action, color, styles, theme }) {
         >
             <Icon
                 name={icon}
-                size={theme.typography.fontSize.xxxl}
+                size={theme.typography.fontSize.lg}
                 color={disabled ? theme.colors.notselected : color}
             />
         </Pressable>
@@ -76,7 +76,7 @@ export function TopBar({
             </View>
 
             <Text
-                variant="title"
+                variant="subtitle"
                 color={isTransparent ? 'textOnPrimary' : 'primary'}
                 align="center"
                 numberOfLines={1}

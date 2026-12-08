@@ -12,8 +12,8 @@ export const getStyles = ({ colors, spacing }) =>
         },
         content: {
             flex: 1,
-            gap: spacing.lg,
+            gap: spacing.md,
             padding: spacing.lg,
-            paddingBottom: spacing.xl,
+            paddingBottom: spacing.lg,
         },
     });
