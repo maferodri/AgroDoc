@@ -345,6 +345,61 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /agronomists/me:
+    get:
+      tags:
+        - auth
+      summary: Perfil del agrónomo autenticado
+      description: |
+        Devuelve el usuario con rol `agronomist` y su perfil (especialidad,
+        colegiación y disponibilidad). Solo el propio agrónomo; si el usuario
+        no es agrónomo o no está activo se responde `404`.
+      security:
+        - BearerAuth: []
+      operationId: getMyAgronomistProfile
+      responses:
+        '200':
+          description: Perfil del agrónomo autenticado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgronomistUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    patch:
+      tags:
+        - auth
+      summary: Actualizar el propio perfil del agrónomo
+      description: |
+        El agrónomo autenticado edita su especialidad, colegiación o
+        disponibilidad. Solo cambia los campos enviados. Si `is_available`
+        pasa a `true`, el backend reparte las consultas que estaban en `open`.
+      security:
+        - BearerAuth: []
+      operationId: updateMyAgronomistProfile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAgronomistProfileRequest'
+      responses:
+        '200':
+          description: Perfil del agrónomo actualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgronomistUser'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /admin/agronomists/{agronomist_id}:
     patch:
       tags:
@@ -1707,6 +1762,11 @@ components:
         requester_id:
           type: string
           format: uuid
+        requester_name:
+          type: string
+          nullable: true
+          description: Nombre del agricultor solicitante.
+          example: María Agricultora
         agronomist_id:
           type: string
           format: uuid
@@ -1748,6 +1808,11 @@ components:
         - $ref: '#/components/schemas/Consultation'
         - type: object
           properties:
+            requester_name:
+              type: string
+              nullable: true
+              description: Nombre del agricultor solicitante.
+              example: María Agricultora
             confidence_percent:
               type: integer
               minimum: 0

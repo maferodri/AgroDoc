@@ -395,6 +395,29 @@ def list_available_agronomists(db: Session, *, available_only: bool = True) -> l
     return repository.list_agronomists(db, available_only=available_only)
 
 
+def get_agronomist(db: Session, *, user_id: uuid.UUID) -> User:
+    """Agrónomo activo con su perfil cargado (`GET /agronomists/me`).
+
+    Lo usa el propio agrónomo para leer su especialidad, colegiación y
+    disponibilidad. Si el usuario no existe, no está activo o no tiene rol
+    `agronomist`, se responde 404 para no filtrar cuentas ajenas.
+    """
+    user = repository.get_agronomist_with_profile(db, user_id=user_id)
+    if user is None or not user.is_active or user.role != "agronomist":
+        raise NotFoundError("Agrónomo no encontrado")
+    return user
+
+
+def get_user_name(db: Session, *, user_id: uuid.UUID) -> str | None:
+    """Nombre completo de un usuario, o `None` si no existe.
+
+    Lo usa `consultations` para mostrar al agricultor solicitante sin acoplarse
+    a la tabla `users` (ver docs/arquitectura.md §4).
+    """
+    user = repository.get_user_by_id(db, user_id)
+    return user.full_name if user is not None else None
+
+
 def update_agronomist_profile(
     db: Session,
     *,
@@ -421,6 +444,33 @@ def update_agronomist_profile(
     )
     db.commit()
     return target
+
+
+def update_own_agronomist_profile(
+    db: Session,
+    *,
+    actor: User,
+    payload: UpdateAgronomistProfileRequest,
+) -> User:
+    """El agrónomo edita su propio perfil (`PATCH /agronomists/me`).
+
+    Solo cambia los campos enviados. Exige rol `agronomist` (404 si no). Si la
+    disponibilidad pasa a `True`, el router reparte las consultas en espera.
+    """
+    if actor.role != "agronomist":
+        raise NotFoundError("Agrónomo no encontrado")
+
+    profile = repository.get_agronomist_profile(db, user_id=actor.id)
+    if profile is None:
+        raise NotFoundError("Perfil de agrónomo no encontrado")
+
+    repository.update_agronomist_profile(
+        db,
+        profile=profile,
+        changes=payload.model_dump(exclude_unset=True),
+    )
+    db.commit()
+    return actor
 
 
 def list_users(db: Session, *, actor: User) -> list[User]:

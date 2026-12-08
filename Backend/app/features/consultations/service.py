@@ -261,6 +261,27 @@ def _confidence_percent(confidence: Decimal) -> int:
     return max(0, min(100, round(float(confidence) * 100)))
 
 
+def _farmer_name(db: Session, requester_id: uuid.UUID) -> str | None:
+    """Nombre del agricultor solicitante vía `auth.service`.
+
+    `consultations` guarda `requester_id` como ref lógica; el nombre vive en
+    `users`. Se delega en `auth.service.get_user_name` para no cruzar módulos.
+    Si el usuario no existe (dato huérfano) se devuelve `None`.
+    """
+    getter = getattr(auth_service, "get_user_name", None)
+    if getter is None:
+        return None
+    try:
+        return getter(db, user_id=requester_id)
+    except Exception:
+        # El nombre es solo informativo: si auth no está disponible, la fila
+        # sale sin nombre en vez de romper la bandeja.
+        logger.exception(
+            "No se pudo leer el nombre del solicitante %s", requester_id
+        )
+        return None
+
+
 def _diagnosis_for_consultation(db: Session, consultation: Consultation):
     """Diagnóstico completo (top_k + tratamientos) vía `diagnosis.service`."""
     from app.features.diagnosis import service as diagnosis_service
@@ -309,6 +330,7 @@ def _to_list_item(db: Session, consultation: Consultation) -> ConsultationListIt
     return ConsultationListItem(
         id=consultation.id,
         requester_id=consultation.requester_id,
+        requester_name=_farmer_name(db, consultation.requester_id),
         agronomist_id=consultation.agronomist_id,
         status=cast(ConsultationStatus, consultation.status),
         image_url=consultation.image_path,
@@ -379,6 +401,7 @@ def get_consultation_detail(
         id=consultation.id,
         diagnosis_id=consultation.diagnosis_id,
         requester_id=consultation.requester_id,
+        requester_name=_farmer_name(db, consultation.requester_id),
         agronomist_id=consultation.agronomist_id,
         status=cast(ConsultationStatus, consultation.status),
         image_path=consultation.image_path,
