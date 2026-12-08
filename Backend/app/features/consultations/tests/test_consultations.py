@@ -14,6 +14,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 
 import pytest
+from pydantic import ValidationError
 
 from app.core.exceptions import (
     BadRequestError,
@@ -27,6 +28,7 @@ from app.features.auth import service as auth_service
 from app.features.auth.models import User
 from app.features.consultations import repository, service
 from app.features.consultations.models import Consultation
+from app.features.consultations.schemas import ResolveConsultationRequest
 from app.features.crops import service as crops_service
 from app.features.diagnosis import service as diagnosis_service
 from app.features.diagnosis.schemas import DiagnosisResponse, TreatmentResponse
@@ -1210,6 +1212,342 @@ def test_post_message_body_vacio_400(client, monkeypatch) -> None:
         f"{CONSULTATIONS_URL}/{uuid.uuid4()}/messages",
         json={"body": ""},
         headers=_bearer(create_access_token(str(farmer.id), role=farmer.role)),
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"] == "validation_error"
+
+
+# ---------------------------------------------------------------------------
+# HU5: marcar como resuelta
+# ---------------------------------------------------------------------------
+
+
+def _resolve_payload(
+    *,
+    verified_label: str = "coffee_leaf_rust",
+    model_was_correct: bool = True,
+) -> ResolveConsultationRequest:
+    return ResolveConsultationRequest(
+        status="closed",
+        verified_label=verified_label,
+        model_was_correct=model_was_correct,
+    )
+
+
+def _patch_agronomist_messages(monkeypatch, total: int) -> None:
+    monkeypatch.setattr(
+        repository,
+        "count_agronomist_messages",
+        lambda db, *, consultation_id: total,
+    )
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"status": "closed"},
+        {"status": "closed", "verified_label": "rust"},
+        {"status": "answered", "verified_label": "rust", "model_was_correct": True},
+        {"status": "closed", "verified_label": "   ", "model_was_correct": True},
+        {"status": "closed", "verified_label": "rust", "model_was_correct": True, "otro": 1},
+    ],
+)
+def test_resolve_request_valida_body(payload: dict) -> None:
+    with pytest.raises(ValidationError):
+        ResolveConsultationRequest(**payload)
+
+
+def test_resolve_request_recorta_etiqueta() -> None:
+    payload = ResolveConsultationRequest(
+        status="closed",
+        verified_label="  coffee_leaf_rust  ",
+        model_was_correct=False,
+    )
+
+    assert payload.verified_label == "coffee_leaf_rust"
+    assert payload.model_was_correct is False
+
+
+def test_resolve_consultation_cierra_y_guarda_etiqueta(fake_db, monkeypatch) -> None:
+    agronomist = _user("agronomist")
+    consulting = _consultation_obj(
+        requester_id=uuid.uuid4(),
+        agronomist_id=agronomist.id,
+        status="answered",
+    )
+    monkeypatch.setattr(repository, "get_consultation_by_id", lambda db, **kwargs: consulting)
+    _patch_agronomist_messages(monkeypatch, 1)
+
+    result = service.resolve_consultation(
+        fake_db,
+        actor=agronomist,
+        consultation_id=consulting.id,
+        payload=_resolve_payload(),
+    )
+
+    assert result.status == "closed"
+    assert result.verified_label == "coffee_leaf_rust"
+    assert result.model_was_correct is True
+    assert fake_db.flushes == 1
+    assert fake_db.commits == 1
+
+
+def test_resolve_consultation_admin_puede_cerrar(fake_db, monkeypatch) -> None:
+    admin = _user("admin")
+    consulting = _consultation_obj(
+        requester_id=uuid.uuid4(),
+        agronomist_id=uuid.uuid4(),
+        status="answered",
+    )
+    monkeypatch.setattr(repository, "get_consultation_by_id", lambda db, **kwargs: consulting)
+    _patch_agronomist_messages(monkeypatch, 1)
+
+    result = service.resolve_consultation(
+        fake_db,
+        actor=admin,
+        consultation_id=consulting.id,
+        payload=_resolve_payload(),
+    )
+
+    assert result.status == "closed"
+
+
+def test_resolve_consultation_sin_respuesta_del_agronomo_400(fake_db, monkeypatch) -> None:
+    agronomist = _user("agronomist")
+    consulting = _consultation_obj(
+        requester_id=uuid.uuid4(),
+        agronomist_id=agronomist.id,
+        status="assigned",
+    )
+    monkeypatch.setattr(repository, "get_consultation_by_id", lambda db, **kwargs: consulting)
+    _patch_agronomist_messages(monkeypatch, 0)
+
+    with pytest.raises(BadRequestError) as exc_info:
+        service.resolve_consultation(
+            fake_db,
+            actor=agronomist,
+            consultation_id=consulting.id,
+            payload=_resolve_payload(),
+        )
+
+    assert exc_info.value.message == service.NO_AGRONOMIST_REPLY_MESSAGE
+    assert consulting.status == "assigned"
+    assert fake_db.flushes == 0
+    assert fake_db.commits == 0
+
+
+def test_resolve_consultation_rechaza_transicion_invalida(fake_db, monkeypatch) -> None:
+    agronomist = _user("agronomist")
+    consulting = _consultation_obj(
+        requester_id=uuid.uuid4(),
+        agronomist_id=agronomist.id,
+        status="assigned",
+    )
+    monkeypatch.setattr(repository, "get_consultation_by_id", lambda db, **kwargs: consulting)
+    _patch_agronomist_messages(monkeypatch, 1)
+
+    with pytest.raises(BadRequestError) as exc_info:
+        service.resolve_consultation(
+            fake_db,
+            actor=agronomist,
+            consultation_id=consulting.id,
+            payload=_resolve_payload(),
+        )
+
+    assert exc_info.value.message == service.INVALID_TRANSITION_MESSAGE
+    assert consulting.status == "assigned"
+
+
+def test_resolve_consultation_agricultor_403(fake_db, monkeypatch) -> None:
+    farmer = _user("farmer")
+    consulting = _consultation_obj(requester_id=farmer.id, status="answered")
+    monkeypatch.setattr(repository, "get_consultation_by_id", lambda db, **kwargs: consulting)
+
+    with pytest.raises(ForbiddenError) as exc_info:
+        service.resolve_consultation(
+            fake_db,
+            actor=farmer,
+            consultation_id=consulting.id,
+            payload=_resolve_payload(),
+        )
+
+    assert exc_info.value.message == service.NOT_ASSIGNED_MESSAGE
+
+
+def test_resolve_consultation_inexistente_404(fake_db, monkeypatch) -> None:
+    monkeypatch.setattr(repository, "get_consultation_by_id", lambda db, **kwargs: None)
+
+    with pytest.raises(NotFoundError) as exc_info:
+        service.resolve_consultation(
+            fake_db,
+            actor=_user("admin"),
+            consultation_id=uuid.uuid4(),
+            payload=_resolve_payload(),
+        )
+
+    assert exc_info.value.message == service.CONSULTATION_NOT_FOUND_MESSAGE
+
+
+def test_resolve_sale_de_pendientes_y_aparece_en_historial(
+    fake_db, monkeypatch, detail_diagnosis, crop_summary
+) -> None:
+    agronomist = _user("agronomist")
+    consulting = _consultation_obj(
+        requester_id=uuid.uuid4(),
+        agronomist_id=agronomist.id,
+        status="answered",
+    )
+    monkeypatch.setattr(repository, "get_consultation_by_id", lambda db, **kwargs: consulting)
+    _patch_agronomist_messages(monkeypatch, 1)
+
+    service.resolve_consultation(
+        fake_db,
+        actor=agronomist,
+        consultation_id=consulting.id,
+        payload=_resolve_payload(),
+    )
+
+    def _list(db, *, requester_id=None, agronomist_id=None, status=None, sort="oldest"):
+        return [consulting] if status in (None, consulting.status) else []
+
+    monkeypatch.setattr(repository, "list_consultations", _list)
+
+    pendientes = service.list_consultations(fake_db, actor=agronomist, status="assigned")
+    historial = service.list_consultations(fake_db, actor=agronomist, status="closed")
+
+    assert pendientes == []
+    assert [item.id for item in historial] == [consulting.id]
+
+
+# ---------------------------------------------------------------------------
+# Endpoint PATCH /consultations/{id}
+# ---------------------------------------------------------------------------
+
+
+def test_patch_consultation_200(client, monkeypatch) -> None:
+    agronomist = _user("agronomist")
+    _patch_current_user(monkeypatch, agronomist)
+    consulting = _consultation_obj(
+        requester_id=uuid.uuid4(),
+        agronomist_id=agronomist.id,
+        status="answered",
+    )
+    monkeypatch.setattr(repository, "get_consultation_by_id", lambda db, **kwargs: consulting)
+    _patch_agronomist_messages(monkeypatch, 1)
+
+    response = client.patch(
+        f"{CONSULTATIONS_URL}/{consulting.id}",
+        json={
+            "status": "closed",
+            "verified_label": "coffee_leaf_rust",
+            "model_was_correct": True,
+        },
+        headers=_bearer(create_access_token(str(agronomist.id), role=agronomist.role)),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "closed"
+    assert body["verified_label"] == "coffee_leaf_rust"
+    assert body["model_was_correct"] is True
+
+
+def test_patch_consultation_sin_respuesta_400(client, monkeypatch) -> None:
+    agronomist = _user("agronomist")
+    _patch_current_user(monkeypatch, agronomist)
+    consulting = _consultation_obj(
+        requester_id=uuid.uuid4(),
+        agronomist_id=agronomist.id,
+        status="assigned",
+    )
+    monkeypatch.setattr(repository, "get_consultation_by_id", lambda db, **kwargs: consulting)
+    _patch_agronomist_messages(monkeypatch, 0)
+
+    response = client.patch(
+        f"{CONSULTATIONS_URL}/{consulting.id}",
+        json={
+            "status": "closed",
+            "verified_label": "coffee_leaf_rust",
+            "model_was_correct": True,
+        },
+        headers=_bearer(create_access_token(str(agronomist.id), role=agronomist.role)),
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["message"] == service.NO_AGRONOMIST_REPLY_MESSAGE
+
+
+def test_patch_consultation_agricultor_403(client, monkeypatch) -> None:
+    farmer = _user("farmer")
+    _patch_current_user(monkeypatch, farmer)
+    consulting = _consultation_obj(requester_id=farmer.id, status="answered")
+    monkeypatch.setattr(repository, "get_consultation_by_id", lambda db, **kwargs: consulting)
+
+    response = client.patch(
+        f"{CONSULTATIONS_URL}/{consulting.id}",
+        json={
+            "status": "closed",
+            "verified_label": "coffee_leaf_rust",
+            "model_was_correct": True,
+        },
+        headers=_bearer(create_access_token(str(farmer.id), role=farmer.role)),
+    )
+
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "forbidden"
+
+
+def test_patch_consultation_404(client, monkeypatch) -> None:
+    admin = _user("admin")
+    _patch_current_user(monkeypatch, admin)
+    monkeypatch.setattr(repository, "get_consultation_by_id", lambda db, **kwargs: None)
+
+    response = client.patch(
+        f"{CONSULTATIONS_URL}/{uuid.uuid4()}",
+        json={
+            "status": "closed",
+            "verified_label": "coffee_leaf_rust",
+            "model_was_correct": True,
+        },
+        headers=_bearer(create_access_token(str(admin.id), role=admin.role)),
+    )
+
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "not_found"
+
+
+def test_patch_consultation_requiere_token(client) -> None:
+    response = client.patch(
+        f"{CONSULTATIONS_URL}/{uuid.uuid4()}",
+        json={
+            "status": "closed",
+            "verified_label": "coffee_leaf_rust",
+            "model_was_correct": True,
+        },
+    )
+
+    assert response.status_code == 401
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {},
+        {"status": "closed", "verified_label": "rust"},
+        {"status": "answered", "verified_label": "rust", "model_was_correct": True},
+        {"status": "closed", "verified_label": "   ", "model_was_correct": True},
+        {"status": "closed", "verified_label": "rust", "model_was_correct": True, "otro": 1},
+    ],
+)
+def test_patch_consultation_body_invalido_400(client, monkeypatch, body) -> None:
+    admin = _user("admin")
+    _patch_current_user(monkeypatch, admin)
+
+    response = client.patch(
+        f"{CONSULTATIONS_URL}/{uuid.uuid4()}",
+        json=body,
+        headers=_bearer(create_access_token(str(admin.id), role=admin.role)),
     )
 
     assert response.status_code == 400
