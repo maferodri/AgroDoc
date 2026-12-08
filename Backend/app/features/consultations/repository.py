@@ -14,7 +14,11 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.features.consultations.models import ACTIVE_ASSIGNMENT_STATUSES, Consultation
+from app.features.consultations.models import (
+    ACTIVE_ASSIGNMENT_STATUSES,
+    Consultation,
+    ConsultationMessage,
+)
 
 
 def get_consultation_by_diagnosis_id(
@@ -51,6 +55,26 @@ def create_consultation(
     db.add(consultation)
     db.flush()
     return consultation
+
+
+def add_message(
+    db: Session,
+    *,
+    consultation_id: uuid.UUID,
+    author_id: uuid.UUID,
+    author_role: str,
+    body: str,
+) -> ConsultationMessage:
+    """Agrega un mensaje a la conversación. Hace `flush`, no `commit`."""
+    message = ConsultationMessage(
+        consultation_id=consultation_id,
+        author_id=author_id,
+        author_role=author_role,
+        body=body,
+    )
+    db.add(message)
+    db.flush()
+    return message
 
 
 def list_open_consultations(db: Session) -> list[Consultation]:

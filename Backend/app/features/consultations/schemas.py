@@ -1,12 +1,21 @@
 """Contratos de entrada/salida del módulo consultations.
 
-Los schemas HTTP (Pydantic) se añaden cuando existan los endpoints. Por ahora
-solo se declara la forma mínima del diagnóstico que este módulo necesita copiar.
+Espejo de `docs/openapi.yaml`:
+- `DiagnosisSnapshot` → forma mínima del diagnóstico que este módulo copia.
+- `CreateConsultationRequest` → body de `POST /consultations`.
+- `ConsultationResponse` → respuesta de una consulta.
 """
 
 import uuid
+from datetime import datetime
 from decimal import Decimal
-from typing import Protocol
+from typing import Literal, Protocol
+
+from pydantic import BaseModel, ConfigDict, Field
+
+ConsultationStatus = Literal["open", "assigned", "answered", "closed", "cancelled"]
+
+MESSAGE_MAX_LENGTH = 2000
 
 
 class DiagnosisSnapshot(Protocol):
@@ -22,3 +31,55 @@ class DiagnosisSnapshot(Protocol):
     image_path: str
     predicted_label: str
     confidence: Decimal
+
+
+class CreateConsultationRequest(BaseModel):
+    """Body de `POST /consultations` (HU3)."""
+
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={
+            "example": {
+                "diagnosis_id": "22222222-2222-2222-2222-222222222222",
+                "mensaje": "Las hojas tienen manchas amarillas, ¿qué puedo aplicar?",
+            }
+        },
+    )
+
+    diagnosis_id: uuid.UUID
+    mensaje: str | None = Field(default=None, min_length=1, max_length=MESSAGE_MAX_LENGTH)
+
+
+class ConsultationResponse(BaseModel):
+    """Consulta tal como la recibe el cliente."""
+
+    model_config = ConfigDict(
+        from_attributes=True,
+        json_schema_extra={
+            "example": {
+                "id": "11111111-1111-1111-1111-111111111111",
+                "diagnosis_id": "22222222-2222-2222-2222-222222222222",
+                "requester_id": "33333333-3333-3333-3333-333333333333",
+                "agronomist_id": "44444444-4444-4444-4444-444444444444",
+                "status": "assigned",
+                "image_path": "diagnoses/demo.jpg",
+                "model_label": "coffee_leaf_rust",
+                "model_confidence": 0.42,
+                "verified_label": None,
+                "model_was_correct": None,
+                "created_at": "2026-12-08T07:00:47Z",
+            }
+        },
+    )
+
+    id: uuid.UUID
+    diagnosis_id: uuid.UUID
+    requester_id: uuid.UUID
+    agronomist_id: uuid.UUID | None
+    status: ConsultationStatus
+    image_path: str
+    model_label: str
+    model_confidence: float
+    verified_label: str | None
+    model_was_correct: bool | None
+    created_at: datetime
