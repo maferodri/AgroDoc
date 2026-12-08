@@ -2281,26 +2281,9 @@ components:
     AdminMetrics:
       type: object
       properties:
-        users_by_role:
-          type: object
-          additionalProperties:
-            type: integer
-          description: Conteo de usuarios por rol (farmer, agronomist, admin).
-          example:
-            farmer: 120
-            agronomist: 8
-            admin: 2
-        users_by_plan:
-          type: object
-          additionalProperties:
-            type: integer
-          description: Conteo de usuarios por plan (free, premium).
-          example:
-            free: 118
-            premium: 12
-        diagnoses_per_day:
+        diagnoses_by_day:
           type: array
-          description: Diagnósticos por día (fecha y conteo).
+          description: Diagnósticos por día de los últimos 14 días, con días vacíos en 0.
           items:
             type: object
             properties:
@@ -2309,22 +2292,24 @@ components:
                 format: date
               count:
                 type: integer
-        low_confidence_percent:
+        low_confidence_pct:
           type: number
           format: double
           minimum: 0
-          maximum: 100
-          description: Porcentaje de diagnósticos con confianza baja.
+          maximum: 1
+          description: Proporción (0–1) de diagnósticos con confianza baja.
         consultations_by_status:
-          type: object
-          additionalProperties:
-            type: integer
-          description: Conteo de consultas por estado (open, assigned, answered, closed, cancelled).
-          example:
-            open: 3
-            assigned: 5
-            closed: 40
-        model_accuracy:
+          type: array
+          description: Conteo de consultas por estado.
+          items:
+            type: object
+            properties:
+              status:
+                type: string
+                enum: [open, assigned, answered, closed, cancelled]
+              count:
+                type: integer
+        model_precision:
           type: number
           format: double
           nullable: true
@@ -2333,6 +2318,17 @@ components:
           description: |
             Precisión del modelo según `model_was_correct` (resueltas correctas /
             resueltas). Nula si aún no hay consultas resueltas con respuesta.
+        users_by_plan:
+          type: array
+          description: Conteo de usuarios por plan.
+          items:
+            type: object
+            properties:
+              plan:
+                type: string
+                enum: [basic, premium]
+              count:
+                type: integer
 
     AdminMetricsResponse:
       allOf:

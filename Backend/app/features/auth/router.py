@@ -20,6 +20,7 @@ from app.features.auth import service
 from app.features.auth.dependency import get_current_user, require_admin
 from app.features.auth.models import User
 from app.features.auth.schemas import (
+    AdminMetricsResponse,
     AgronomistUser,
     AuthResponse,
     CreateUserRequest,
@@ -359,3 +360,15 @@ def set_user_plan(
         plan=payload.plan,
     )
     return UserSchema.model_validate(updated)
+
+
+@router.get(
+    "/admin/metrics",
+    response_model=AdminMetricsResponse,
+    summary="Métricas globales (solo administradores)",
+)
+def get_admin_metrics(
+    actor: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> AdminMetricsResponse:
+    return service.get_admin_metrics(db, actor=actor)

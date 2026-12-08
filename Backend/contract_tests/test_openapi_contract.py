@@ -82,12 +82,11 @@ def test_update_user_plan_request_shape(spec):
 def test_metrics_schema_present(spec):
     props = _schemas(spec)["AdminMetrics"]["properties"]
     assert {
-        "users_by_role",
-        "users_by_plan",
-        "diagnoses_per_day",
-        "low_confidence_percent",
+        "diagnoses_by_day",
+        "low_confidence_pct",
         "consultations_by_status",
-        "model_accuracy",
+        "model_precision",
+        "users_by_plan",
     } <= set(props)
 
 

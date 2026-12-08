@@ -10,7 +10,7 @@ recuperación de contraseña (`POST /auth/password-reset/*`):
 - CreateUserRequest → creación de cuentas por un administrador (`POST /admin/users`).
 """
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -242,3 +242,34 @@ class AuthResponse(BaseModel):
     refresh_token: str
     token_type: str = "Bearer"
     user: User
+
+
+class DiagnosisDayCount(BaseModel):
+    """Diagnósticos registrados en un día."""
+
+    date: date
+    count: int
+
+
+class ConsultationStatusCount(BaseModel):
+    """Consultas agrupadas por estado."""
+
+    status: str
+    count: int
+
+
+class PlanCount(BaseModel):
+    """Usuarios agrupados por plan."""
+
+    plan: UserPlan
+    count: int
+
+
+class AdminMetricsResponse(BaseModel):
+    """Métricas globales que consume el dashboard del administrador."""
+
+    diagnoses_by_day: list[DiagnosisDayCount]
+    low_confidence_pct: float = Field(ge=0, le=1)
+    consultations_by_status: list[ConsultationStatusCount]
+    model_precision: float | None = Field(default=None, ge=0, le=1)
+    users_by_plan: list[PlanCount]

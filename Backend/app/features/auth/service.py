@@ -33,14 +33,18 @@ from app.core.security import create_access_token, hash_password, verify_passwor
 from app.features.auth import repository
 from app.features.auth.models import DeviceToken, User
 from app.features.auth.schemas import (
+    AdminMetricsResponse,
     AuthResponse,
+    ConsultationStatusCount,
     CreateUserRequest,
+    DiagnosisDayCount,
     LoginRequest,
     MessageResponse,
     PasswordResetConfirmRequest,
     PasswordResetRequest,
     PasswordResetVerifyRequest,
     PasswordResetVerifyResponse,
+    PlanCount,
     RefreshRequest,
     RegisterDeviceTokenRequest,
     RegisterRequest,
@@ -585,6 +589,38 @@ def set_user_plan(
     updated = repository.set_user_plan(db, user=target, plan=plan)
     db.commit()
     return updated
+
+
+def get_admin_metrics(db: Session, *, actor: User) -> AdminMetricsResponse:
+    """Métricas globales del panel. Solo administradores.
+
+    Importa los servicios de `diagnosis` y `consultations` dentro de la función
+    para no crear un ciclo de imports con `consultations.service`, que ya
+    depende de `auth.service`.
+    """
+    if actor.role != "admin":
+        raise ForbiddenError("No tienes permisos para realizar esta acción")
+
+    from app.features.consultations import service as consultations_service
+    from app.features.diagnosis import service as diagnosis_service
+
+    diagnoses = diagnosis_service.diagnoses_by_day(db)
+    low_confidence_pct = diagnosis_service.low_confidence_ratio(db)
+    status_counts = consultations_service.consultation_status_counts(db)
+    model_precision = consultations_service.model_accuracy(db)
+    plan_counts = repository.count_users_by_plan(db)
+
+    return AdminMetricsResponse(
+        diagnoses_by_day=[DiagnosisDayCount(date=day, count=count) for day, count in diagnoses],
+        low_confidence_pct=low_confidence_pct,
+        consultations_by_status=[
+            ConsultationStatusCount(status=status, count=count) for status, count in status_counts
+        ],
+        model_precision=model_precision,
+        users_by_plan=[
+            PlanCount(plan=plan, count=plan_counts.get(plan, 0)) for plan in ("basic", "premium")
+        ],
+    )
 
 
 def register_device_token(
