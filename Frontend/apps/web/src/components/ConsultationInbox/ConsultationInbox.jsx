@@ -99,6 +99,14 @@ export function ConsultationInbox({
                 {consultations.map((consultation) => {
                     const level = confidenceLevel(consultation.model_confidence);
                     const selected = consultation.id === selectedId;
+                    // El list item trae `image_url`; el detalle, `image_path`.
+                    const image = consultation.image_url ?? consultation.image_path;
+                    const percent =
+                        consultation.confidence_percent ??
+                        Number(consultation.model_confidence) * 100;
+                    const cropLabel = consultation.crop
+                        ? `${consultation.crop.crop_type} · ${consultation.crop.lot}`
+                        : null;
 
                     return (
                         <Pressable
@@ -114,18 +122,28 @@ export function ConsultationInbox({
                             ]}
                         >
                             <Image
-                                source={{ uri: imageSource(consultation.image_path) }}
+                                source={{ uri: imageSource(image) }}
                                 style={styles.image}
                                 resizeMode="cover"
                                 accessibilityLabel="Foto del cultivo"
                             />
 
                             <View style={styles.body}>
+                                {consultation.requester_name ? (
+                                    <Text variant="caption" color="notselected">
+                                        {consultation.requester_name}
+                                    </Text>
+                                ) : null}
                                 <Text variant="subtitle" numberOfLines={2}>
                                     {humanizeLabel(consultation.model_label)}
                                 </Text>
+                                {cropLabel ? (
+                                    <Text variant="caption" color="notselected">
+                                        {cropLabel}
+                                    </Text>
+                                ) : null}
                                 <Text variant="caption" color="notselected">
-                                    Confianza {confidencePercent(consultation.model_confidence)}
+                                    Confianza {confidencePercent(percent / 100)}
                                 </Text>
                                 <Badge variant={LEVEL_VARIANT[level]}>
                                     {LEVEL_LABEL[level]}

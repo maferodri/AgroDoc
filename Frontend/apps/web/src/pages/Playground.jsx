@@ -46,6 +46,10 @@ import { SidebarNav } from '../components/SidebarNav';
 import { UsersList } from '../components/UsersList';
 import { UserActionsMenu } from '../components/UserActionsMenu';
 import { ChangeRoleDialog } from '../components/ChangeRoleDialog';
+import { AgronomistProfile } from '../components/AgronomistProfile';
+import { ConsultationInbox } from '../components/ConsultationInbox';
+import { ConsultationDetail } from '../components/ConsultationDetail';
+import { ConsultationsHistory } from '../components/ConsultationsHistory';
 
 /** Cabecera grande que separa cada nivel de composición. */
 const LevelSection = ({ title, description, children }) => {
@@ -1233,6 +1237,121 @@ const UsersListDemo = () => {
     );
 };
 
+/** Datos de ejemplo para los organismos de consultas del agrónomo. */
+const DEMO_CONSULTATIONS = [
+    {
+        id: 'c1111111-1111-4111-8111-111111111111',
+        requester_id: '22222222-2222-4222-8222-222222222222',
+        agronomist_id: '33333333-3333-4333-8333-333333333333',
+        status: 'assigned',
+        image_url:
+            'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+        model_label: 'maize_leaf_spot',
+        model_confidence: 0.42,
+        confidence_percent: 42,
+        verified_label: null,
+        crop: { crop_type: 'Maíz', lot: 'Lote Norte' },
+        created_at: '2026-01-12T09:15:00.000Z',
+    },
+    {
+        id: 'c2222222-2222-4222-8222-222222222222',
+        requester_id: '22222222-2222-4222-8222-222222222222',
+        agronomist_id: '33333333-3333-4333-8333-333333333333',
+        status: 'closed',
+        image_url:
+            'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+        model_label: 'coffee_leaf_rust',
+        model_confidence: 0.88,
+        confidence_percent: 88,
+        verified_label: 'coffee_leaf_rust',
+        crop: { crop_type: 'Café', lot: 'Lote Sur' },
+        created_at: '2026-01-10T08:00:00.000Z',
+    },
+];
+
+/** Ejemplo interactivo de la bandeja del agrónomo. */
+const ConsultationInboxDemo = () => {
+    const [sort, setSort] = useState('oldest');
+    const [selectedId, setSelectedId] = useState(null);
+
+    return (
+        <View style={{ height: 420 }}>
+            <ConsultationInbox
+                consultations={DEMO_CONSULTATIONS}
+                sort={sort}
+                onSortChange={setSort}
+                selectedId={selectedId}
+                onSelect={setSelectedId}
+            />
+        </View>
+    );
+};
+
+/** Ejemplo del detalle de consulta con conversación y respuesta. */
+const ConsultationDetailDemo = () => {
+    const consultation = DEMO_CONSULTATIONS[0];
+
+    return (
+        <View style={{ height: 640 }}>
+            <ConsultationDetail
+                consultation={consultation}
+                crop={{
+                    id: 'a1111111-1111-4111-8111-111111111111',
+                    name: 'Lote Norte',
+                    growth_stage: 'vegetativo',
+                    status: 'active',
+                    planted_on: '2026-01-01',
+                    latitude: 14.07,
+                    longitude: -87.19,
+                }}
+                messages={[
+                    {
+                        id: 'm1',
+                        consultation_id: consultation.id,
+                        author_id: '22222222-2222-4222-8222-222222222222',
+                        author_role: 'farmer',
+                        body: 'Las hojas tienen manchas amarillas, ¿qué puedo aplicar?',
+                        created_at: '2026-01-12T09:20:00.000Z',
+                    },
+                ]}
+                pestOptions={[
+                    {
+                        id: 1,
+                        model_label: 'maize_leaf_spot',
+                        common_name: 'Mancha foliar del maíz',
+                    },
+                ]}
+                error={undefined}
+                onSend={() => {}}
+                onVerifiedLabelChange={() => {}}
+                onModelCorrectChange={() => {}}
+                onResolve={() => {}}
+                onBack={() => {}}
+            />
+        </View>
+    );
+};
+
+/** Ejemplo del historial de consultas resueltas. */
+const ConsultationsHistoryDemo = () => (
+    <ConsultationsHistory
+        consultations={DEMO_CONSULTATIONS.filter((c) => c.status === 'closed')}
+    />
+);
+
+/** Ejemplo de la tarjeta del perfil del agrónomo. */
+const AgronomistProfileDemo = () => (
+    <AgronomistProfile
+        account={DEMO_USERS_BASE[0]}
+        profile={{
+            user_id: '33333333-3333-4333-8333-333333333333',
+            specialty: 'Fitopatología',
+            license_number: 'AGR-1234',
+            is_available: true,
+        }}
+    />
+);
+
 /** Ejemplo del menú de acciones anclado a su botón de tres puntos. */
 const UserActionsMenuDemo = () => {
     const [visible, setVisible] = useState(false);
@@ -1759,6 +1878,22 @@ export default function Playground() {
 
                     <CatalogItem name="ChangeRoleDialog (web)">
                         <ChangeRoleDialogDemo />
+                    </CatalogItem>
+
+                    <CatalogItem name="ConsultationInbox (web)">
+                        <ConsultationInboxDemo />
+                    </CatalogItem>
+
+                    <CatalogItem name="ConsultationDetail (web)">
+                        <ConsultationDetailDemo />
+                    </CatalogItem>
+
+                    <CatalogItem name="ConsultationsHistory (web)">
+                        <ConsultationsHistoryDemo />
+                    </CatalogItem>
+
+                    <CatalogItem name="AgronomistProfile (web)">
+                        <AgronomistProfileDemo />
                     </CatalogItem>
 
                     <CatalogItem name="PasswordResetForm">

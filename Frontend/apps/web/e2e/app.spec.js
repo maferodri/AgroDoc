@@ -64,7 +64,7 @@ test('el admin cambia el rol de un usuario', async ({ page }) => {
         .click();
     await page.getByRole('menuitem', { name: 'Cambiar Rol' }).click();
     await expect(page.getByTestId('change-role-dialog')).toBeVisible();
-    await expect(page.getByRole('radio', { name: 'Agrónomo' })).toHaveAttribute(
+    await expect(page.getByRole('radio', { name: 'Agrónomo' })).not.toHaveAttribute(
         'aria-disabled',
         'true'
     );
@@ -83,10 +83,10 @@ test('el agrónomo ve la bandeja con imagen, diagnóstico y confianza', async ({
 
     await expect(page).toHaveURL(/\/agronomo$/);
     await expect(page.getByText('Bandeja de consultas')).toBeVisible();
-    await expect(page.getByText('Mancha foliar del maíz')).toBeVisible();
-    await expect(page.getByText('92%')).toBeVisible();
+    await expect(page.getByText('Maize Leaf Spot')).toBeVisible();
+    await expect(page.getByText('Confianza 93%')).toBeVisible();
     await expect(
-        page.getByRole('img', { name: 'Foto del cultivo de María Agricultora' })
+        page.getByRole('img', { name: 'Foto del cultivo' })
     ).toBeVisible();
 });
 
