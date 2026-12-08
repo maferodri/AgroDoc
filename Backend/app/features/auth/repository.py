@@ -88,9 +88,7 @@ def get_agronomist_profile(db: Session, *, user_id: uuid.UUID) -> AgronomistProf
 def get_agronomist_with_profile(db: Session, *, user_id: uuid.UUID) -> User | None:
     """Usuario por id con su `agronomist_profile` cargado. `None` si no existe."""
     return db.scalar(
-        select(User)
-        .where(User.id == user_id)
-        .options(joinedload(User.agronomist_profile))
+        select(User).where(User.id == user_id).options(joinedload(User.agronomist_profile))
     )
 
 

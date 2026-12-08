@@ -861,9 +861,7 @@ def test_list_consultations_sin_crop_summary_deja_crop_none(
     assert item.crop is None
 
 
-def test_list_consultations_incluye_requester_name(
-    fake_db, monkeypatch, detail_diagnosis
-) -> None:
+def test_list_consultations_incluye_requester_name(fake_db, monkeypatch, detail_diagnosis) -> None:
     farmer = _user("farmer")
     consulting = _consultation_obj(requester_id=farmer.id)
     monkeypatch.setattr(repository, "list_consultations", lambda db, **kwargs: [consulting])

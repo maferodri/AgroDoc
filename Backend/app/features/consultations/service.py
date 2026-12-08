@@ -276,9 +276,7 @@ def _farmer_name(db: Session, requester_id: uuid.UUID) -> str | None:
     except Exception:
         # El nombre es solo informativo: si auth no está disponible, la fila
         # sale sin nombre en vez de romper la bandeja.
-        logger.exception(
-            "No se pudo leer el nombre del solicitante %s", requester_id
-        )
+        logger.exception("No se pudo leer el nombre del solicitante %s", requester_id)
         return None
 
 

@@ -1866,9 +1866,7 @@ def test_update_own_agronomist_profile_rejects_non_agronomist(
         )
 
 
-def test_update_own_agronomist_profile_missing_profile_404(
-    fake_db, make_user, monkeypatch
-) -> None:
+def test_update_own_agronomist_profile_missing_profile_404(fake_db, make_user, monkeypatch) -> None:
     agronomist = make_user(email="agro@example.com", role="agronomist")
     monkeypatch.setattr(repository, "get_agronomist_profile", lambda db, *, user_id: None)
 
