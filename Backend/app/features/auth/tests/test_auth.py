@@ -30,14 +30,16 @@ from app.core.security import (
 )
 from app.features.auth import repository, service
 from app.features.auth.dependency import require_roles
-from app.features.auth.models import RefreshToken
+from app.features.auth.models import AgronomistProfile, RefreshToken
 from app.features.auth.schemas import (
     AuthResponse,
     LoginRequest,
     RefreshRequest,
     RegisterRequest,
+    UpdateAgronomistProfileRequest,
     User,
 )
+from app.features.consultations import service as consultations_service
 
 # Rutas definidas en `docs/openapi.yaml`.
 API = "/api/v1"
@@ -47,6 +49,8 @@ ME_URL = f"{API}/users/me"
 ROLE_URL = f"{API}/users/{{user_id}}/role"
 ADMIN_USERS_URL = f"{API}/admin/users"
 ADMIN_USER_URL = f"{API}/admin/users/{{user_id}}"
+AGRONOMISTS_URL = f"{API}/agronomists"
+ADMIN_AGRONOMIST_URL = f"{API}/admin/agronomists/{{agronomist_id}}"
 
 REGISTER_BODY = {
     "email": "farmer@example.com",
@@ -700,16 +704,25 @@ def test_update_user_role_changes_target_role_and_commits(
     farmer = make_user(email="pepe@example.com", role="farmer")
 
     monkeypatch.setattr(repository, "get_user_by_id", lambda db, user_id: farmer)
-    updated_calls: dict = {}
+    monkeypatch.setattr(repository, "get_agronomist_profile", lambda db, *, user_id: None)
+    created_profiles: list[uuid.UUID] = []
+    monkeypatch.setattr(
+        repository,
+        "create_agronomist_profile",
+        lambda db, *, user_id: created_profiles.append(user_id),
+    )
 
-    def _update(db, **kwargs):
-        updated_calls.update(kwargs)
+    def _update(db, *, user, role):
+        user.role = role
+        return user
 
     monkeypatch.setattr(repository, "update_user_role", _update)
 
-    service.update_user_role(fake_db, actor=admin, target_id=farmer.id, new_role=new_role)
+    updated = service.update_user_role(fake_db, actor=admin, target_id=farmer.id, new_role=new_role)
 
-    assert updated_calls == {"user": farmer, "role": new_role}
+    assert updated is farmer
+    assert farmer.role == new_role
+    assert created_profiles == ([farmer.id] if new_role == "agronomist" else [])
     assert fake_db.commits == 1
 
 
@@ -744,7 +757,9 @@ def test_update_user_role_missing_target_raises_not_found(monkeypatch, fake_db, 
     assert fake_db.commits == 0
 
 
-def test_update_user_role_endpoint_returns_updated_user(client, make_user, monkeypatch) -> None:
+def test_update_user_role_endpoint_returns_updated_user(
+    client, make_user, monkeypatch, assignment_calls
+) -> None:
     admin = make_user(email="admin@example.com", role="admin")
     farmer = make_user(email="pepe@example.com", role="farmer")
 
@@ -752,6 +767,8 @@ def test_update_user_role_endpoint_returns_updated_user(client, make_user, monke
         return admin if user_id == admin.id else farmer
 
     monkeypatch.setattr(repository, "get_user_by_id", _get_user_by_id)
+    monkeypatch.setattr(repository, "get_agronomist_profile", lambda db, *, user_id: None)
+    monkeypatch.setattr(repository, "create_agronomist_profile", lambda db, **kwargs: None)
 
     def _update(db, *, user, role):
         user.role = role
@@ -771,6 +788,8 @@ def test_update_user_role_endpoint_returns_updated_user(client, make_user, monke
     assert body["role"] == "agronomist"
     assert body["id"] == str(farmer.id)
     assert "password_hash" not in body
+    # Al promover a agrónomo se intenta repartir las consultas pendientes.
+    assert len(assignment_calls) == 1
 
 
 def test_update_user_role_endpoint_rejects_invalid_role(client, make_user, monkeypatch) -> None:
@@ -817,6 +836,389 @@ def test_update_user_role_endpoint_requires_auth(client, make_user, monkeypatch)
     monkeypatch.setattr(repository, "get_user_by_id", lambda db, user_id: target)
 
     response = client.patch(_role_url(target.id), json={"role": "admin"})
+
+    assert response.status_code == 401
+
+
+# ---------------------------------------------------------------------------
+# Perfiles de agrónomo y disponibilidad
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def assignment_calls(monkeypatch):
+    """Evita tocar la BD de consultations y registra las llamadas de reparto."""
+    calls: list[object] = []
+    monkeypatch.setattr(
+        consultations_service,
+        "assign_pending_consultations",
+        lambda db: calls.append(db),
+    )
+    return calls
+
+
+def _profile(
+    user_id: uuid.UUID,
+    *,
+    specialty: str | None = None,
+    license_number: str | None = None,
+    is_available: bool = True,
+) -> AgronomistProfile:
+    return AgronomistProfile(
+        user_id=user_id,
+        specialty=specialty,
+        license_number=license_number,
+        is_available=is_available,
+    )
+
+
+def _agronomist_url(agronomist_id: uuid.UUID) -> str:
+    return ADMIN_AGRONOMIST_URL.format(agronomist_id=agronomist_id)
+
+
+def test_list_available_agronomists_delegates_to_repository(
+    monkeypatch, fake_db, make_user
+) -> None:
+    agronomist = make_user(role="agronomist")
+    captured: dict = {}
+
+    def _list(db, *, available_only):
+        captured["available_only"] = available_only
+        return [agronomist]
+
+    monkeypatch.setattr(repository, "list_agronomists", _list)
+
+    result = service.list_available_agronomists(fake_db, available_only=False)
+
+    assert result == [agronomist]
+    assert captured == {"available_only": False}
+
+
+def test_promoting_to_agronomist_creates_profile(monkeypatch, fake_db, make_user) -> None:
+    admin = make_user(email="admin@example.com", role="admin")
+    farmer = make_user(email="pepe@example.com", role="farmer")
+
+    monkeypatch.setattr(repository, "get_user_by_id", lambda db, user_id: farmer)
+    monkeypatch.setattr(repository, "get_agronomist_profile", lambda db, *, user_id: None)
+    created: list[uuid.UUID] = []
+    monkeypatch.setattr(
+        repository,
+        "create_agronomist_profile",
+        lambda db, *, user_id: created.append(user_id),
+    )
+
+    def _update(db, *, user, role):
+        user.role = role
+        return user
+
+    monkeypatch.setattr(repository, "update_user_role", _update)
+
+    service.update_user_role(fake_db, actor=admin, target_id=farmer.id, new_role="agronomist")
+
+    assert created == [farmer.id]
+    assert fake_db.commits == 1
+
+
+def test_promoting_keeps_existing_profile(monkeypatch, fake_db, make_user) -> None:
+    admin = make_user(email="admin@example.com", role="admin")
+    agronomist = make_user(email="agro@example.com", role="agronomist")
+    profile = _profile(agronomist.id)
+
+    monkeypatch.setattr(repository, "get_user_by_id", lambda db, user_id: agronomist)
+    monkeypatch.setattr(repository, "get_agronomist_profile", lambda db, *, user_id: profile)
+    created: list = []
+    monkeypatch.setattr(
+        repository,
+        "create_agronomist_profile",
+        lambda db, **kwargs: created.append(kwargs),
+    )
+
+    def _update(db, *, user, role):
+        user.role = role
+        return user
+
+    monkeypatch.setattr(repository, "update_user_role", _update)
+
+    service.update_user_role(fake_db, actor=admin, target_id=agronomist.id, new_role="agronomist")
+
+    assert created == []
+
+
+def test_demoting_from_agronomist_deletes_profile(monkeypatch, fake_db, make_user) -> None:
+    admin = make_user(email="admin@example.com", role="admin")
+    agronomist = make_user(email="agro@example.com", role="agronomist")
+    profile = _profile(agronomist.id)
+
+    monkeypatch.setattr(repository, "get_user_by_id", lambda db, user_id: agronomist)
+    monkeypatch.setattr(repository, "get_agronomist_profile", lambda db, *, user_id: profile)
+    deleted: list = []
+    monkeypatch.setattr(
+        repository,
+        "delete_agronomist_profile",
+        lambda db, *, profile: deleted.append(profile),
+    )
+
+    def _update(db, *, user, role):
+        user.role = role
+        return user
+
+    monkeypatch.setattr(repository, "update_user_role", _update)
+
+    service.update_user_role(fake_db, actor=admin, target_id=agronomist.id, new_role="farmer")
+
+    assert deleted == [profile]
+    assert fake_db.commits == 1
+
+
+def test_update_agronomist_profile_updates_only_sent_fields(
+    monkeypatch, fake_db, make_user
+) -> None:
+    admin = make_user(email="admin@example.com", role="admin")
+    agronomist = make_user(email="agro@example.com", role="agronomist")
+    profile = _profile(agronomist.id, specialty="Vieja", license_number="AGR-1")
+
+    monkeypatch.setattr(repository, "get_user_by_id", lambda db, user_id: agronomist)
+    monkeypatch.setattr(repository, "get_agronomist_profile", lambda db, *, user_id: profile)
+    received: list[dict] = []
+
+    def _update(db, *, profile, changes):
+        received.append(changes)
+        for field, value in changes.items():
+            setattr(profile, field, value)
+        return profile
+
+    monkeypatch.setattr(repository, "update_agronomist_profile", _update)
+
+    updated = service.update_agronomist_profile(
+        fake_db,
+        actor=admin,
+        agronomist_id=agronomist.id,
+        payload=UpdateAgronomistProfileRequest(specialty="Fitopatología"),
+    )
+
+    assert updated is agronomist
+    assert received == [{"specialty": "Fitopatología"}]
+    assert profile.license_number == "AGR-1"
+    assert fake_db.commits == 1
+
+
+def test_update_agronomist_profile_rejects_non_admin(monkeypatch, fake_db, make_user) -> None:
+    farmer = make_user(email="pepe@example.com", role="farmer")
+    target = make_user(email="agro@example.com", role="agronomist")
+    called: list = []
+    monkeypatch.setattr(
+        repository,
+        "update_agronomist_profile",
+        lambda db, **kwargs: called.append(kwargs),
+    )
+
+    with pytest.raises(ForbiddenError, match="permisos"):
+        service.update_agronomist_profile(
+            fake_db,
+            actor=farmer,
+            agronomist_id=target.id,
+            payload=UpdateAgronomistProfileRequest(is_available=False),
+        )
+
+    assert called == []
+    assert fake_db.commits == 0
+
+
+def test_update_agronomist_profile_missing_target_raises_not_found(
+    monkeypatch, fake_db, make_user
+) -> None:
+    admin = make_user(email="admin@example.com", role="admin")
+    monkeypatch.setattr(repository, "get_user_by_id", lambda db, user_id: None)
+
+    with pytest.raises(NotFoundError, match="Agrónomo no encontrado"):
+        service.update_agronomist_profile(
+            fake_db,
+            actor=admin,
+            agronomist_id=uuid.uuid4(),
+            payload=UpdateAgronomistProfileRequest(),
+        )
+
+    assert fake_db.commits == 0
+
+
+def test_update_agronomist_profile_rejects_user_without_agronomist_role(
+    monkeypatch, fake_db, make_user
+) -> None:
+    admin = make_user(email="admin@example.com", role="admin")
+    farmer = make_user(email="pepe@example.com", role="farmer")
+    monkeypatch.setattr(repository, "get_user_by_id", lambda db, user_id: farmer)
+
+    with pytest.raises(NotFoundError, match="Agrónomo no encontrado"):
+        service.update_agronomist_profile(
+            fake_db,
+            actor=admin,
+            agronomist_id=farmer.id,
+            payload=UpdateAgronomistProfileRequest(),
+        )
+
+
+def test_update_agronomist_profile_missing_profile_raises_not_found(
+    monkeypatch, fake_db, make_user
+) -> None:
+    admin = make_user(email="admin@example.com", role="admin")
+    agronomist = make_user(email="agro@example.com", role="agronomist")
+    monkeypatch.setattr(repository, "get_user_by_id", lambda db, user_id: agronomist)
+    monkeypatch.setattr(repository, "get_agronomist_profile", lambda db, *, user_id: None)
+
+    with pytest.raises(NotFoundError, match="Perfil de agrónomo no encontrado"):
+        service.update_agronomist_profile(
+            fake_db,
+            actor=admin,
+            agronomist_id=agronomist.id,
+            payload=UpdateAgronomistProfileRequest(),
+        )
+
+
+def test_agronomists_endpoint_returns_profiles(client, make_user, monkeypatch) -> None:
+    user_id = uuid.uuid4()
+    profile = _profile(user_id, specialty="Café", license_number="AGR-1")
+    agronomist = make_user(
+        email="agro@example.com",
+        role="agronomist",
+        user_id=user_id,
+        agronomist_profile=profile,
+    )
+    admin = make_user(email="admin@example.com", role="admin")
+
+    monkeypatch.setattr(repository, "get_user_by_id", lambda db, user_id: admin)
+    monkeypatch.setattr(repository, "list_agronomists", lambda db, *, available_only: [agronomist])
+
+    token = create_access_token(str(admin.id), role="admin")
+    response = client.get(AGRONOMISTS_URL, headers=_bearer(token))
+
+    assert response.status_code == 200
+    body = response.json()
+    assert [item["id"] for item in body] == [str(agronomist.id)]
+    assert body[0]["profile"]["specialty"] == "Café"
+    assert body[0]["profile"]["is_available"] is True
+
+
+def test_agronomists_endpoint_passes_available_only(client, make_user, monkeypatch) -> None:
+    admin = make_user(email="admin@example.com", role="admin")
+    captured: dict = {}
+
+    def _list(db, *, available_only):
+        captured["available_only"] = available_only
+        return []
+
+    monkeypatch.setattr(repository, "get_user_by_id", lambda db, user_id: admin)
+    monkeypatch.setattr(repository, "list_agronomists", _list)
+
+    token = create_access_token(str(admin.id), role="admin")
+    response = client.get(f"{AGRONOMISTS_URL}?available_only=false", headers=_bearer(token))
+
+    assert response.status_code == 200
+    assert captured == {"available_only": False}
+
+
+def test_agronomists_endpoint_requires_auth(client) -> None:
+    response = client.get(AGRONOMISTS_URL)
+
+    assert response.status_code == 401
+
+
+def test_update_agronomist_profile_endpoint_returns_updated_profile(
+    client, make_user, monkeypatch, assignment_calls
+) -> None:
+    admin = make_user(email="admin@example.com", role="admin")
+    agronomist_id = uuid.uuid4()
+    profile = _profile(agronomist_id)
+    agronomist = make_user(
+        email="agro@example.com",
+        role="agronomist",
+        user_id=agronomist_id,
+        agronomist_profile=profile,
+    )
+
+    def _get_user_by_id(db, user_id):
+        return admin if user_id == admin.id else agronomist
+
+    def _update(db, *, profile, changes):
+        for field, value in changes.items():
+            setattr(profile, field, value)
+        return profile
+
+    monkeypatch.setattr(repository, "get_user_by_id", _get_user_by_id)
+    monkeypatch.setattr(repository, "get_agronomist_profile", lambda db, *, user_id: profile)
+    monkeypatch.setattr(repository, "update_agronomist_profile", _update)
+
+    token = create_access_token(str(admin.id), role="admin")
+    response = client.patch(
+        _agronomist_url(agronomist.id),
+        json={"specialty": "Fitopatología en café", "is_available": True},
+        headers=_bearer(token),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["id"] == str(agronomist.id)
+    assert body["profile"]["specialty"] == "Fitopatología en café"
+    assert body["profile"]["is_available"] is True
+    # Pasar a disponible dispara el reparto de consultas pendientes.
+    assert len(assignment_calls) == 1
+
+
+def test_update_agronomist_profile_endpoint_rejects_invalid_body(
+    client, make_user, monkeypatch
+) -> None:
+    admin = make_user(email="admin@example.com", role="admin")
+    monkeypatch.setattr(repository, "get_user_by_id", lambda db, user_id: admin)
+
+    token = create_access_token(str(admin.id), role="admin")
+    response = client.patch(
+        _agronomist_url(uuid.uuid4()),
+        json={"licencia": "AGR-1"},
+        headers=_bearer(token),
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"] == "validation_error"
+
+
+def test_update_agronomist_profile_endpoint_forbids_non_admin(
+    client, make_user, monkeypatch
+) -> None:
+    farmer = make_user(email="pepe@example.com", role="farmer")
+    agronomist = make_user(email="agro@example.com", role="agronomist")
+    monkeypatch.setattr(repository, "get_user_by_id", lambda db, user_id: farmer)
+
+    token = create_access_token(str(farmer.id), role="farmer")
+    response = client.patch(
+        _agronomist_url(agronomist.id),
+        json={"is_available": False},
+        headers=_bearer(token),
+    )
+
+    assert response.status_code == 403
+
+
+def test_update_agronomist_profile_endpoint_missing_target_returns_404(
+    client, make_user, monkeypatch
+) -> None:
+    admin = make_user(email="admin@example.com", role="admin")
+
+    def _get_user_by_id(db, user_id):
+        return admin if user_id == admin.id else None
+
+    monkeypatch.setattr(repository, "get_user_by_id", _get_user_by_id)
+
+    token = create_access_token(str(admin.id), role="admin")
+    response = client.patch(
+        _agronomist_url(uuid.uuid4()),
+        json={"is_available": False},
+        headers=_bearer(token),
+    )
+
+    assert response.status_code == 404
+
+
+def test_update_agronomist_profile_endpoint_requires_auth(client) -> None:
+    response = client.patch(_agronomist_url(uuid.uuid4()), json={"is_available": False})
 
     assert response.status_code == 401
 

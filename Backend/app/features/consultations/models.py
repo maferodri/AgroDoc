@@ -34,6 +34,8 @@ from app.core.database import Base
 
 CONSULTATION_STATUSES = ("open", "assigned", "answered", "closed", "cancelled")
 MESSAGE_AUTHOR_ROLES = ("farmer", "agronomist")
+# Estados que cuentan como carga activa de un agrónomo al repartir consultas.
+ACTIVE_ASSIGNMENT_STATUSES = ("assigned", "answered")
 
 
 class Consultation(Base):

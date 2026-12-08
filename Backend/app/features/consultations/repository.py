@@ -11,10 +11,10 @@ Contrato con el `service` (igual que en los módulos `auth` y `crops`):
 import uuid
 from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.features.consultations.models import Consultation
+from app.features.consultations.models import ACTIVE_ASSIGNMENT_STATUSES, Consultation
 
 
 def get_consultation_by_diagnosis_id(
@@ -49,5 +49,59 @@ def create_consultation(
         model_confidence=model_confidence,
     )
     db.add(consultation)
+    db.flush()
+    return consultation
+
+
+def list_open_consultations(db: Session) -> list[Consultation]:
+    """Consultas sin agrónomo, de la más antigua a la más reciente."""
+    return list(
+        db.scalars(
+            select(Consultation)
+            .where(Consultation.status == "open")
+            .order_by(Consultation.created_at.asc(), Consultation.id.asc())
+        )
+    )
+
+
+def count_active_assignments(
+    db: Session,
+    *,
+    agronomist_ids: list[uuid.UUID],
+) -> dict[uuid.UUID, int]:
+    """Carga activa (assigned/answered) por agrónomo.
+
+    Los agrónomos sin casos no aparecen en el resultado: el service los trata
+    como 0.
+    """
+    if not agronomist_ids:
+        return {}
+
+    rows = db.execute(
+        select(Consultation.agronomist_id, func.count())
+        .where(
+            Consultation.agronomist_id.in_(agronomist_ids),
+            Consultation.status.in_(ACTIVE_ASSIGNMENT_STATUSES),
+        )
+        .group_by(Consultation.agronomist_id)
+    ).all()
+
+    loads: dict[uuid.UUID, int] = {}
+    for agronomist_id, total in rows:
+        # El WHERE ya excluye NULL; el chequeo satisface al type checker.
+        if agronomist_id is not None:
+            loads[agronomist_id] = total
+    return loads
+
+
+def assign_consultation(
+    db: Session,
+    *,
+    consultation: Consultation,
+    agronomist_id: uuid.UUID,
+) -> Consultation:
+    """Asigna la consulta a un agrónomo y la pasa a `assigned`. Hace `flush`."""
+    consultation.agronomist_id = agronomist_id
+    consultation.status = "assigned"
     db.flush()
     return consultation
