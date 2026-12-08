@@ -947,7 +947,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Diagnosis'
+                  $ref: '#/components/schemas/DiagnosisListItem'
 
   /diagnoses/{id}:
     get:
@@ -1902,6 +1902,32 @@ components:
         model_version:
           type: string
           example: v1.0.0
+
+    DiagnosisListItem:
+      type: object
+      description: Fila del historial de diagnósticos (sin tratamientos ni top_k).
+      properties:
+        id:
+          type: string
+          format: uuid
+        crop_id:
+          type: string
+          format: uuid
+          nullable: true
+        pest_common_name:
+          type: string
+          nullable: true
+          description: Nombre común de la plaga (nulo si el modelo devolvió una clase sin catálogo).
+        confidence_percent:
+          type: integer
+          minimum: 0
+          maximum: 100
+        image_url:
+          type: string
+          description: Ruta servida de la imagen (`/media/...`).
+        created_at:
+          type: string
+          format: date-time
 
     Diagnosis:
       type: object

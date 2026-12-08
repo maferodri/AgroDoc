@@ -33,10 +33,24 @@ class DiagnosisResponse(BaseModel):
     model_version: str
     predicted_label: str
     pest_id: int | None = None
+    pest_common_name: str | None = None
     confidence: float
     threshold_used: float
     low_confidence: bool
+    confidence_percent: int
     top_k: list[dict] | None = None
     consultation_id: UUID | None = None
     created_at: datetime
     treatments: list[TreatmentResponse]
+    preventions: list[TreatmentResponse] = []
+
+
+class DiagnosisListItem(BaseModel):
+    """Fila del historial de diagnósticos (sin tratamientos ni top_k)."""
+
+    id: UUID
+    crop_id: UUID | None = None
+    pest_common_name: str | None = None
+    confidence_percent: int
+    image_url: str
+    created_at: datetime

@@ -107,3 +107,21 @@ def list_crops(
         status=status,
     )
     return [_crop_to_response(crop) for crop in crops]
+
+
+def get_crop_for_user(
+    db: Session,
+    *,
+    crop_id: uuid.UUID,
+    user_id: uuid.UUID,
+) -> CropResponse | None:
+    """Cultivo del usuario por id. `None` si no existe o no es del dueño.
+
+    Es la API pública que consume `diagnosis` (y más adelante `consultations`)
+    para validar la propiedad de un cultivo sin importar el repositorio del
+    módulo `crops`.
+    """
+    crop = repository.get_crop_for_user(db, crop_id=crop_id, owner_id=user_id)
+    if crop is None:
+        return None
+    return _crop_to_response(crop)
