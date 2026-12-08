@@ -34,6 +34,7 @@ from app.features.auth import repository
 from app.features.auth.models import DeviceToken, User
 from app.features.auth.schemas import (
     AuthResponse,
+    CreateUserRequest,
     LoginRequest,
     MessageResponse,
     PasswordResetConfirmRequest,
@@ -471,6 +472,37 @@ def update_own_agronomist_profile(
     )
     db.commit()
     return actor
+
+
+def create_user(db: Session, *, actor: User, payload: CreateUserRequest) -> User:
+    """Crea una cuenta con el rol indicado. Solo administradores."""
+    if actor.role != "admin":
+        raise ForbiddenError("No tienes permisos para realizar esta acción")
+
+    if repository.get_user_by_email(db, payload.email) is not None:
+        raise ConflictError("El correo ya está registrado.")
+
+    user = repository.create_user(
+        db,
+        email=payload.email,
+        password_hash=hash_password(payload.password),
+        full_name=payload.full_name,
+        role=payload.role,
+    )
+    _sync_agronomist_profile(db, user=user)
+    db.commit()
+    return user
+
+
+def get_user(db: Session, *, actor: User, user_id: uuid.UUID) -> User:
+    """Devuelve una cuenta por id. Solo administradores."""
+    if actor.role != "admin":
+        raise ForbiddenError("No tienes permisos para realizar esta acción")
+
+    user = repository.get_user_by_id(db, user_id)
+    if user is None:
+        raise NotFoundError("Usuario no encontrado")
+    return user
 
 
 def list_users(db: Session, *, actor: User) -> list[User]:

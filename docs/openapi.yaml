@@ -346,6 +346,34 @@ paths:
           $ref: '#/components/responses/Unauthorized'
 
   /admin/users:
+    post:
+      tags:
+        - auth
+      summary: Crear usuario (solo administradores)
+      security:
+        - BearerAuth: []
+      operationId: createUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserRequest'
+      responses:
+        '201':
+          description: Usuario creado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: El correo ya está registrado.
     get:
       tags:
         - auth
@@ -412,6 +440,33 @@ paths:
           $ref: '#/components/responses/Forbidden'
 
   /admin/users/{user_id}:
+    get:
+      tags:
+        - auth
+      summary: Obtener un usuario por id (solo administradores)
+      security:
+        - BearerAuth: []
+      operationId: getUserById
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Usuario encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
     patch:
       tags:
         - auth
@@ -1445,6 +1500,33 @@ components:
           type: boolean
           description: Si pasa a true, se asignan las consultas pendientes.
 
+    CreateUserRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - email
+        - password
+        - full_name
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+          description: >-
+            Mínimo 8 caracteres, con al menos una mayúscula, una minúscula, un
+            número y un carácter especial.
+        full_name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        role:
+          type: string
+          enum: [farmer, agronomist, admin]
+          default: farmer
+
     RegisterRequest:
       type: object
       additionalProperties: false
@@ -1460,6 +1542,9 @@ components:
           type: string
           minLength: 8
           maxLength: 128
+          description: >-
+            Mínimo 8 caracteres, con al menos una mayúscula, una minúscula, un
+            número y un carácter especial.
         full_name:
           type: string
           minLength: 1
@@ -1528,6 +1613,9 @@ components:
           type: string
           minLength: 8
           maxLength: 128
+          description: >-
+            Mínimo 8 caracteres, con al menos una mayúscula, una minúscula, un
+            número y un carácter especial.
 
     PasswordResetVerifyResponse:
       type: object

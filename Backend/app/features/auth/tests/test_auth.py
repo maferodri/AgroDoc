@@ -54,7 +54,7 @@ ADMIN_AGRONOMIST_URL = f"{API}/admin/agronomists/{{agronomist_id}}"
 
 REGISTER_BODY = {
     "email": "farmer@example.com",
-    "password": "Secreta123",
+    "password": "Secreta123!",
     "full_name": "Agricultor Demo",
 }
 LOGIN_BODY = {"email": "farmer@example.com", "password": "Secreta123"}
@@ -136,6 +136,7 @@ def test_register_password_length_is_bounded(password: str) -> None:
         ("secreta123", "mayúscula"),
         ("SECRETA123", "minúscula"),
         ("SecretaSinNumeros", "número"),
+        ("Secreta123", "carácter especial"),
     ],
 )
 def test_register_password_policy_reports_each_missing_rule(password: str, fragment: str) -> None:
@@ -146,7 +147,7 @@ def test_register_password_policy_reports_each_missing_rule(password: str, fragm
 
 
 def test_register_accepts_valid_password() -> None:
-    assert _register_payload(password="OtraClave9").password == "OtraClave9"
+    assert _register_payload(password="OtraClave9!").password == "OtraClave9!"
 
 
 @pytest.mark.parametrize(
@@ -303,7 +304,7 @@ def test_register_creates_user_without_role_and_commits_once(
     # El cliente solo aporta estos tres campos; el rol lo pone la base.
     assert set(create_calls) == {"email", "password_hash", "full_name"}
     assert create_calls["email"] == "farmer@example.com"
-    assert verify_password("Secreta123", create_calls["password_hash"])
+    assert verify_password("Secreta123!", create_calls["password_hash"])
     assert fake_db.commits == 1
 
     token_payload = decode_token(response.access_token)
@@ -1331,6 +1332,152 @@ def test_update_agronomist_profile_endpoint_requires_auth(client) -> None:
 
 def _admin_user_url(user_id: uuid.UUID) -> str:
     return ADMIN_USER_URL.format(user_id=user_id)
+
+
+def test_create_user_endpoint_creates_account_with_admin_role(
+    client, make_user, monkeypatch
+) -> None:
+    admin = make_user(email="admin@example.com", role="admin")
+    created = make_user(email="nuevo@example.com", role="agronomist")
+    received: dict = {}
+
+    monkeypatch.setattr(repository, "get_user_by_id", lambda db, user_id: admin)
+    monkeypatch.setattr(repository, "get_user_by_email", lambda db, email: None)
+    monkeypatch.setattr(repository, "get_agronomist_profile", lambda db, *, user_id: None)
+    monkeypatch.setattr(repository, "create_agronomist_profile", lambda db, *, user_id: None)
+
+    def _create_user(db, **kwargs):
+        received.update(kwargs)
+        return created
+
+    monkeypatch.setattr(repository, "create_user", _create_user)
+
+    token = create_access_token(str(admin.id), role="admin")
+    response = client.post(
+        ADMIN_USERS_URL,
+        json={
+            "email": "nuevo@example.com",
+            "password": "NuevaClave9!",
+            "full_name": "Nuevo Usuario",
+            "role": "agronomist",
+        },
+        headers=_bearer(token),
+    )
+
+    assert response.status_code == 201
+    assert response.json()["email"] == "nuevo@example.com"
+    assert received["role"] == "agronomist"
+    assert verify_password("NuevaClave9!", received["password_hash"])
+
+
+def test_create_user_endpoint_rejects_weak_password(client, make_user, monkeypatch) -> None:
+    admin = make_user(email="admin@example.com", role="admin")
+    monkeypatch.setattr(repository, "get_user_by_id", lambda db, user_id: admin)
+
+    token = create_access_token(str(admin.id), role="admin")
+    response = client.post(
+        ADMIN_USERS_URL,
+        json={
+            "email": "nuevo@example.com",
+            "password": "Secreta123",
+            "full_name": "Nuevo Usuario",
+        },
+        headers=_bearer(token),
+    )
+
+    assert response.status_code == 400
+    assert response.json()["field"] == "password"
+
+
+def test_create_user_endpoint_forbids_non_admin(client, make_user, monkeypatch) -> None:
+    farmer = make_user(email="pepe@example.com", role="farmer")
+    monkeypatch.setattr(repository, "get_user_by_id", lambda db, user_id: farmer)
+
+    token = create_access_token(str(farmer.id), role="farmer")
+    response = client.post(
+        ADMIN_USERS_URL,
+        json={
+            "email": "nuevo@example.com",
+            "password": "NuevaClave9!",
+            "full_name": "Nuevo Usuario",
+        },
+        headers=_bearer(token),
+    )
+
+    assert response.status_code == 403
+
+
+def test_create_user_endpoint_duplicate_email_returns_409(
+    client, make_user, monkeypatch
+) -> None:
+    admin = make_user(email="admin@example.com", role="admin")
+    existing = make_user(email="nuevo@example.com")
+
+    monkeypatch.setattr(repository, "get_user_by_id", lambda db, user_id: admin)
+    monkeypatch.setattr(repository, "get_user_by_email", lambda db, email: existing)
+
+    token = create_access_token(str(admin.id), role="admin")
+    response = client.post(
+        ADMIN_USERS_URL,
+        json={
+            "email": "nuevo@example.com",
+            "password": "NuevaClave9!",
+            "full_name": "Nuevo Usuario",
+        },
+        headers=_bearer(token),
+    )
+
+    assert response.status_code == 409
+
+
+def test_get_user_endpoint_returns_user_by_id(client, make_user, monkeypatch) -> None:
+    admin = make_user(email="admin@example.com", role="admin")
+    farmer = make_user(email="pepe@example.com", role="farmer")
+
+    def _get_user_by_id(db, user_id):
+        return admin if user_id == admin.id else farmer
+
+    monkeypatch.setattr(repository, "get_user_by_id", _get_user_by_id)
+
+    token = create_access_token(str(admin.id), role="admin")
+    response = client.get(_admin_user_url(farmer.id), headers=_bearer(token))
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["id"] == str(farmer.id)
+    assert body["email"] == "pepe@example.com"
+    assert "password_hash" not in body
+
+
+def test_get_user_endpoint_missing_user_returns_404(client, make_user, monkeypatch) -> None:
+    admin = make_user(email="admin@example.com", role="admin")
+
+    def _get_user_by_id(db, user_id):
+        return admin if user_id == admin.id else None
+
+    monkeypatch.setattr(repository, "get_user_by_id", _get_user_by_id)
+
+    token = create_access_token(str(admin.id), role="admin")
+    response = client.get(_admin_user_url(uuid.uuid4()), headers=_bearer(token))
+
+    assert response.status_code == 404
+
+
+def test_get_user_endpoint_forbids_non_admin(client, make_user, monkeypatch) -> None:
+    farmer = make_user(email="pepe@example.com", role="farmer")
+    other = make_user(email="otro@example.com")
+    monkeypatch.setattr(repository, "get_user_by_id", lambda db, user_id: farmer)
+
+    token = create_access_token(str(farmer.id), role="farmer")
+    response = client.get(_admin_user_url(other.id), headers=_bearer(token))
+
+    assert response.status_code == 403
+
+
+def test_get_user_endpoint_requires_auth(client) -> None:
+    response = client.get(_admin_user_url(uuid.uuid4()))
+
+    assert response.status_code == 401
 
 
 def test_list_users_returns_all_users(monkeypatch, fake_db, make_user) -> None:

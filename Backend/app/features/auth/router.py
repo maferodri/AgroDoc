@@ -21,6 +21,7 @@ from app.features.auth.models import User
 from app.features.auth.schemas import (
     AgronomistUser,
     AuthResponse,
+    CreateUserRequest,
     DeviceToken,
     LoginRequest,
     LogoutRequest,
@@ -257,6 +258,35 @@ def update_agronomist_profile(
         # Al pasar a disponible se asignan las consultas que estaban en `open`.
         consultations_service.assign_pending_consultations(db)
     return AgronomistUser.model_validate(updated)
+
+
+@router.post(
+    "/admin/users",
+    response_model=UserSchema,
+    status_code=status.HTTP_201_CREATED,
+    summary="Crear usuario (solo administradores)",
+)
+def create_user(
+    payload: CreateUserRequest,
+    actor: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> UserSchema:
+    user = service.create_user(db, actor=actor, payload=payload)
+    return UserSchema.model_validate(user)
+
+
+@router.get(
+    "/admin/users/{user_id}",
+    response_model=UserSchema,
+    summary="Obtener un usuario por id (solo administradores)",
+)
+def get_user(
+    user_id: uuid.UUID,
+    actor: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> UserSchema:
+    user = service.get_user(db, actor=actor, user_id=user_id)
+    return UserSchema.model_validate(user)
 
 
 @router.get(

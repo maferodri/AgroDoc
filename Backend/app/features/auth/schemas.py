@@ -7,6 +7,7 @@ recuperación de contraseña (`POST /auth/password-reset/*`):
 - User             → representación pública del usuario (sin password_hash).
 - AgronomistProfile / AgronomistUser → perfil extendido y su combinación con User.
 - UpdateAgronomistProfileRequest → edición del perfil por un administrador.
+- CreateUserRequest → creación de cuentas por un administrador (`POST /admin/users`).
 """
 
 from datetime import datetime
@@ -92,6 +93,26 @@ class UpdateUserStatusRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     is_active: bool
+
+
+class CreateUserRequest(BaseModel):
+    """Body de `POST /admin/users` (solo administradores).
+
+    Permite crear una cuenta con el rol asignado; los datos de perfil del
+    agrónomo se pueden completar después con `PATCH /admin/agronomists/{id}`.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    email: NormalizedEmail
+    password: str = Field(min_length=8, max_length=128)
+    full_name: TrimmedStr = Field(min_length=1, max_length=255)
+    role: AssignableRole = "farmer"
+
+    @field_validator("password")
+    @classmethod
+    def _check_password(cls, value: str) -> str:
+        return validators.validate_password_policy(value)
 
 
 class RegisterRequest(BaseModel):
