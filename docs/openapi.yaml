@@ -737,7 +737,14 @@ paths:
     post:
       tags:
         - consultations
-      summary: Escalar manualmente un diagnóstico a consulta
+      summary: Escalar manualmente un diagnóstico a consulta (HU3)
+      description: |
+        Crea una consulta a partir de un diagnóstico del usuario autenticado y
+        escribe el `consultation_id` en el diagnóstico. Se autoasigna al agrónomo
+        disponible con menos carga (`assigned`); si no hay, nace `open`.
+
+        Un diagnóstico solo puede tener una consulta: si ya fue escalado se
+        responde `409`.
       security:
         - BearerAuth: []
       requestBody:
@@ -746,12 +753,24 @@ paths:
           application/json:
             schema:
               type: object
+              additionalProperties: false
               required:
                 - diagnosis_id
               properties:
                 diagnosis_id:
                   type: string
                   format: uuid
+                  description: Diagnóstico del usuario autenticado
+                mensaje:
+                  type: string
+                  maxLength: 2000
+                  description: >-
+                    Duda inicial del agricultor. Si se envía, se guarda como el
+                    primer mensaje de la conversación.
+                  example: Las hojas tienen manchas amarillas, ¿qué puedo aplicar?
+              example:
+                diagnosis_id: 22222222-2222-2222-2222-222222222222
+                mensaje: Las hojas tienen manchas amarillas, ¿qué puedo aplicar?
       responses:
         '201':
           description: Consulta creada exitosamente.
@@ -759,6 +778,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Consultation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: El diagnóstico ya tiene una consulta.
 
   /consultations/{id}:
     get:
@@ -1449,6 +1476,18 @@ components:
 
     Consultation:
       type: object
+      example:
+        id: 11111111-1111-1111-1111-111111111111
+        diagnosis_id: 22222222-2222-2222-2222-222222222222
+        requester_id: 33333333-3333-3333-3333-333333333333
+        agronomist_id: 44444444-4444-4444-4444-444444444444
+        status: assigned
+        image_path: diagnoses/demo.jpg
+        model_label: coffee_leaf_rust
+        model_confidence: 0.42
+        verified_label: null
+        model_was_correct: null
+        created_at: '2026-12-08T07:00:47Z'
       properties:
         id:
           type: string
