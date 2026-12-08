@@ -10,6 +10,10 @@ from decimal import Decimal
 from types import SimpleNamespace
 
 import pytest
+from fastapi.testclient import TestClient
+
+from app.core.database import get_db
+from app.main import app
 
 
 class FakeSession:
@@ -29,6 +33,15 @@ class FakeSession:
 @pytest.fixture
 def fake_db() -> FakeSession:
     return FakeSession()
+
+
+@pytest.fixture
+def client(fake_db: FakeSession):
+    """Cliente de la app completa con la sesión sustituida por `FakeSession`."""
+    app.dependency_overrides[get_db] = lambda: fake_db
+    with TestClient(app) as test_client:
+        yield test_client
+    app.dependency_overrides.clear()
 
 
 @pytest.fixture
