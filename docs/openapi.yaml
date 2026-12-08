@@ -708,13 +708,17 @@ paths:
     get:
       tags:
         - consultations
-      summary: Listar consultas / bandeja de pendientes (HU1)
+      summary: Listar consultas / bandeja e historial
       description: |
         El agricultor ve solo sus consultas. El agrónomo ve las asignadas a él.
         El administrador ve todas (y puede filtrar por `assigned_to_me`).
 
         `sort=oldest` ordena por fecha de creación ascendente; `sort=urgency`
         pone primero las de menor confianza del modelo.
+
+        Para el historial del agrónomo: `assigned_to_me=true&status=closed` con
+        `limit`/`offset`. Cada fila incluye fecha, cultivo, `verified_label` y
+        estado.
       security:
         - BearerAuth: []
       parameters:
@@ -738,6 +742,22 @@ paths:
             enum: [oldest, urgency]
             default: oldest
           description: oldest (por defecto) o urgency (menor confianza primero)
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+          description: Tamaño de página. Si se omite, devuelve todas.
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+          description: Desplazamiento para paginar el historial.
       responses:
         '200':
           description: Lista de consultas.
@@ -1626,6 +1646,11 @@ components:
         created_at:
           type: string
           format: date-time
+        verified_label:
+          type: string
+          nullable: true
+          description: Etiqueta confirmada por el agrónomo al resolver.
+          example: coffee_leaf_rust
         crop:
           nullable: true
           allOf:
