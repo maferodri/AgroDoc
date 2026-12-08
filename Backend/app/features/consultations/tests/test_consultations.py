@@ -782,6 +782,8 @@ def test_list_consultations_farmer_solo_las_suyas(
         "agronomist_id": None,
         "status": "assigned",
         "sort": "urgency",
+        "limit": None,
+        "offset": 0,
     }
     assert len(result) == 1
     assert result[0].id == consulting.id
@@ -1408,7 +1410,16 @@ def test_resolve_sale_de_pendientes_y_aparece_en_historial(
         payload=_resolve_payload(),
     )
 
-    def _list(db, *, requester_id=None, agronomist_id=None, status=None, sort="oldest"):
+    def _list(
+        db,
+        *,
+        requester_id=None,
+        agronomist_id=None,
+        status=None,
+        sort="oldest",
+        limit=None,
+        offset=0,
+    ):
         return [consulting] if status in (None, consulting.status) else []
 
     monkeypatch.setattr(repository, "list_consultations", _list)
@@ -1552,3 +1563,150 @@ def test_patch_consultation_body_invalido_400(client, monkeypatch, body) -> None
 
     assert response.status_code == 400
     assert response.json()["error"] == "validation_error"
+
+
+# ---------------------------------------------------------------------------
+# Bloque 6: paginación e historial
+# ---------------------------------------------------------------------------
+
+
+def test_list_consultations_pasa_limit_y_offset(
+    fake_db, monkeypatch, detail_diagnosis, crop_summary
+) -> None:
+    farmer = _user("farmer")
+    seen: dict = {}
+
+    def _list(db, **kwargs):
+        seen.update(kwargs)
+        return []
+
+    monkeypatch.setattr(repository, "list_consultations", _list)
+
+    service.list_consultations(fake_db, actor=farmer, limit=10, offset=20)
+
+    assert seen["limit"] == 10
+    assert seen["offset"] == 20
+
+
+def test_list_consultations_pagina_resultados(
+    fake_db, monkeypatch, detail_diagnosis, crop_summary
+) -> None:
+    farmer = _user("farmer")
+    consultations = [_consultation_obj(requester_id=farmer.id) for _ in range(3)]
+
+    def _list(
+        db,
+        *,
+        requester_id=None,
+        agronomist_id=None,
+        status=None,
+        sort="oldest",
+        limit=None,
+        offset=0,
+    ):
+        end = None if limit is None else offset + limit
+        return consultations[offset:end]
+
+    monkeypatch.setattr(repository, "list_consultations", _list)
+
+    page = service.list_consultations(fake_db, actor=farmer, limit=2, offset=1)
+
+    assert [item.id for item in page] == [consultations[1].id, consultations[2].id]
+
+
+def test_list_consultations_historial_incluye_verified_label(
+    fake_db, monkeypatch, detail_diagnosis, crop_summary
+) -> None:
+    agronomist = _user("agronomist")
+    consulting = _consultation_obj(
+        requester_id=uuid.uuid4(),
+        agronomist_id=agronomist.id,
+        status="closed",
+    )
+    consulting.verified_label = "coffee_leaf_rust"
+    monkeypatch.setattr(repository, "list_consultations", lambda db, **kwargs: [consulting])
+
+    item = service.list_consultations(fake_db, actor=agronomist, status="closed")[0]
+
+    assert item.status == "closed"
+    assert item.verified_label == "coffee_leaf_rust"
+    assert item.created_at == consulting.created_at
+
+
+def test_get_consultations_pasa_limit_y_offset(client, monkeypatch) -> None:
+    farmer = _user("farmer")
+    _patch_current_user(monkeypatch, farmer)
+    seen: dict = {}
+
+    def _list(db, **kwargs):
+        seen.update(kwargs)
+        return []
+
+    monkeypatch.setattr(repository, "list_consultations", _list)
+
+    response = client.get(
+        f"{CONSULTATIONS_URL}?limit=5&offset=10",
+        headers=_bearer(create_access_token(str(farmer.id), role=farmer.role)),
+    )
+
+    assert response.status_code == 200
+    assert seen["limit"] == 5
+    assert seen["offset"] == 10
+
+
+def test_get_consultations_historial_cerrado(
+    client, monkeypatch, detail_diagnosis, crop_summary
+) -> None:
+    agronomist = _user("agronomist")
+    _patch_current_user(monkeypatch, agronomist)
+    consulting = _consultation_obj(
+        requester_id=uuid.uuid4(),
+        agronomist_id=agronomist.id,
+        status="closed",
+    )
+    consulting.verified_label = "coffee_leaf_rust"
+    seen: dict = {}
+
+    def _list(db, **kwargs):
+        seen.update(kwargs)
+        return [consulting]
+
+    monkeypatch.setattr(repository, "list_consultations", _list)
+
+    response = client.get(
+        f"{CONSULTATIONS_URL}?assigned_to_me=true&status=closed&limit=20&offset=0",
+        headers=_bearer(create_access_token(str(agronomist.id), role=agronomist.role)),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert seen["agronomist_id"] == agronomist.id
+    assert seen["status"] == "closed"
+    assert body[0]["status"] == "closed"
+    assert body[0]["verified_label"] == "coffee_leaf_rust"
+    assert "created_at" in body[0]
+
+
+@pytest.mark.parametrize(
+    ("query", "field"),
+    [
+        ("limit=0", "limit"),
+        ("limit=101", "limit"),
+        ("offset=-1", "offset"),
+    ],
+)
+def test_get_consultations_paginacion_invalida_400(
+    client, monkeypatch, query: str, field: str
+) -> None:
+    farmer = _user("farmer")
+    _patch_current_user(monkeypatch, farmer)
+
+    response = client.get(
+        f"{CONSULTATIONS_URL}?{query}",
+        headers=_bearer(create_access_token(str(farmer.id), role=farmer.role)),
+    )
+
+    assert response.status_code == 400
+    body = response.json()
+    assert body["error"] == "validation_error"
+    assert body["field"] == field
