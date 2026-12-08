@@ -836,7 +836,11 @@ paths:
     patch:
       tags:
         - consultations
-      summary: Actualizar / Asignar / Resolver consulta (Agrónomo)
+      summary: Marcar consulta como resuelta (HU5)
+      description: |
+        Solo el agrónomo asignado o un administrador pueden resolverla. Exige
+        `verified_label` y `model_was_correct`, y al menos un mensaje previo del
+        agrónomo. La consulta pasa a `closed` y deja de aparecer en pendientes.
       security:
         - BearerAuth: []
       parameters:
@@ -851,14 +855,22 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UpdateConsultationRequest'
+              $ref: '#/components/schemas/ResolveConsultationRequest'
       responses:
         '200':
-          description: Consulta actualizada.
+          description: Consulta cerrada.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Consultation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /consultations/{id}/messages:
     get:
@@ -1641,19 +1653,26 @@ components:
               allOf:
                 - $ref: '#/components/schemas/Diagnosis'
 
-    UpdateConsultationRequest:
+    ResolveConsultationRequest:
       type: object
+      additionalProperties: false
+      required:
+        - status
+        - verified_label
+        - model_was_correct
       properties:
-        agronomist_id:
-          type: string
-          format: uuid
         status:
           type: string
-          enum: [open, assigned, answered, closed, cancelled]
+          enum: [closed]
         verified_label:
           type: string
+          maxLength: 255
+          description: Etiqueta corregida o confirmada por el agrónomo.
+          example: coffee_leaf_rust
         model_was_correct:
           type: boolean
+          description: Si el diagnóstico automático fue correcto.
+          example: true
 
     ConsultationMessage:
       type: object
