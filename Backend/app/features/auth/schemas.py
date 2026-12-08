@@ -174,6 +174,29 @@ class MessageResponse(BaseModel):
     message: str
 
 
+DevicePlatform = Literal["ios", "android"]
+
+
+class RegisterDeviceTokenRequest(BaseModel):
+    """Body de `POST /users/me/device-tokens`."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    token: TrimmedStr = Field(min_length=1, max_length=255)
+    platform: DevicePlatform
+
+
+class DeviceToken(BaseModel):
+    """Token de Expo Push registrado para el usuario autenticado."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    token: str
+    platform: DevicePlatform
+    created_at: datetime
+
+
 class AuthResponse(BaseModel):
     """Respuesta de `POST /auth/register` (y, más adelante, de `POST /auth/login`)."""
 

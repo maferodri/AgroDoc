@@ -21,6 +21,7 @@ from app.features.auth.models import User
 from app.features.auth.schemas import (
     AgronomistUser,
     AuthResponse,
+    DeviceToken,
     LoginRequest,
     LogoutRequest,
     MessageResponse,
@@ -29,6 +30,7 @@ from app.features.auth.schemas import (
     PasswordResetVerifyRequest,
     PasswordResetVerifyResponse,
     RefreshRequest,
+    RegisterDeviceTokenRequest,
     RegisterRequest,
     UpdateAgronomistProfileRequest,
     UpdateUserRoleRequest,
@@ -138,6 +140,34 @@ def confirm_password_reset(
 @router.get("/users/me", response_model=UserSchema, summary="Usuario autenticado")
 def me(current_user: User = Depends(get_current_user)) -> UserSchema:
     return UserSchema.model_validate(current_user)
+
+
+@router.post(
+    "/users/me/device-tokens",
+    response_model=DeviceToken,
+    status_code=status.HTTP_201_CREATED,
+    summary="Registrar token de dispositivo para notificaciones push",
+)
+def register_device_token(
+    payload: RegisterDeviceTokenRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> DeviceToken:
+    row = service.register_device_token(db, user=current_user, payload=payload)
+    return DeviceToken.model_validate(row)
+
+
+@router.delete(
+    "/users/me/device-tokens/{token}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Eliminar token de dispositivo",
+)
+def delete_device_token(
+    token: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> None:
+    service.delete_device_token(db, user=current_user, token=token)
 
 
 @router.patch(
