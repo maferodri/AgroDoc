@@ -1,0 +1,341 @@
+/**
+ * Documento: panel de detalle de una consulta (solo web).
+ * Presentacional: muestra imagen grande, top_k del modelo, tratamientos
+ * sugeridos, datos del cultivo, la conversación y el formulario de respuesta.
+ * Los datos y acciones llegan por props; la página del agrónomo los conecta a
+ * `@agrodoc/features`.
+ */
+import { useMemo, useState } from 'react';
+import { Image, ScrollView, View } from 'react-native';
+import { Button, ConfidenceBar, Text, useTheme } from '@agrodoc/ui';
+import {
+    confidencePercent,
+    humanizeLabel,
+    imageSource,
+} from '@agrodoc/features';
+import { getStyles } from './ConsultationDetail.styles';
+
+/** Tratamientos ordenados como los define el contrato: alta → media → baja. */
+const PRIORITY_VARIANT = { alta: 'danger', media: 'warning', baja: 'outline' };
+
+/** Fecha corta y legible para la conversación. */
+function formatDate(value) {
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+        return '';
+    }
+
+    return date.toLocaleString('es-HN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+    });
+}
+
+/**
+ * @param {object} consultation Consulta del contrato `Consultation`.
+ * @param {object} [pest] Detalle de plaga (`PestDetail`) con tratamientos.
+ * @param {object} [crop] Cultivo del caso (`Crop`).
+ * @param {object[]} [messages] Mensajes (`ConsultationMessage[]`).
+ * @param {string} [authorName] Nombre del agricultor, para distinguir mensajes.
+ * @param {string} [agronomistName] Nombre del agrónomo autenticado.
+ * @param {object[]} [pestOptions] Catálogo `/pests` para `verified_label`.
+ * @param {boolean} [loading] Carga del detalle, tratamientos o conversación.
+ * @param {boolean} [sending] Envío de mensaje en curso.
+ * @param {boolean} [resolving] Resolución en curso.
+ * @param {string} [error] Mensaje de error de la última acción.
+ * @param {(body: string) => void} [onSend] Envía un mensaje.
+ * @param {(label: string|null) => void} [onVerifiedLabelChange] Elige la etiqueta.
+ * @param {(value: boolean) => void} [onModelCorrectChange] Indica si el modelo acertó.
+ * @param {() => void} [onResolve] Marca la consulta como resuelta.
+ * @param {() => void} [onBack] Vuelve a la bandeja.
+ */
+export function ConsultationDetail({
+    consultation,
+    pest,
+    crop,
+    messages = [],
+    authorName = 'Agricultor',
+    agronomistName = 'Tú (agrónomo)',
+    pestOptions = [],
+    loading = false,
+    sending = false,
+    resolving = false,
+    error,
+    onSend,
+    onVerifiedLabelChange,
+    onModelCorrectChange,
+    onResolve,
+    onBack,
+}) {
+    const theme = useTheme();
+    const styles = useMemo(() => getStyles(theme), [theme]);
+    const [draft, setDraft] = useState('');
+    const trimmedDraft = draft.trim();
+
+    const verifiedLabel = consultation.verified_label;
+    const modelWasCorrect = consultation.model_was_correct;
+    // El botón se habilita en cuanto hay una respuesta guardada: el contrato dice
+    // que `verified_label`/`model_was_correct` solo existen cuando el agrónomo
+    // respondió. Si el caso vino con respuesta (historial), también se habilita.
+    const canResolve = verifiedLabel != null || modelWasCorrect != null;
+
+    /** Envía el borrador; no toca el estado si está vacío. */
+    const handleSend = () => {
+        if (!trimmedDraft) {
+            return;
+        }
+
+        onSend?.(trimmedDraft);
+        setDraft('');
+    };
+
+    return (
+        <ScrollView
+            testID="consultation-detail"
+            style={styles.screen}
+            contentContainerStyle={styles.content}
+        >
+            <View style={styles.toolbar}>
+                {onBack ? (
+                    <Text
+                        variant="link"
+                        color="primary"
+                        onPress={onBack}
+                        accessibilityRole="button"
+                    >
+                        ← Volver a la bandeja
+                    </Text>
+                ) : null}
+            </View>
+
+            <View style={styles.header}>
+                <View style={styles.headerText}>
+                    <Text variant="title">
+                        {humanizeLabel(consultation.model_label)}
+                    </Text>
+                    <Text variant="caption" color="notselected">
+                        Diagnóstico automático · {formatDate(consultation.created_at)}
+                    </Text>
+                </View>
+                <Text variant="subtitle" color="primary">
+                    {confidencePercent(consultation.model_confidence)}
+                </Text>
+            </View>
+
+            <View style={styles.imageBlock}>
+                <Image
+                    source={{ uri: imageSource(consultation.image_path) }}
+                    style={styles.image}
+                    resizeMode="cover"
+                    accessibilityLabel={`Foto del cultivo de ${authorName}`}
+                />
+
+                <View style={styles.section}>
+                    <Text variant="subtitle">Confianza del modelo</Text>
+                    <ConfidenceBar
+                        value={Number(consultation.model_confidence) * 100}
+                        label="Diagnóstico automático"
+                        showHint={false}
+                    />
+                </View>
+            </View>
+
+            <View style={styles.section}>
+                <Text variant="subtitle">Tratamientos sugeridos</Text>
+
+                {loading ? (
+                    <Text color="notselected">Cargando tratamientos…</Text>
+                ) : null}
+
+                {!loading && !pest?.treatments?.length ? (
+                    <Text color="notselected">
+                        El catálogo no tiene tratamientos para esta etiqueta.
+                    </Text>
+                ) : null}
+
+                {pest?.treatments?.map((treatment) => (
+                    <View key={treatment.id} style={styles.treatment}>
+                        <View style={styles.treatmentHeader}>
+                            <Text variant="body">{treatment.title}</Text>
+                            <Text
+                                variant="caption"
+                                color={
+                                    PRIORITY_VARIANT[treatment.priority] === 'danger'
+                                        ? 'danger'
+                                        : PRIORITY_VARIANT[treatment.priority] === 'warning'
+                                          ? 'warning'
+                                          : 'notselected'
+                                }
+                            >
+                                Prioridad {treatment.priority}
+                            </Text>
+                        </View>
+                        <Text variant="caption" color="notselected">
+                            {treatment.treatment_type}
+                            {treatment.dose ? ` · ${treatment.dose}` : ''}
+                        </Text>
+                        <Text variant="body">{treatment.recommendation}</Text>
+                    </View>
+                ))}
+            </View>
+
+            <View style={styles.section}>
+                <Text variant="subtitle">Datos del cultivo</Text>
+
+                {!crop ? (
+                    <Text color="notselected">
+                        {loading ? 'Cargando cultivo…' : 'Sin datos del cultivo.'}
+                    </Text>
+                ) : (
+                    <View style={styles.dataGrid}>
+                        {[
+                            ['Lote', crop.name],
+                            ['Etapa', crop.growth_stage ?? '—'],
+                            ['Estado', crop.status],
+                            ['Sembrado', crop.planted_on ?? '—'],
+                            ['Latitud', crop.latitude ?? '—'],
+                            ['Longitud', crop.longitude ?? '—'],
+                        ].map(([label, value]) => (
+                            <View key={label} style={styles.dataItem}>
+                                <Text variant="caption" color="notselected">
+                                    {label}
+                                </Text>
+                                <Text variant="body">{String(value)}</Text>
+                            </View>
+                        ))}
+                    </View>
+                )}
+            </View>
+
+            <View style={styles.section}>
+                <Text variant="subtitle">Conversación</Text>
+
+                {messages.length === 0 ? (
+                    <Text color="notselected">
+                        Aún no hay mensajes. Envía la primera respuesta.
+                    </Text>
+                ) : null}
+
+                {messages.map((message) => {
+                    const mine = message.author_role === 'agronomist';
+
+                    return (
+                        <View
+                            key={message.id}
+                            style={[
+                                styles.message,
+                                mine ? styles.messageMine : styles.messageTheirs,
+                            ]}
+                        >
+                            <Text variant="caption" color="notselected">
+                                {mine ? agronomistName : authorName} ·{' '}
+                                {formatDate(message.created_at)}
+                            </Text>
+                            <Text variant="body">{message.body}</Text>
+                        </View>
+                    );
+                })}
+            </View>
+
+            <View style={styles.section}>
+                <Text variant="subtitle">Responder</Text>
+
+                {error ? <Text color="danger">{error}</Text> : null}
+
+                <View style={styles.field}>
+                    <Text variant="caption" color="notselected">
+                        Etiqueta verificada (catálogo de plagas)
+                    </Text>
+                    <select
+                        aria-label="Etiqueta verificada"
+                        data-testid="verified-label-select"
+                        value={verifiedLabel ?? ''}
+                        onChange={(event) =>
+                            onVerifiedLabelChange?.(event.target.value || null)
+                        }
+                        style={styles.select}
+                    >
+                        <option value="">Sin verificar</option>
+                        {pestOptions.map((option) => (
+                            <option key={option.id} value={option.model_label}>
+                                {option.common_name} ({option.model_label})
+                            </option>
+                        ))}
+                        {/* Conserva la etiqueta ya guardada aunque no esté en el catálogo. */}
+                        {verifiedLabel &&
+                        !pestOptions.some(
+                            (option) => option.model_label === verifiedLabel
+                        ) ? (
+                            <option value={verifiedLabel}>
+                                {humanizeLabel(verifiedLabel)}
+                            </option>
+                        ) : null}
+                    </select>
+                </View>
+
+                <View style={styles.field}>
+                    <Text variant="caption" color="notselected">
+                        ¿El modelo acertó?
+                    </Text>
+                    <View style={styles.choiceRow}>
+                        {[
+                            [true, 'Sí acertó'],
+                            [false, 'No acertó'],
+                        ].map(([value, label]) => (
+                            <Text
+                                key={label}
+                                variant="caption"
+                                color={modelWasCorrect === value ? 'primary' : 'notselected'}
+                                onPress={() => onModelCorrectChange?.(value)}
+                                accessibilityRole="button"
+                                style={styles.choice}
+                            >
+                                {label}
+                            </Text>
+                        ))}
+                    </View>
+                </View>
+
+                <View style={styles.field}>
+                    <Text variant="caption" color="notselected">
+                        Mensaje para el agricultor
+                    </Text>
+                    <textarea
+                        aria-label="Mensaje"
+                        placeholder="Escribe la respuesta o recomendación…"
+                        value={draft}
+                        onChange={(event) => setDraft(event.target.value)}
+                        style={styles.textarea}
+                    />
+                </View>
+
+                <View style={styles.actions}>
+                    <Button
+                        title="Enviar respuesta"
+                        onPress={handleSend}
+                        disabled={!trimmedDraft || sending}
+                        loading={sending}
+                    />
+                    <Button
+                        title="Marcar como resuelta"
+                        variant="outline"
+                        onPress={onResolve}
+                        disabled={!canResolve || resolving}
+                        loading={resolving}
+                    />
+                </View>
+
+                {!canResolve ? (
+                    <Text variant="caption" color="notselected">
+                        Para resolver, guarda primero una respuesta con la etiqueta
+                        verificada.
+                    </Text>
+                ) : null}
+            </View>
+        </ScrollView>
+    );
+}
