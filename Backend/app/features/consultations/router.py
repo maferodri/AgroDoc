@@ -4,9 +4,9 @@ Contrato: `docs/openapi.yaml` (`/consultations/*`).
 """
 
 import uuid
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from fastapi import status as http_status
 from sqlalchemy.orm import Session
 
@@ -47,6 +47,8 @@ def list_consultations(
     status: ConsultationStatus | None = None,
     assigned_to_me: bool = False,
     sort: Literal["oldest", "urgency"] = "oldest",
+    limit: Annotated[int | None, Query(ge=1, le=100)] = None,
+    offset: Annotated[int, Query(ge=0)] = 0,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> list[ConsultationListItem]:
@@ -56,6 +58,8 @@ def list_consultations(
         status=status,
         assigned_to_me=assigned_to_me,
         sort=sort,
+        limit=limit,
+        offset=offset,
     )
 
 

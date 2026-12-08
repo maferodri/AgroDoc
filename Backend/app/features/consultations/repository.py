@@ -42,12 +42,14 @@ def list_consultations(
     agronomist_id: uuid.UUID | None = None,
     status: str | None = None,
     sort: str = "oldest",
+    limit: int | None = None,
+    offset: int = 0,
 ) -> list[Consultation]:
-    """Consultas filtradas para la bandeja.
+    """Consultas filtradas para la bandeja y el historial.
 
     `oldest` ordena por fecha de creación ascendente; `urgency` pone primero las
     de menor confianza del modelo (más urgentes). El desempate por `id` mantiene
-    el orden determinista.
+    el orden determinista. `limit`/`offset` pagina el historial.
     """
     stmt = select(Consultation)
     if requester_id is not None:
@@ -65,6 +67,10 @@ def list_consultations(
         )
     else:
         stmt = stmt.order_by(Consultation.created_at.asc(), Consultation.id.asc())
+
+    stmt = stmt.offset(offset)
+    if limit is not None:
+        stmt = stmt.limit(limit)
     return list(db.scalars(stmt))
 
 
