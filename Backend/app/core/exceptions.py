@@ -29,6 +29,11 @@ class ConflictError(DomainError):
     code = "conflict"
 
 
+class BadRequestError(DomainError):
+    status_code = status.HTTP_400_BAD_REQUEST
+    code = "bad_request"
+
+
 class UnauthorizedError(DomainError):
     status_code = status.HTTP_401_UNAUTHORIZED
     code = "unauthorized"

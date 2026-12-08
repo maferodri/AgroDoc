@@ -19,6 +19,7 @@ from app.features.auth import service
 from app.features.auth.dependency import get_current_user, require_admin
 from app.features.auth.models import User
 from app.features.auth.schemas import (
+    AgronomistUser,
     AuthResponse,
     LoginRequest,
     LogoutRequest,
@@ -29,10 +30,12 @@ from app.features.auth.schemas import (
     PasswordResetVerifyResponse,
     RefreshRequest,
     RegisterRequest,
+    UpdateAgronomistProfileRequest,
     UpdateUserRoleRequest,
     UpdateUserStatusRequest,
 )
 from app.features.auth.schemas import User as UserSchema
+from app.features.consultations import service as consultations_service
 from app.shared.schemas import ModuleHealth
 
 router = APIRouter(tags=["auth"])
@@ -149,7 +152,47 @@ def update_user_role(
     db: Session = Depends(get_db),
 ) -> UserSchema:
     updated = service.update_user_role(db, actor=actor, target_id=user_id, new_role=payload.role)
+    if updated.role == "agronomist":
+        # El perfil nace disponible: reparte las consultas que esperaban agrónomo.
+        consultations_service.assign_pending_consultations(db)
     return UserSchema.model_validate(updated)
+
+
+@router.get(
+    "/agronomists",
+    response_model=list[AgronomistUser],
+    summary="Listar agrónomos (opcionalmente solo los disponibles)",
+)
+def list_agronomists(
+    available_only: bool = True,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[AgronomistUser]:
+    agronomists = service.list_available_agronomists(db, available_only=available_only)
+    return [AgronomistUser.model_validate(agronomist) for agronomist in agronomists]
+
+
+@router.patch(
+    "/admin/agronomists/{agronomist_id}",
+    response_model=AgronomistUser,
+    summary="Actualizar perfil de agrónomo (solo administradores)",
+)
+def update_agronomist_profile(
+    agronomist_id: uuid.UUID,
+    payload: UpdateAgronomistProfileRequest,
+    actor: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> AgronomistUser:
+    updated = service.update_agronomist_profile(
+        db,
+        actor=actor,
+        agronomist_id=agronomist_id,
+        payload=payload,
+    )
+    if payload.is_available is True:
+        # Al pasar a disponible se asignan las consultas que estaban en `open`.
+        consultations_service.assign_pending_consultations(db)
+    return AgronomistUser.model_validate(updated)
 
 
 @router.get(

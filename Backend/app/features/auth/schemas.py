@@ -6,6 +6,7 @@ recuperación de contraseña (`POST /auth/password-reset/*`):
 - AuthResponse     → lo que RECIBE el cliente (tokens + usuario).
 - User             → representación pública del usuario (sin password_hash).
 - AgronomistProfile / AgronomistUser → perfil extendido y su combinación con User.
+- UpdateAgronomistProfileRequest → edición del perfil por un administrador.
 """
 
 from datetime import datetime
@@ -63,6 +64,19 @@ class AgronomistUser(User):
         default=None,
         validation_alias="agronomist_profile",
     )
+
+
+class UpdateAgronomistProfileRequest(BaseModel):
+    """Body de `PATCH /admin/agronomists/{agronomist_id}` (solo administradores).
+
+    Solo cambia los campos enviados (`exclude_unset` en el service).
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    specialty: TrimmedStr | None = Field(default=None, max_length=255)
+    license_number: TrimmedStr | None = Field(default=None, max_length=100)
+    is_available: bool | None = None
 
 
 class UpdateUserRoleRequest(BaseModel):

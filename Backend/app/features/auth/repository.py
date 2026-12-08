@@ -14,10 +14,10 @@ from datetime import datetime
 
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.core.exceptions import ConflictError
-from app.features.auth.models import PasswordResetCode, RefreshToken, User
+from app.features.auth.models import AgronomistProfile, PasswordResetCode, RefreshToken, User
 
 # Nombre real de la restricción UNIQUE en Postgres (naming_convention de la Base).
 _EMAIL_UNIQUE_CONSTRAINT = "uq_users_email"
@@ -59,6 +59,63 @@ def get_refresh_token_by_hash(db: Session, *, token_hash: str) -> RefreshToken |
 def list_users(db: Session) -> list[User]:
     """Todas las cuentas, de la más reciente a la más antigua."""
     return list(db.scalars(select(User).order_by(User.created_at.desc(), User.email.asc())))
+
+
+def list_agronomists(db: Session, *, available_only: bool) -> list[User]:
+    """Usuarios con rol agronomist activos, con su perfil cargado."""
+    stmt = (
+        select(User)
+        .where(User.role == "agronomist", User.is_active.is_(True))
+        .options(joinedload(User.agronomist_profile))
+        .order_by(User.full_name.asc(), User.email.asc())
+    )
+    if available_only:
+        stmt = stmt.where(User.agronomist_profile.has(AgronomistProfile.is_available.is_(True)))
+    return list(db.scalars(stmt))
+
+
+def get_agronomist_profile(db: Session, *, user_id: uuid.UUID) -> AgronomistProfile | None:
+    """Perfil de agrónomo por id de usuario. `None` si no existe."""
+    return db.get(AgronomistProfile, user_id)
+
+
+def create_agronomist_profile(
+    db: Session,
+    *,
+    user_id: uuid.UUID,
+    specialty: str | None = None,
+    license_number: str | None = None,
+    is_available: bool = True,
+) -> AgronomistProfile:
+    """Crea el perfil de agrónomo. Hace `flush`, no `commit`."""
+    profile = AgronomistProfile(
+        user_id=user_id,
+        specialty=specialty,
+        license_number=license_number,
+        is_available=is_available,
+    )
+    db.add(profile)
+    db.flush()
+    return profile
+
+
+def update_agronomist_profile(
+    db: Session,
+    *,
+    profile: AgronomistProfile,
+    changes: dict[str, object],
+) -> AgronomistProfile:
+    """Aplica solo los campos enviados. Hace `flush`, no `commit`."""
+    for field, value in changes.items():
+        setattr(profile, field, value)
+    db.flush()
+    return profile
+
+
+def delete_agronomist_profile(db: Session, *, profile: AgronomistProfile) -> None:
+    """Elimina el perfil (al retirar el rol de agrónomo). Hace `flush`."""
+    db.delete(profile)
+    db.flush()
 
 
 def set_user_active(db: Session, *, user: User, is_active: bool) -> User:
