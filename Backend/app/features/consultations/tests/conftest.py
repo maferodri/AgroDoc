@@ -13,6 +13,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core.database import get_db
+from app.core.push_service import InMemoryPushSender
+from app.features.consultations import service
 from app.main import app
 
 
@@ -32,6 +34,16 @@ class FakeSession:
 
     def flush(self) -> None:
         self.flushes += 1
+
+
+@pytest.fixture(autouse=True)
+def stub_push_sender(monkeypatch):
+    """Evita llamadas reales a Expo durante las pruebas.
+
+    La aplicación envía push real por defecto (`PUSH_PROVIDER=expo`); los tests
+    que necesiten inspeccionar el envío pueden sobrescribir esta dependencia.
+    """
+    monkeypatch.setattr(service, "get_push_sender", lambda: InMemoryPushSender())
 
 
 @pytest.fixture

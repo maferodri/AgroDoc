@@ -27,6 +27,7 @@ from app.core.exceptions import (
     ForbiddenError,
     NotFoundError,
 )
+from app.core.push_service import get_push_sender, send_consultation_assigned_safely
 from app.features.auth import service as auth_service
 from app.features.consultations import repository
 from app.features.consultations.models import Consultation, ConsultationMessage
@@ -227,7 +228,32 @@ def create_manual_consultation(
 
     _link_consultation(db, diagnosis_id=diagnosis.id, consultation_id=consultation.id)
     db.commit()
+    notify_consultation_assigned(db, consultation)
     return consultation
+
+
+def notify_consultation_assigned(db: Session, consultation: Consultation) -> bool:
+    """Envía el push al agrónomo asignado; nunca propaga errores.
+
+    Se invoca después del `commit` que confirma la asignación. Cualquier fallo
+    (leer tokens, construir el transporte o enviar) solo se registra en logs.
+    """
+    if consultation.agronomist_id is None:
+        return False
+
+    try:
+        tokens = auth_service.list_device_tokens(db, user_id=consultation.agronomist_id)
+        return send_consultation_assigned_safely(
+            get_push_sender(),
+            tokens=tokens,
+            consultation_id=consultation.id,
+        )
+    except Exception:
+        logger.exception(
+            "No se pudo notificar la asignación de la consulta %s",
+            consultation.id,
+        )
+        return False
 
 
 def _confidence_percent(confidence: Decimal) -> int:
@@ -463,13 +489,15 @@ def assign_pending_consultations(db: Session) -> int:
         return 0
 
     candidate_ids = [agronomist.id for agronomist in candidates]
-    assigned = 0
+    assigned: list[Consultation] = []
     for consultation in pending:
         loads = repository.count_active_assignments(db, agronomist_ids=candidate_ids)
         chosen_id = _least_loaded_id(loads, candidate_ids)
         validate_transition(consultation.status, "assigned")
         repository.assign_consultation(db, consultation=consultation, agronomist_id=chosen_id)
-        assigned += 1
+        assigned.append(consultation)
 
     db.commit()
-    return assigned
+    for consultation in assigned:
+        notify_consultation_assigned(db, consultation)
+    return len(assigned)

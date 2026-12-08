@@ -1,7 +1,7 @@
 """Modelos SQLAlchemy del módulo auth.
 
-Tablas del slice: `users`, `agronomist_profiles`, `refresh_tokens` y
-`password_reset_codes`.
+Tablas del slice: `users`, `agronomist_profiles`, `refresh_tokens`,
+`password_reset_codes` y `device_tokens`.
 Se importan desde `alembic/env.py` para que `--autogenerate` las detecte.
 
 Reglas del slice:
@@ -74,6 +74,11 @@ class User(Base):
         passive_deletes=True,
     )
     password_reset_codes: Mapped[list["PasswordResetCode"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    device_tokens: Mapped[list["DeviceToken"]] = relationship(
         back_populates="user",
         cascade="all, delete-orphan",
         passive_deletes=True,
@@ -161,3 +166,38 @@ class PasswordResetCode(Base):
     )
 
     user: Mapped["User"] = relationship(back_populates="password_reset_codes")
+
+
+class DeviceToken(Base):
+    """Token de Expo Push asociado a una cuenta y a un dispositivo.
+
+    `token` es único: si el mismo dispositivo inicia sesión con otra cuenta, el
+    service reasigna la fila en lugar de duplicarla.
+    """
+
+    __tablename__ = "device_tokens"
+    __table_args__ = (
+        CheckConstraint(
+            "platform IN ('ios', 'android')",
+            name="platform_valid",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        server_default=text("gen_random_uuid()"),
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    token: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
+    platform: Mapped[str] = mapped_column(String(20), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    user: Mapped["User"] = relationship(back_populates="device_tokens")

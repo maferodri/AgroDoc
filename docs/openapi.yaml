@@ -227,6 +227,61 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /users/me/device-tokens:
+    post:
+      tags:
+        - auth
+      summary: Registrar token de dispositivo para notificaciones push
+      description: |
+        Asocia un token de Expo Push al usuario autenticado. Si el token ya
+        existía en otro usuario (el mismo dispositivo cambió de cuenta), se
+        reasigna al usuario actual.
+      security:
+        - BearerAuth: []
+      operationId: registerDeviceToken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterDeviceTokenRequest'
+      responses:
+        '201':
+          description: Token registrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceToken'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /users/me/device-tokens/{token}:
+    delete:
+      tags:
+        - auth
+      summary: Eliminar token de dispositivo
+      description: |
+        Elimina el token del usuario autenticado. Es idempotente: si el token
+        no estaba registrado, también responde 204.
+      security:
+        - BearerAuth: []
+      operationId: deleteDeviceToken
+      parameters:
+        - name: token
+          in: path
+          required: true
+          description: Token de Expo Push (codificar los corchetes como %5B y %5D).
+          schema:
+            type: string
+            maxLength: 255
+      responses:
+        '204':
+          description: Token eliminado (o ya no existía).
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
   /users/{user_id}/role:
     patch:
       tags:
@@ -1231,6 +1286,38 @@ components:
           example: Bearer
         user:
           $ref: '#/components/schemas/User'
+
+    RegisterDeviceTokenRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - token
+        - platform
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]
+        platform:
+          type: string
+          enum: [ios, android]
+
+    DeviceToken:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        token:
+          type: string
+          example: ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]
+        platform:
+          type: string
+          enum: [ios, android]
+        created_at:
+          type: string
+          format: date-time
 
     # --- CROPS SCHEMAS ---
 
