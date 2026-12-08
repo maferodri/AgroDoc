@@ -42,6 +42,7 @@ from app.features.auth.schemas import (
     PasswordResetVerifyResponse,
     RefreshRequest,
     RegisterRequest,
+    UpdateAgronomistProfileRequest,
 )
 from app.features.auth.schemas import User as UserSchema
 from app.shared.schemas import ModuleHealth
@@ -372,8 +373,53 @@ def update_user_role(
         raise NotFoundError("Usuario no encontrado")
 
     updated = repository.update_user_role(db, user=target, role=new_role)
+    _sync_agronomist_profile(db, user=updated)
     db.commit()
     return updated
+
+
+def _sync_agronomist_profile(db: Session, *, user: User) -> None:
+    """Crea el perfil al promover a agronomist y lo elimina al retirar el rol."""
+    profile = repository.get_agronomist_profile(db, user_id=user.id)
+
+    if user.role == "agronomist":
+        if profile is None:
+            repository.create_agronomist_profile(db, user_id=user.id)
+    elif profile is not None:
+        repository.delete_agronomist_profile(db, profile=profile)
+
+
+def list_available_agronomists(db: Session, *, available_only: bool = True) -> list[User]:
+    """Agrónomos activos (opcionalmente solo los disponibles), con su perfil."""
+    return repository.list_agronomists(db, available_only=available_only)
+
+
+def update_agronomist_profile(
+    db: Session,
+    *,
+    actor: User,
+    agronomist_id: uuid.UUID,
+    payload: UpdateAgronomistProfileRequest,
+) -> User:
+    """Edita especialidad, colegiación o disponibilidad. Solo administradores."""
+    if actor.role != "admin":
+        raise ForbiddenError("No tienes permisos para realizar esta acción")
+
+    target = repository.get_user_by_id(db, agronomist_id)
+    if target is None or target.role != "agronomist":
+        raise NotFoundError("Agrónomo no encontrado")
+
+    profile = repository.get_agronomist_profile(db, user_id=agronomist_id)
+    if profile is None:
+        raise NotFoundError("Perfil de agrónomo no encontrado")
+
+    repository.update_agronomist_profile(
+        db,
+        profile=profile,
+        changes=payload.model_dump(exclude_unset=True),
+    )
+    db.commit()
+    return target
 
 
 def list_users(db: Session, *, actor: User) -> list[User]:
