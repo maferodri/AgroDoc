@@ -131,9 +131,7 @@ def test_get_pest_detail_splits_and_sorts_treatments(monkeypatch):
         "Prevención alta",
         "Prevención baja",
     ]
-    assert all(
-        treatment.treatment_type != "prevencion" for treatment in result.treatments
-    )
+    assert all(treatment.treatment_type != "prevencion" for treatment in result.treatments)
 
 
 def test_get_pest_detail_not_found(monkeypatch):

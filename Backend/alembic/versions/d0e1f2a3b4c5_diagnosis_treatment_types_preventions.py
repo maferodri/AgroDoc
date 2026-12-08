@@ -10,6 +10,7 @@ Revises: a7b8c9d0e1f2
 Create Date: 2026-12-08 00:00:00.000000
 
 """
+
 from collections.abc import Sequence
 
 import sqlalchemy as sa
@@ -120,8 +121,7 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.execute(
-        "DELETE FROM treatments "
-        "WHERE treatment_type = 'prevencion' AND pest_id BETWEEN 1 AND 9;"
+        "DELETE FROM treatments WHERE treatment_type = 'prevencion' AND pest_id BETWEEN 1 AND 9;"
     )
     op.drop_constraint(
         "ck_treatments_treatment_type_valid",

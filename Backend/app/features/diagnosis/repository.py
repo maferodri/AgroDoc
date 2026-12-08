@@ -69,11 +69,7 @@ def list_pests(db: Session, *, crop_type_code: str | None = None) -> list[Pest]:
 
 def get_pest(db: Session, *, pest_id: int) -> Pest | None:
     """Plaga con sus tratamientos precargados. `None` si no existe."""
-    return db.scalar(
-        select(Pest)
-        .options(selectinload(Pest.treatments))
-        .where(Pest.id == pest_id)
-    )
+    return db.scalar(select(Pest).options(selectinload(Pest.treatments)).where(Pest.id == pest_id))
 
 
 def create_diagnosis(
