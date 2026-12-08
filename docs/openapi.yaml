@@ -378,6 +378,10 @@ paths:
       tags:
         - auth
       summary: Listar todos los usuarios (solo administradores)
+      description: |
+        Devuelve un array de usuarios. Acepta filtros opcionales por rol, estado,
+        plan y texto, además de `limit`/`offset` para paginar sin cambiar la
+        forma de la respuesta.
       security:
         - BearerAuth: []
       operationId: listUsers
@@ -398,7 +402,7 @@ paths:
           required: false
           schema:
             type: string
-            enum: [free, premium]
+            enum: [basic, premium]
         - name: search
           in: query
           required: false
@@ -408,11 +412,11 @@ paths:
         - name: limit
           in: query
           required: false
+          description: Máximo de usuarios a devolver. Sin valor, devuelve todos.
           schema:
             type: integer
             minimum: 1
             maximum: 100
-            default: 20
         - name: offset
           in: query
           required: false
@@ -422,18 +426,13 @@ paths:
             default: 0
       responses:
         '200':
-          description: Lista paginada de usuarios.
+          description: Lista de usuarios.
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  items:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/User'
-                  total:
-                    type: integer
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1469,7 +1468,7 @@ components:
           enum: [farmer, agronomist, admin]
         plan:
           type: string
-          enum: [free, premium]
+          enum: [basic, premium]
         is_active:
           type: boolean
         created_at:
@@ -1674,7 +1673,7 @@ components:
       properties:
         plan:
           type: string
-          enum: [free, premium]
+          enum: [basic, premium]
 
     AuthResponse:
       type: object
