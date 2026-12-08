@@ -30,6 +30,59 @@ def get_consultation_by_diagnosis_id(
     return db.scalar(select(Consultation).where(Consultation.diagnosis_id == diagnosis_id))
 
 
+def get_consultation_by_id(db: Session, *, consultation_id: uuid.UUID) -> Consultation | None:
+    """Consulta por id. `None` si no existe."""
+    return db.scalar(select(Consultation).where(Consultation.id == consultation_id))
+
+
+def list_consultations(
+    db: Session,
+    *,
+    requester_id: uuid.UUID | None = None,
+    agronomist_id: uuid.UUID | None = None,
+    status: str | None = None,
+    sort: str = "oldest",
+) -> list[Consultation]:
+    """Consultas filtradas para la bandeja.
+
+    `oldest` ordena por fecha de creación ascendente; `urgency` pone primero las
+    de menor confianza del modelo (más urgentes). El desempate por `id` mantiene
+    el orden determinista.
+    """
+    stmt = select(Consultation)
+    if requester_id is not None:
+        stmt = stmt.where(Consultation.requester_id == requester_id)
+    if agronomist_id is not None:
+        stmt = stmt.where(Consultation.agronomist_id == agronomist_id)
+    if status is not None:
+        stmt = stmt.where(Consultation.status == status)
+
+    if sort == "urgency":
+        stmt = stmt.order_by(
+            Consultation.model_confidence.asc(),
+            Consultation.created_at.asc(),
+            Consultation.id.asc(),
+        )
+    else:
+        stmt = stmt.order_by(Consultation.created_at.asc(), Consultation.id.asc())
+    return list(db.scalars(stmt))
+
+
+def list_messages(
+    db: Session,
+    *,
+    consultation_id: uuid.UUID,
+) -> list[ConsultationMessage]:
+    """Mensajes de la conversación, del más antiguo al más reciente."""
+    return list(
+        db.scalars(
+            select(ConsultationMessage)
+            .where(ConsultationMessage.consultation_id == consultation_id)
+            .order_by(ConsultationMessage.created_at.asc(), ConsultationMessage.id.asc())
+        )
+    )
+
+
 def create_consultation(
     db: Session,
     *,
