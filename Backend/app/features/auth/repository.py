@@ -144,6 +144,7 @@ def create_user(
     email: str,
     password_hash: str,
     full_name: str,
+    role: str = "farmer",
 ) -> User:
     """Inserta el usuario. Hace `flush`, no `commit`.
 
@@ -154,6 +155,7 @@ def create_user(
         email=email,
         password_hash=password_hash,
         full_name=full_name,
+        role=role,
     )
 
     db.add(user)
