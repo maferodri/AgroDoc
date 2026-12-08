@@ -8,7 +8,7 @@ la respuesta del detalle de diagnóstico con sus tratamientos ya ordenados.
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class TreatmentResponse(BaseModel):
@@ -21,6 +21,26 @@ class TreatmentResponse(BaseModel):
     recommendation: str
     dose: str | None = None
     priority: str
+
+
+class PestResponse(BaseModel):
+    """Entrada del catálogo de plagas (sin tratamientos)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    code: str
+    model_label: str
+    common_name: str
+    category: str
+    symptoms: str
+
+
+class PestDetailResponse(PestResponse):
+    """Plaga con sus tratamientos curativos y sus prevenciones separadas."""
+
+    treatments: list[TreatmentResponse]
+    preventions: list[TreatmentResponse] = []
 
 
 class DiagnosisResponse(BaseModel):
