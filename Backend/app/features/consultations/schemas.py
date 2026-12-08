@@ -108,6 +108,7 @@ class ConsultationListItem(BaseModel):
     model_confidence: float
     confidence_percent: int
     created_at: datetime
+    verified_label: str | None = None
     crop: CropRef | None = None
 
 
