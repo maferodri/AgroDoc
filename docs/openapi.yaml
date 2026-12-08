@@ -607,6 +607,8 @@ paths:
       tags:
         - crops
       summary: Listar catálogo de tipos de cultivo
+      security:
+        - BearerAuth: []
       operationId: listCropTypes
       responses:
         '200':
@@ -617,6 +619,8 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/CropType'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /farms:
     get:

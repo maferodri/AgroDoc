@@ -13,7 +13,7 @@ from app.core.database import get_db
 from app.features.auth.dependency import get_current_user
 from app.features.auth.models import User
 from app.features.crops import service
-from app.features.crops.schemas import CreateCropRequest, CropResponse
+from app.features.crops.schemas import CreateCropRequest, CropResponse, CropTypeResponse
 from app.shared.schemas import ModuleHealth
 
 router = APIRouter(tags=["crops"])
@@ -22,6 +22,18 @@ router = APIRouter(tags=["crops"])
 @router.get("/crops/health", response_model=ModuleHealth, summary="Estado del módulo crops")
 def module_health() -> ModuleHealth:
     return service.health()
+
+
+@router.get(
+    "/crop-types",
+    response_model=list[CropTypeResponse],
+    summary="Listar catálogo de tipos de cultivo",
+)
+def list_crop_types(
+    db: Session = Depends(get_db),
+    _user: User = Depends(get_current_user),
+) -> list[CropTypeResponse]:
+    return service.list_crop_types(db)
 
 
 @router.get(
@@ -54,4 +66,4 @@ def create_crop(
 
 # Próximos endpoints del slice (ver contrato):
 #   GET/PATCH/DELETE /crops/{id}, GET/POST /crops/{id}/events
-#   GET /crop-types, GET/POST /farms
+#   GET/POST /farms
