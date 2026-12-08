@@ -22,12 +22,16 @@ class FakeSession:
     def __init__(self) -> None:
         self.commits = 0
         self.rollbacks = 0
+        self.flushes = 0
 
     def commit(self) -> None:
         self.commits += 1
 
     def rollback(self) -> None:
         self.rollbacks += 1
+
+    def flush(self) -> None:
+        self.flushes += 1
 
 
 @pytest.fixture
