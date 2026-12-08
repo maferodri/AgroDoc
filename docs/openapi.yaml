@@ -525,6 +525,9 @@ paths:
         Sube la foto de la planta con el `crop_id`. El módulo `diagnosis` valida la propiedad del cultivo
         llamando a `crops.service`, ejecuta la inferencia con el modelo ONNX (`detection`), calcula la
         confianza y, si es baja, escala automáticamente a `consultations.service` (todo en proceso).
+
+        El escalado llama a `create_consultation`, que crea el caso en estado `open` copiando la imagen,
+        la etiqueta y la confianza del diagnóstico. Un diagnóstico no puede tener más de una consulta.
       security:
         - BearerAuth: []
       requestBody:
@@ -556,6 +559,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '403':
           description: El cultivo no pertenece al usuario autenticado.
+        '409':
+          description: El diagnóstico ya tiene una consulta escalada.
 
     get:
       tags:
