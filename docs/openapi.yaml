@@ -287,6 +287,46 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/AgronomistUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /admin/agronomists/{agronomist_id}:
+    patch:
+      tags:
+        - auth
+      summary: Actualizar perfil de agrónomo (solo administradores)
+      security:
+        - BearerAuth: []
+      operationId: updateAgronomistProfile
+      parameters:
+        - name: agronomist_id
+          in: path
+          required: true
+          description: Id del usuario con rol agronomist.
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAgronomistProfileRequest'
+      responses:
+        '200':
+          description: Perfil del agrónomo actualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgronomistUser'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   # ==========================================
   # CROPS SERVICE (/crop-types, /farms, /crops)
@@ -951,6 +991,24 @@ components:
           properties:
             profile:
               $ref: '#/components/schemas/AgronomistProfile'
+
+    UpdateAgronomistProfileRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        specialty:
+          type: string
+          nullable: true
+          maxLength: 255
+          example: Fitopatología en café
+        license_number:
+          type: string
+          nullable: true
+          maxLength: 100
+          example: AGR-98421
+        is_available:
+          type: boolean
+          description: Si pasa a true, se asignan las consultas pendientes.
 
     RegisterRequest:
       type: object
