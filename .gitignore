@@ -10,6 +10,8 @@ ml/datasets/
 *.pt
 .venv/
 .continue/
+# Imágenes de diagnóstico servidas por `/media`
+storage/
 # Expo / React Native
 .expo/
 web-build/

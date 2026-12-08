@@ -861,6 +861,40 @@ def test_list_consultations_sin_crop_summary_deja_crop_none(
     assert item.crop is None
 
 
+def test_list_consultations_incluye_requester_name(fake_db, monkeypatch, detail_diagnosis) -> None:
+    farmer = _user("farmer")
+    consulting = _consultation_obj(requester_id=farmer.id)
+    monkeypatch.setattr(repository, "list_consultations", lambda db, **kwargs: [consulting])
+    monkeypatch.delattr(crops_service, "get_crop_summary", raising=False)
+    monkeypatch.setattr(
+        auth_service,
+        "get_user_name",
+        lambda db, *, user_id: "María Agricultora",
+    )
+
+    item = service.list_consultations(fake_db, actor=farmer)[0]
+
+    assert item.requester_name == "María Agricultora"
+
+
+def test_get_consultation_detail_incluye_requester_name(
+    fake_db, monkeypatch, detail_diagnosis
+) -> None:
+    farmer = _user("farmer")
+    consulting = _consultation_obj(requester_id=farmer.id)
+    monkeypatch.setattr(repository, "get_consultation_by_id", lambda db, **kwargs: consulting)
+    monkeypatch.delattr(crops_service, "get_crop_summary", raising=False)
+    monkeypatch.setattr(
+        auth_service,
+        "get_user_name",
+        lambda db, *, user_id: "María Agricultora",
+    )
+
+    detail = service.get_consultation_detail(fake_db, actor=farmer, consultation_id=consulting.id)
+
+    assert detail.requester_name == "María Agricultora"
+
+
 def test_get_consultation_detail_incluye_diagnostico_y_cultivo(
     fake_db, monkeypatch, detail_diagnosis, crop_summary
 ) -> None:

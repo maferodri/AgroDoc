@@ -359,6 +359,51 @@ export const handlers = [
         return HttpResponse.json(user);
     }),
 
+    http.get(`${API_BASE_URL}/agronomists/me`, ({ request }) => {
+        const user = userFromRequest(request);
+
+        if (!user) {
+            return errorResponse(401, 'UNAUTHORIZED', 'Sesión expirada.');
+        }
+        if (user.role !== 'agronomist') {
+            return errorResponse(404, 'NOT_FOUND', 'Agrónomo no encontrado.');
+        }
+
+        return HttpResponse.json({
+            ...DEMO_USERS.agronomist,
+            profile: {
+                user_id: DEMO_USERS.agronomist.id,
+                specialty: 'Fitopatología',
+                license_number: 'AGR-1234',
+                is_available: true,
+            },
+        });
+    }),
+
+    http.patch(`${API_BASE_URL}/agronomists/me`, async ({ request }) => {
+        const user = userFromRequest(request);
+
+        if (!user) {
+            return errorResponse(401, 'UNAUTHORIZED', 'Sesión expirada.');
+        }
+        if (user.role !== 'agronomist') {
+            return errorResponse(404, 'NOT_FOUND', 'Agrónomo no encontrado.');
+        }
+
+        const changes = await request.json();
+
+        return HttpResponse.json({
+            ...DEMO_USERS.agronomist,
+            profile: {
+                user_id: DEMO_USERS.agronomist.id,
+                specialty: 'Fitopatología',
+                license_number: 'AGR-1234',
+                is_available: true,
+                ...changes,
+            },
+        });
+    }),
+
     http.get(`${API_BASE_URL}/agronomists`, ({ request }) => {
         const user = userFromRequest(request);
 
@@ -505,7 +550,6 @@ export const handlers = [
                 created_at: consultation.created_at,
                 treatments: [],
             },
-            updated_at: consultation.created_at,
         });
     }),
 
@@ -535,29 +579,26 @@ export const handlers = [
         );
     }),
 
-    http.post(
-        `${API_BASE_URL}/consultations/:id/messages`,
-        async ({ params, request }) => {
-            const body = await request.json();
-            const user = userFromRequest(request);
+    http.post(`${API_BASE_URL}/consultations/:id/messages`, async ({ params, request }) => {
+        const body = await request.json();
+        const user = userFromRequest(request);
 
-            if (!user) {
-                return errorResponse(401, 'UNAUTHORIZED', 'Sesión expirada.');
-            }
-
-            const message = {
-                id: crypto.randomUUID(),
-                consultation_id: params.id,
-                author_id: user.id,
-                author_role: user.role === 'farmer' ? 'farmer' : 'agronomist',
-                body: body.body,
-                created_at: now,
-            };
-            consultationMessages.push(message);
-
-            return HttpResponse.json(message, { status: 201 });
+        if (!user) {
+            return errorResponse(401, 'UNAUTHORIZED', 'Sesión expirada.');
         }
-    ),
+
+        const message = {
+            id: crypto.randomUUID(),
+            consultation_id: params.id,
+            author_id: user.id,
+            author_role: user.role === 'farmer' ? 'farmer' : 'agronomist',
+            body: body.body,
+            created_at: now,
+        };
+        consultationMessages.push(message);
+
+        return HttpResponse.json(message, { status: 201 });
+    }),
 
     http.get(`${API_BASE_URL}/pests`, () => {
         // Lista sin tratamientos, como `Pest` del contrato.

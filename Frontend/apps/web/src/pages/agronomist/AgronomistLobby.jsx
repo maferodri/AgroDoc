@@ -1,9 +1,9 @@
 /**
  * Documento: panel del agrónomo (web).
  * Compone la bandeja de consultas, el detalle con la conversación y los
- * tratamientos, y el historial de casos resueltos. Toda la lógica de datos vive
- * en @agrodoc/features; aquí solo hay estado visual (pestaña, consulta
- * seleccionada, orden y página del historial).
+ * tratamientos, el historial de casos resueltos y la tarjeta del perfil.
+ * Toda la lógica de datos vive en @agrodoc/features; aquí solo hay estado
+ * visual (pestaña, consulta seleccionada, orden y página del historial).
  */
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
@@ -11,6 +11,7 @@ import {
     byOldest,
     byUrgency,
     pendingConsultations,
+    useAgronomistProfile,
     useAuth,
     useConsultationDetail,
     useConsultationMessages,
@@ -18,18 +19,21 @@ import {
     useCrop,
     usePests,
     useSendMessage,
+    useUpdateAgronomistProfile,
     useUpdateConsultation,
 } from '@agrodoc/features';
 import { Text, useTheme } from '@agrodoc/ui';
+import { AgronomistProfile } from '../../components/AgronomistProfile';
 import { ConsultationDetail } from '../../components/ConsultationDetail';
 import { ConsultationInbox } from '../../components/ConsultationInbox';
 import { ConsultationsHistory } from '../../components/ConsultationsHistory';
 import { getStyles } from './AgronomistLobby.styles';
 
-/** Pestañas del panel: bandeja e historial. */
+/** Pestañas del panel: bandeja, historial y perfil. */
 const TABS = [
     ['inbox', 'Bandeja'],
     ['history', 'Historial'],
+    ['profile', 'Mi perfil'],
 ];
 
 /** Filas por página del historial. */
@@ -59,6 +63,28 @@ export default function AgronomistLobby() {
     // Historial: casos cerrados del agrónomo, paginados (HU3).
     const historyQuery = useConsultations({ status: 'closed', sort: 'oldest' });
     const history = [...(historyQuery.data ?? [])].reverse();
+
+    const profileQuery = useAgronomistProfile();
+    const updateProfile = useUpdateAgronomistProfile();
+
+    if (tab === 'profile') {
+        return (
+            <View style={styles.screen}>
+                <Header theme={theme} user={user} tab={tab} onTabChange={setTab} />
+                <View style={styles.profileSection}>
+                    <AgronomistProfile
+                        account={profileQuery.data}
+                        profile={profileQuery.data?.profile}
+                        loading={profileQuery.isLoading}
+                        canEdit
+                        saving={updateProfile.isPending}
+                        error={updateProfile.error?.message}
+                        onSave={(changes) => updateProfile.mutate(changes)}
+                    />
+                </View>
+            </View>
+        );
+    }
 
     if (tab === 'history') {
         return (

@@ -148,7 +148,7 @@ Todos se ejecutan desde cualquier carpeta del repo, por ejemplo `./scripts/dev.s
 | Script | Qué hace |
 |---|---|
 | `scripts/dev.sh [servicio...]` | Levanta el entorno de desarrollo. Sin argumentos levanta todo. |
-| `scripts/backend.sh [--build]` | Enciende solo **web + API + base de datos** (sin móvil ni túnel). |
+| `scripts/backend.sh [--build] [--no-seed]` | Enciende solo **web + API + base de datos** (sin móvil ni túnel), aplica migraciones y siembra datos demo del agrónomo (contraseña `Demo1234`). `--no-seed` omite migraciones y seed. |
 | `scripts/tunnel.sh [--no-build]` | Compila la app móvil y la publica por un túnel de Cloudflare (levanta API + DB). Imprime la URL pública. |
 | `scripts/down.sh` | Apaga y elimina los contenedores (los datos de Postgres se conservan). |
 | `scripts/status.sh` | Lista los contenedores y comprueba el API, cada módulo y la web. |

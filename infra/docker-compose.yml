@@ -29,6 +29,7 @@ services:
       CORS_ORIGINS: "${CORS_ORIGINS:-http://localhost:5173,http://localhost:3000}"
       MODEL_PATH: "${MODEL_PATH:-/models/model.onnx}"
       CONFIDENCE_THRESHOLD: "${CONFIDENCE_THRESHOLD:-0.70}"
+      STORAGE_DIR: "${STORAGE_DIR:-/code/storage}"
       ENVIRONMENT: "${ENVIRONMENT:-development}"
       ACCESS_TOKEN_EXPIRE_MINUTES: "${ACCESS_TOKEN_EXPIRE_MINUTES:-60}"
       REFRESH_TOKEN_EXPIRE_DAYS: "${REFRESH_TOKEN_EXPIRE_DAYS:-7}"
@@ -46,6 +47,7 @@ services:
     volumes:
       - ../Backend:/code:z
       - ../ml/export:/models:ro
+      - storage:/code/storage
     depends_on:
       postgres: { condition: service_healthy }
 
@@ -69,8 +71,7 @@ services:
     ports: ["3000:5173"]
     environment:
       VITE_API_URL: http://localhost:8000/api/v1
-      # Mocks de dev apagados por defecto: la web usa el backend real.
-      # Ponlo en true solo para recorrer los portales sin backend.
+      # Mock temporal de métricas admin hasta que exista GET /admin/metrics.
       VITE_USE_ADMIN_MOCKS: "${VITE_USE_ADMIN_MOCKS:-false}"
     volumes:
       - ../Frontend:/app:z
@@ -99,3 +100,4 @@ networks:
 
 volumes:
   pgdata:
+  storage:

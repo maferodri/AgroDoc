@@ -29,7 +29,7 @@ export { cropResponseSchema, cropSchema } from './crops/schemas/cropSchemas.js';
 export {
     createConsultationSchema,
     diagnosisRequestSchema,
-    diagnosisSchema,
+    diagnosisSchema as diagnosisResultSchema,
     predictionSchema,
 } from './diagnosis/schemas/diagnosisSchemas.js';
 export {
@@ -42,18 +42,21 @@ export {
     useCreateConsultation,
     usePredictImage,
 } from './diagnosis/hooks/useDiagnosis.js';
+export { DiagnosisResult } from './diagnosis/components/DiagnosisResult.jsx';
 // Consultas del agrónomo (bandeja, detalle, historial y conversación).
-// Los nombres chocaban con el feature de diagnóstico; aquí manda el contrato
-// real del backend (`ConsultationListItem` / `ConsultationDetail`).
 export {
+    byOldest,
+    byUrgency,
     confidenceLevel,
     confidencePercent,
     consultationDetailSchema,
     consultationListItemSchema,
     consultationListItemsSchema,
+    consultationMessageSchema,
     consultationStatusSchema,
     cropDetailSchema,
     cropRefSchema,
+    diagnosisSchema as consultationDiagnosisSchema,
     getConsultation,
     getCrop,
     getPest,
@@ -65,11 +68,6 @@ export {
     pendingConsultations,
     pestDetailSchema,
     pestListSchema,
-    pestSchema,
-    treatmentSchema,
-    updateConsultationSchema,
-    byOldest,
-    byUrgency,
     useConsultationDetail,
     useConsultationMessages,
     useConsultations,
@@ -79,8 +77,8 @@ export {
     useSendMessage,
     useUpdateConsultation,
 } from './consultations/index.js';
-export { consultationKeys } from './consultations/hooks/queryKeys.js';
-export { DiagnosisResult } from './diagnosis/components/DiagnosisResult.jsx';
+// Perfil del agrónomo autenticado (especialidad, licencia y disponibilidad).
+export * from './agronomists/index.js';
 export {
     PAYMENT_CURRENCIES,
     PAYMENT_METHODS,

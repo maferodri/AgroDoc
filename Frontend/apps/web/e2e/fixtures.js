@@ -44,17 +44,17 @@ const pixel =
 const consultations = [
     {
         id: '66666666-6666-4666-8666-666666666666',
-        requester_id: users.farmer.id,
-        requester_name: users.farmer.full_name,
-        agronomist_id: users.agronomist.id,
+        requester_id: '22222222-2222-4222-8222-222222222222',
+        requester_name: 'María Agricultora',
+        agronomist_id: '33333333-3333-4333-8333-333333333333',
         status: 'assigned',
         image_url: pixel,
         model_label: 'maize_leaf_spot',
         model_confidence: 0.928,
         confidence_percent: 93,
-        created_at: '2026-01-15T10:00:00.000Z',
         verified_label: null,
         crop: { crop_type: 'Maíz', lot: 'Lote Norte' },
+        created_at: '2026-01-15T10:00:00.000Z',
     },
 ];
 
@@ -202,6 +202,33 @@ export async function mockApi(page) {
 
         if (path === '/consultations' && method === 'GET') {
             return json(consultations);
+        }
+
+        if (path === '/agronomists/me' && method === 'GET') {
+            return json({
+                ...users.agronomist,
+                profile: {
+                    user_id: users.agronomist.id,
+                    specialty: 'Fitopatología',
+                    license_number: 'AGR-1234',
+                    is_available: true,
+                },
+            });
+        }
+
+        if (path === '/agronomists/me' && method === 'PATCH') {
+            const changes = request.postDataJSON();
+
+            return json({
+                ...users.agronomist,
+                profile: {
+                    user_id: users.agronomist.id,
+                    specialty: 'Fitopatología',
+                    license_number: 'AGR-1234',
+                    is_available: true,
+                    ...changes,
+                },
+            });
         }
 
         if (path === '/subscriptions/me') {

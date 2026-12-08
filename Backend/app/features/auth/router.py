@@ -202,6 +202,40 @@ def list_agronomists(
     return [AgronomistUser.model_validate(agronomist) for agronomist in agronomists]
 
 
+@router.get(
+    "/agronomists/me",
+    response_model=AgronomistUser,
+    summary="Perfil del agrónomo autenticado",
+)
+def get_my_agronomist_profile(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> AgronomistUser:
+    agronomist = service.get_agronomist(db, user_id=current_user.id)
+    return AgronomistUser.model_validate(agronomist)
+
+
+@router.patch(
+    "/agronomists/me",
+    response_model=AgronomistUser,
+    summary="Actualizar el propio perfil del agrónomo",
+)
+def update_my_agronomist_profile(
+    payload: UpdateAgronomistProfileRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> AgronomistUser:
+    updated = service.update_own_agronomist_profile(
+        db,
+        actor=current_user,
+        payload=payload,
+    )
+    if payload.is_available is True:
+        # Al pasar a disponible se asignan las consultas que estaban en `open`.
+        consultations_service.assign_pending_consultations(db)
+    return AgronomistUser.model_validate(updated)
+
+
 @router.patch(
     "/admin/agronomists/{agronomist_id}",
     response_model=AgronomistUser,

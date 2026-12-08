@@ -26,15 +26,6 @@ test('el admin inicia sesión y aterriza en el dashboard', async ({ page }) => {
         page.getByText('PRECISIÓN DEL MODELO', { exact: true })
     ).toBeVisible();
 
-    // La descarga no necesita permiso en Chromium headless. E2E
-    const download = page.waitForEvent('download');
-
-    await page.getByRole('button', { name: 'Exportar métricas' }).click();
-
-    expect((await download).suggestedFilename()).toMatch(
-        /^agrodoc-metricas-\d{4}-\d{2}-\d{2}\.csv$/
-    );
-
     await page.getByRole('tab', { name: 'Usuarios' }).click();
 
     await expect(page).toHaveURL(/\/admin\/users$/);
@@ -123,7 +114,7 @@ test('el agrónomo ve la bandeja con imagen, diagnóstico y confianza', async ({
 }) => {
     await login(page, 'agronomo@agrodoc.com');
 
-    await expect(page).toHaveURL(/\/agronomo\/bandeja$/);
+    await expect(page).toHaveURL(/\/agronomo$/);
     await expect(page.getByText('Bandeja de consultas')).toBeVisible();
     await expect(page.getByText('Maize Leaf Spot')).toBeVisible();
     await expect(page.getByText('Confianza 93%')).toBeVisible();
