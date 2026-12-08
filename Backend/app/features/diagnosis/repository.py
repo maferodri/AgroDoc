@@ -10,9 +10,10 @@ Contrato con el `service`:
 """
 
 import uuid
+from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.features.diagnosis.models import Diagnosis, Pest, PestCrop
@@ -70,6 +71,30 @@ def list_pests(db: Session, *, crop_type_code: str | None = None) -> list[Pest]:
 def get_pest(db: Session, *, pest_id: int) -> Pest | None:
     """Plaga con sus tratamientos precargados. `None` si no existe."""
     return db.scalar(select(Pest).options(selectinload(Pest.treatments)).where(Pest.id == pest_id))
+
+
+def count_diagnoses_by_day(db: Session, *, since: date) -> dict[date, int]:
+    """Diagnósticos agrupados por día desde `since` (inclusive)."""
+    rows = db.execute(
+        select(func.date(Diagnosis.created_at), func.count())
+        .where(func.date(Diagnosis.created_at) >= since)
+        .group_by(func.date(Diagnosis.created_at))
+    ).all()
+    return {day: total for day, total in rows}
+
+
+def count_low_confidence(db: Session) -> tuple[int, int]:
+    """Devuelve `(total, baja_confianza)` de todos los diagnósticos."""
+    rows = db.execute(
+        select(Diagnosis.low_confidence, func.count()).group_by(Diagnosis.low_confidence)
+    ).all()
+    total = 0
+    low = 0
+    for is_low, count in rows:
+        total += count
+        if is_low:
+            low += count
+    return total, low
 
 
 def create_diagnosis(

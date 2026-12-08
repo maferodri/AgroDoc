@@ -11,6 +11,7 @@ Reglas del slice:
 """
 
 import uuid
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING, cast
 
@@ -212,6 +213,31 @@ def list_diagnoses(
         crop_id=crop_id,
     )
     return [_to_list_item(diagnosis) for diagnosis in diagnoses]
+
+
+DIAGNOSIS_METRICS_DAYS = 14
+
+
+def diagnoses_by_day(
+    db: Session,
+    *,
+    days: int = DIAGNOSIS_METRICS_DAYS,
+    today: date | None = None,
+) -> list[tuple[date, int]]:
+    """Diagnósticos por día de los últimos `days`, rellenando con 0."""
+    end = today or datetime.now(UTC).date()
+    start = end - timedelta(days=days - 1)
+    counts = repository.count_diagnoses_by_day(db, since=start)
+    return [
+        (start + timedelta(days=offset), counts.get(start + timedelta(days=offset), 0))
+        for offset in range(days)
+    ]
+
+
+def low_confidence_ratio(db: Session) -> float:
+    """Proporción (0–1) de diagnósticos con baja confianza."""
+    total, low = repository.count_low_confidence(db)
+    return low / total if total else 0.0
 
 
 def _to_pest_response(pest: Pest) -> PestResponse:
