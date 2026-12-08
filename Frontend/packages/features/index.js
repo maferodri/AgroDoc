@@ -8,12 +8,22 @@ export {
     listUsers,
     setUserActive,
     setUserRole,
+    updateAgronomistProfile,
 } from './admin/api/adminApi.js';
+export { getAdminMetrics } from './admin/api/adminMetricsApi.js';
+export {
+    adminMetricsSchema,
+    consultationStatusCountSchema,
+    diagnosisDaySchema,
+    planCountSchema,
+} from './admin/schemas/adminMetricsSchemas.js';
 export {
     adminKeys,
+    useAdminMetrics,
     useAdminUsers,
     useSetUserActive,
     useSetUserRole,
+    useUpdateAgronomistProfile,
 } from './admin/hooks/useAdminUsers.js';
 export { cropResponseSchema, cropSchema } from './crops/schemas/cropSchemas.js';
 export {

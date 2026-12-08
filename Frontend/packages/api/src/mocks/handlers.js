@@ -200,6 +200,39 @@ function diagnosisFromImage(image = '') {
     };
 }
 
+/** Métricas agregadas que alimentan dashboard y suscripciones. */
+const adminMetrics = {
+    diagnoses_by_day: [
+        { date: '2026-01-02', count: 4 },
+        { date: '2026-01-03', count: 6 },
+        { date: '2026-01-04', count: 3 },
+        { date: '2026-01-05', count: 8 },
+        { date: '2026-01-06', count: 7 },
+        { date: '2026-01-07', count: 11 },
+        { date: '2026-01-08', count: 9 },
+        { date: '2026-01-09', count: 12 },
+        { date: '2026-01-10', count: 10 },
+        { date: '2026-01-11', count: 14 },
+        { date: '2026-01-12', count: 8 },
+        { date: '2026-01-13', count: 13 },
+        { date: '2026-01-14', count: 15 },
+        { date: '2026-01-15', count: 11 },
+    ],
+    low_confidence_pct: 0.18,
+    consultations_by_status: [
+        { status: 'open', count: 4 },
+        { status: 'assigned', count: 7 },
+        { status: 'answered', count: 5 },
+        { status: 'closed', count: 12 },
+        { status: 'cancelled', count: 1 },
+    ],
+    model_precision: 0.87,
+    users_by_plan: [
+        { plan: 'basic', count: 120 },
+        { plan: 'premium', count: 30 },
+    ],
+};
+
 /** Registro de cuenta; atiende tanto `/auth/register` como `/register`. */
 async function handleRegister({ request }) {
     const body = await request.json();
@@ -627,6 +660,42 @@ export const handlers = [
             },
             { status: 201 }
         );
+    }),
+
+    http.get(`${API_BASE_URL}/admin/metrics`, ({ request }) => {
+        const user = userFromRequest(request);
+
+        if (!user || user.role !== 'admin') {
+            return errorResponse(403, 'FORBIDDEN', 'Acceso solo para administradores.');
+        }
+
+        return HttpResponse.json(adminMetrics);
+    }),
+
+    http.patch(`${API_BASE_URL}/admin/agronomists/:id`, async ({ request, params }) => {
+        const user = userFromRequest(request);
+
+        if (!user || user.role !== 'admin') {
+            return errorResponse(403, 'FORBIDDEN', 'Acceso solo para administradores.');
+        }
+
+        const index = users.findIndex((candidate) => candidate.id === params.id);
+
+        if (index < 0) {
+            return errorResponse(404, 'NOT_FOUND', 'Agrónomo no encontrado.');
+        }
+
+        const changes = await request.json();
+
+        return HttpResponse.json({
+            ...users[index],
+            role: 'agronomist',
+            profile: {
+                user_id: users[index].id,
+                is_available: true,
+                ...changes,
+            },
+        });
     }),
 
     http.get(`${API_BASE_URL}/admin/users`, ({ request }) => {

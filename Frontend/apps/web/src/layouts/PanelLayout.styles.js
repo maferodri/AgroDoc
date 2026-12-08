@@ -1,6 +1,6 @@
 /**
- * Documento: estilos del panel de administración.
- * Define la barra lateral, el encabezado y el ancho de la tabla de usuarios.
+ * Documento: estilos del layout de panel web.
+ * Barra lateral fija y área de contenido centrada con ancho máximo.
  */
 import { StyleSheet } from 'react-native';
 
@@ -27,18 +27,5 @@ export const getStyles = ({ colors, spacing }) =>
             alignSelf: 'center',
             padding: spacing.lg,
             gap: spacing.lg,
-        },
-        header: {
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: spacing.md,
-            flexWrap: 'wrap',
-        },
-        headerText: {
-            gap: spacing.xs,
-        },
-        section: {
-            gap: spacing.md,
         },
     });

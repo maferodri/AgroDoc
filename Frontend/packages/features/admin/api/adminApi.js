@@ -9,6 +9,19 @@ import { userSchema } from '../../auth/schemas/authSchemas.js';
 
 export const adminUserListSchema = z.array(userSchema);
 
+/** Usuario agrónomo con su perfil, respuesta de `PATCH /admin/agronomists/{id}`. */
+const adminAgronomistSchema = userSchema.extend({
+    profile: z
+        .object({
+            user_id: z.uuid(),
+            specialty: z.string().nullable().optional(),
+            license_number: z.string().nullable().optional(),
+            is_available: z.boolean(),
+        })
+        .nullable()
+        .optional(),
+});
+
 /**
  * Lista todos los usuarios de la plataforma.
  *
@@ -59,4 +72,24 @@ export async function setUserRole({ userId, role }, { accessToken } = {}) {
     });
 
     return userSchema.parse(response);
+}
+
+/**
+ * Actualiza el perfil profesional de un agrónomo como administrador.
+ *
+ * @param {{ userId: string, specialty?: string|null, license_number?: string|null }} input Campos a cambiar.
+ * @param {{ accessToken: string }} [options] Sesión del administrador.
+ * @returns {Promise<object>} Agrónomo con su perfil actualizado.
+ */
+export async function updateAgronomistProfile(
+    { userId, ...changes },
+    { accessToken } = {}
+) {
+    const response = await request(`/admin/agronomists/${userId}`, {
+        method: 'PATCH',
+        body: changes,
+        token: accessToken,
+    });
+
+    return adminAgronomistSchema.parse(response);
 }
