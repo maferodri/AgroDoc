@@ -708,7 +708,13 @@ paths:
     get:
       tags:
         - consultations
-      summary: Listar consultas / casos escalados
+      summary: Listar consultas / bandeja de pendientes (HU1)
+      description: |
+        El agricultor ve solo sus consultas. El agrónomo ve las asignadas a él.
+        El administrador ve todas (y puede filtrar por `assigned_to_me`).
+
+        `sort=oldest` ordena por fecha de creación ascendente; `sort=urgency`
+        pone primero las de menor confianza del modelo.
       security:
         - BearerAuth: []
       parameters:
@@ -724,6 +730,14 @@ paths:
           schema:
             type: boolean
             description: Filtrar por el agrónomo autenticado
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [oldest, urgency]
+            default: oldest
+          description: oldest (por defecto) o urgency (menor confianza primero)
       responses:
         '200':
           description: Lista de consultas.
@@ -732,7 +746,9 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Consultation'
+                  $ref: '#/components/schemas/ConsultationListItem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
     post:
       tags:
@@ -792,6 +808,10 @@ paths:
       tags:
         - consultations
       summary: Detalle de una consulta
+      description: |
+        Incluye el diagnóstico automático completo (`top_k` y tratamientos
+        sugeridos) y el cultivo (tipo y lote). Solo el agricultor solicitante,
+        el agrónomo asignado o un administrador pueden verlo.
       security:
         - BearerAuth: []
       parameters:
@@ -807,7 +827,11 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Consultation'
+                $ref: '#/components/schemas/ConsultationDetail'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
     patch:
       tags:
@@ -859,11 +883,21 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/ConsultationMessage'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
     post:
       tags:
         - consultations
       summary: Enviar mensaje en la consulta
+      description: |
+        El agricultor solicitante escribe como `farmer`; el agrónomo asignado o
+        un administrador escribe como `agronomist`. La primera respuesta del
+        agrónomo sobre una consulta `assigned` la pasa a `answered`.
+
+        Las consultas `closed` o `cancelled` no admiten mensajes nuevos.
       security:
         - BearerAuth: []
       parameters:
@@ -879,11 +913,14 @@ paths:
           application/json:
             schema:
               type: object
+              additionalProperties: false
               required:
                 - body
               properties:
                 body:
                   type: string
+                  minLength: 1
+                  maxLength: 2000
                   example: "Le sugiero aplicar fungicida a base de cobre inmediatamente en el follaje."
       responses:
         '201':
@@ -892,6 +929,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ConsultationMessage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
 
 # ==========================================
@@ -1521,6 +1564,82 @@ components:
         created_at:
           type: string
           format: date-time
+
+    CropRef:
+      type: object
+      description: Tipo de cultivo y lote para la bandeja.
+      properties:
+        crop_type:
+          type: string
+          description: Tipo de cultivo (nombre legible del catálogo).
+          example: Café
+        lot:
+          type: string
+          description: Lote del cultivo.
+          example: Lote Norte
+
+    ConsultationListItem:
+      type: object
+      description: Fila de la bandeja de pendientes (HU1).
+      properties:
+        id:
+          type: string
+          format: uuid
+        requester_id:
+          type: string
+          format: uuid
+        agronomist_id:
+          type: string
+          format: uuid
+          nullable: true
+        status:
+          type: string
+          enum: [open, assigned, answered, closed, cancelled]
+        image_url:
+          type: string
+          description: Ruta o URL de la imagen del diagnóstico.
+          example: diagnoses/demo.jpg
+        model_label:
+          type: string
+          example: coffee_leaf_rust
+        model_confidence:
+          type: number
+          example: 0.42
+        confidence_percent:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: Confianza redondeada a porcentaje entero.
+          example: 42
+        created_at:
+          type: string
+          format: date-time
+        crop:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/CropRef'
+
+    ConsultationDetail:
+      allOf:
+        - $ref: '#/components/schemas/Consultation'
+        - type: object
+          properties:
+            confidence_percent:
+              type: integer
+              minimum: 0
+              maximum: 100
+              example: 42
+            updated_at:
+              type: string
+              format: date-time
+            crop:
+              nullable: true
+              allOf:
+                - $ref: '#/components/schemas/CropRef'
+            diagnosis:
+              nullable: true
+              allOf:
+                - $ref: '#/components/schemas/Diagnosis'
 
     UpdateConsultationRequest:
       type: object
