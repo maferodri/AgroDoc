@@ -13,7 +13,10 @@ transacción de `POST /diagnoses`. `assign_pending_consultations` sí cierra su
 propia transacción porque se invoca desde un router.
 """
 
+import logging
 import uuid
+from dataclasses import dataclass
+from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from sqlalchemy.orm import Session
@@ -29,6 +32,8 @@ if TYPE_CHECKING:  # pragma: no cover - solo para anotaciones
     from app.features.auth.models import User
 
 MODULE = "consultations"
+
+logger = logging.getLogger(__name__)
 
 CONSULTATION_ALREADY_EXISTS_MESSAGE = "Este diagnóstico ya tiene una consulta."
 INVALID_TRANSITION_MESSAGE = "Transición de estado no permitida."
@@ -119,6 +124,90 @@ def create_consultation(
         model_confidence=diagnosis.confidence,
     )
     _try_assign(db, consultation)
+    return consultation
+
+
+@dataclass
+class _DiagnosisData:
+    """Adaptador de la respuesta de `diagnosis` a `DiagnosisSnapshot`."""
+
+    id: uuid.UUID
+    image_path: str
+    predicted_label: str
+    confidence: Decimal
+
+
+def _link_consultation(
+    db: Session,
+    *,
+    diagnosis_id: uuid.UUID,
+    consultation_id: uuid.UUID,
+) -> None:
+    """Escribe `diagnoses.consultation_id` vía `diagnosis.service` (Hogla).
+
+    Mientras `diagnosis.service` no exponga `set_consultation_id`, la consulta se
+    crea igual y solo queda pendiente el vínculo inverso en el diagnóstico.
+    """
+    from app.features.diagnosis import service as diagnosis_service
+
+    setter = getattr(diagnosis_service, "set_consultation_id", None)
+    if setter is None:
+        logger.warning(
+            "diagnosis.service.set_consultation_id no existe; "
+            "consulta %s sin enlazar al diagnóstico %s",
+            consultation_id,
+            diagnosis_id,
+        )
+        return
+    setter(db, diagnosis_id=diagnosis_id, consultation_id=consultation_id)
+
+
+def create_manual_consultation(
+    db: Session,
+    *,
+    requester: "User",
+    diagnosis_id: uuid.UUID,
+    message: str | None = None,
+) -> Consultation:
+    """HU3: escala manualmente un diagnóstico propio a consulta.
+
+    Valida la propiedad del diagnóstico con `diagnosis.service.get_diagnosis`
+    (404 si no existe o no es del usuario), reutiliza `create_consultation`
+    (409 si ya fue escalado y asignación automática), guarda la duda inicial
+    como primer mensaje y enlaza el diagnóstico vía `diagnosis.service`.
+
+    Hace `commit()` al final: lo invoca un router.
+    """
+    from app.features.diagnosis import service as diagnosis_service
+
+    diagnosis = diagnosis_service.get_diagnosis(
+        db,
+        user_id=requester.id,
+        diagnosis_id=diagnosis_id,
+    )
+    consultation = create_consultation(
+        db,
+        diagnosis=_DiagnosisData(
+            id=diagnosis.id,
+            image_path=diagnosis.image_path,
+            predicted_label=diagnosis.predicted_label,
+            confidence=Decimal(str(diagnosis.confidence)),
+        ),
+        requester_id=requester.id,
+    )
+
+    body = (message or "").strip()
+    if body:
+        repository.add_message(
+            db,
+            consultation_id=consultation.id,
+            author_id=requester.id,
+            author_role="farmer",
+            body=body,
+        )
+
+    _link_consultation(db, diagnosis_id=diagnosis.id, consultation_id=consultation.id)
+    db.commit()
     return consultation
 
 
