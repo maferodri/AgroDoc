@@ -37,7 +37,7 @@ class DiagnosisResponse(BaseModel):
     confidence: float
     threshold_used: float
     low_confidence: bool
-    confidence_percent: int
+    confidence_percent: int = 0
     top_k: list[dict] | None = None
     consultation_id: UUID | None = None
     created_at: datetime
