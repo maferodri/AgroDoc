@@ -83,6 +83,19 @@ def list_messages(
     )
 
 
+def count_agronomist_messages(db: Session, *, consultation_id: uuid.UUID) -> int:
+    """Cuántos mensajes del agrónomo tiene la conversación."""
+    total = db.scalar(
+        select(func.count())
+        .select_from(ConsultationMessage)
+        .where(
+            ConsultationMessage.consultation_id == consultation_id,
+            ConsultationMessage.author_role == "agronomist",
+        )
+    )
+    return int(total or 0)
+
+
 def create_consultation(
     db: Session,
     *,

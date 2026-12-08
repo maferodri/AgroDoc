@@ -22,6 +22,7 @@ from app.features.consultations.schemas import (
     ConsultationStatus,
     CreateConsultationRequest,
     CreateMessageRequest,
+    ResolveConsultationRequest,
 )
 from app.shared.schemas import ModuleHealth
 
@@ -91,6 +92,26 @@ def get_consultation_detail(
     return service.get_consultation_detail(db, actor=current_user, consultation_id=id)
 
 
+@router.patch(
+    "/consultations/{id}",
+    response_model=ConsultationResponse,
+    summary="Marcar consulta como resuelta (HU5)",
+)
+def resolve_consultation(
+    id: uuid.UUID,
+    payload: ResolveConsultationRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> ConsultationResponse:
+    consultation = service.resolve_consultation(
+        db,
+        actor=current_user,
+        consultation_id=id,
+        payload=payload,
+    )
+    return ConsultationResponse.model_validate(consultation)
+
+
 @router.get(
     "/consultations/{id}/messages",
     response_model=list[ConsultationMessageResponse],
@@ -127,4 +148,4 @@ def post_message(
 
 
 # Próximo endpoint del slice (ver contrato):
-#   PATCH /consultations/{id} (Bloque 5: resolver)
+#   GET /consultations con paginación e historial (Bloque 6)
