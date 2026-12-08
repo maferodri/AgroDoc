@@ -570,6 +570,60 @@ paths:
                 $ref: '#/components/schemas/Crop'
         '404':
           $ref: '#/components/responses/NotFound'
+    patch:
+      tags:
+        - crops
+      summary: Editar un cultivo (solo ciertos campos)
+      security:
+        - BearerAuth: []
+      operationId: updateCrop
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCropRequest'
+      responses:
+        '200':
+          description: Cultivo actualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Crop'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          description: Se enviaron campos no editables (por ejemplo, latitude o longitude).
+    delete:
+      tags:
+        - crops
+      summary: Eliminar (lógicamente) un cultivo
+      security:
+        - BearerAuth: []
+      operationId: deleteCrop
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Cultivo eliminado lógicamente (status = discarded).
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /crops/{id}/events:
     get:
@@ -741,11 +795,11 @@ paths:
         - diagnosis
       summary: Obtener un diagnóstico por ID
       description: |
-        Devuelve el diagnóstico con la lista de tratamientos de la plaga
-        ordenados por prioridad (alta → media → baja).
-
-        Temporalmente sin autenticación mientras se restauran las pruebas;
-        aun así, el filtro por dueño se aplica en `service.get_diagnosis`.
+        Devuelve el diagnóstico del usuario autenticado con la lista de
+        tratamientos (sin prevención, ordenados por prioridad) y sus
+        prevenciones. Solo el dueño puede ver su diagnóstico.
+      security:
+        - BearerAuth: []
       parameters:
         - name: id
           in: path
@@ -760,6 +814,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Diagnosis'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -1175,6 +1231,9 @@ components:
         role:
           type: string
           enum: [farmer, agronomist, admin]
+        plan:
+          type: string
+          enum: [free, premium]
         is_active:
           type: boolean
         created_at:
@@ -1328,6 +1387,25 @@ components:
         role:
           type: string
           enum: [farmer, agronomist, admin]
+
+    UpdateUserStatusRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - is_active
+      properties:
+        is_active:
+          type: boolean
+
+    UpdateUserPlanRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - plan
+      properties:
+        plan:
+          type: string
+          enum: [free, premium]
 
     AuthResponse:
       type: object
@@ -1503,6 +1581,27 @@ components:
         growth_stage:
           type: string
 
+    UpdateCropRequest:
+      type: object
+      additionalProperties: false
+      anyOf:
+        - required: [crop_type_id]
+        - required: [status]
+        - required: [growth_stage]
+      properties:
+        crop_type_id:
+          type: integer
+          description: ID del catálogo crop_types.
+        status:
+          type: string
+          enum: [active, harvested, discarded]
+        growth_stage:
+          type: string
+      description: |
+        Solo permite editar `crop_type_id`, `status` y `growth_stage`.
+        `latitude` y `longitude` son inmutables: al no estar declaradas,
+        enviarlas devuelve 422 (`additionalProperties: false`).
+
     CropEvent:
       type: object
       properties:
@@ -1567,7 +1666,7 @@ components:
           format: uuid
         treatment_type:
           type: string
-          example: Biológico
+          enum: [biologico, quimico, cultural, prevencion]
         title:
           type: string
           example: Aplicación de Bacillus thuringiensis
@@ -1595,6 +1694,12 @@ components:
           properties:
             treatments:
               type: array
+              description: Tratamientos curativos (sin prevención), ordenados por prioridad (alta → media → baja).
+              items:
+                $ref: '#/components/schemas/Treatment'
+            preventions:
+              type: array
+              description: Prácticas de prevención (treatment_type = prevencion).
               items:
                 $ref: '#/components/schemas/Treatment'
 
@@ -1678,7 +1783,12 @@ components:
             $ref: '#/components/schemas/TopKPrediction'
         treatments:
           type: array
-          description: Tratamientos de la plaga, ordenados por prioridad (alta → media → baja).
+          description: Tratamientos curativos (sin prevención), ordenados por prioridad (alta → media → baja).
+          items:
+            $ref: '#/components/schemas/Treatment'
+        preventions:
+          type: array
+          description: Prácticas de prevención (treatment_type = prevencion).
           items:
             $ref: '#/components/schemas/Treatment'
         consultation_id:
@@ -1871,3 +1981,65 @@ components:
         created_at:
           type: string
           format: date-time
+
+    # --- ADMIN METRICS SCHEMAS ---
+
+    AdminMetrics:
+      type: object
+      properties:
+        users_by_role:
+          type: object
+          additionalProperties:
+            type: integer
+          description: Conteo de usuarios por rol (farmer, agronomist, admin).
+          example:
+            farmer: 120
+            agronomist: 8
+            admin: 2
+        users_by_plan:
+          type: object
+          additionalProperties:
+            type: integer
+          description: Conteo de usuarios por plan (free, premium).
+          example:
+            free: 118
+            premium: 12
+        diagnoses_per_day:
+          type: array
+          description: Diagnósticos por día (fecha y conteo).
+          items:
+            type: object
+            properties:
+              date:
+                type: string
+                format: date
+              count:
+                type: integer
+        low_confidence_percent:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 100
+          description: Porcentaje de diagnósticos con confianza baja.
+        consultations_by_status:
+          type: object
+          additionalProperties:
+            type: integer
+          description: Conteo de consultas por estado (open, assigned, answered, closed, cancelled).
+          example:
+            open: 3
+            assigned: 5
+            closed: 40
+        model_accuracy:
+          type: number
+          format: double
+          nullable: true
+          minimum: 0
+          maximum: 1
+          description: |
+            Precisión del modelo según `model_was_correct` (resueltas correctas /
+            resueltas). Nula si aún no hay consultas resueltas con respuesta.
+
+    AdminMetricsResponse:
+      allOf:
+        - $ref: '#/components/schemas/AdminMetrics'
