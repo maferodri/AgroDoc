@@ -31,7 +31,7 @@ from app.core.exceptions import (
 )
 from app.core.security import create_access_token, hash_password, verify_password
 from app.features.auth import repository
-from app.features.auth.models import User
+from app.features.auth.models import DeviceToken, User
 from app.features.auth.schemas import (
     AuthResponse,
     LoginRequest,
@@ -41,6 +41,7 @@ from app.features.auth.schemas import (
     PasswordResetVerifyRequest,
     PasswordResetVerifyResponse,
     RefreshRequest,
+    RegisterDeviceTokenRequest,
     RegisterRequest,
     UpdateAgronomistProfileRequest,
 )
@@ -459,3 +460,31 @@ def set_user_active(
 
     db.commit()
     return updated
+
+
+def register_device_token(
+    db: Session,
+    *,
+    user: User,
+    payload: RegisterDeviceTokenRequest,
+) -> DeviceToken:
+    """Registra el token de Expo Push del usuario autenticado."""
+    row = repository.upsert_device_token(
+        db,
+        user_id=user.id,
+        token=payload.token,
+        platform=payload.platform,
+    )
+    db.commit()
+    return row
+
+
+def delete_device_token(db: Session, *, user: User, token: str) -> None:
+    """Elimina el token del usuario autenticado (idempotente)."""
+    repository.delete_device_token(db, user_id=user.id, token=token)
+    db.commit()
+
+
+def list_device_tokens(db: Session, *, user_id: uuid.UUID) -> list[str]:
+    """Tokens de Expo Push del usuario; los usa el módulo consultations."""
+    return [row.token for row in repository.list_device_tokens(db, user_id=user_id)]

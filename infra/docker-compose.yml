@@ -41,6 +41,8 @@ services:
       EMAIL_FROM: "${EMAIL_FROM:-}"
       EMAIL_FROM_NAME: "${EMAIL_FROM_NAME:-AgroDoc}"
       BREVO_API_KEY: "${BREVO_API_KEY:-}"
+      PUSH_PROVIDER: "${PUSH_PROVIDER:-expo}"
+      EXPO_ACCESS_TOKEN: "${EXPO_ACCESS_TOKEN:-}"
     volumes:
       - ../Backend:/code:z
       - ../ml/export:/models:ro

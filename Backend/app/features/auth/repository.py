@@ -12,12 +12,18 @@ Contrato con el `service`:
 import uuid
 from datetime import datetime
 
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.exceptions import ConflictError
-from app.features.auth.models import AgronomistProfile, PasswordResetCode, RefreshToken, User
+from app.features.auth.models import (
+    AgronomistProfile,
+    DeviceToken,
+    PasswordResetCode,
+    RefreshToken,
+    User,
+)
 
 # Nombre real de la restricción UNIQUE en Postgres (naming_convention de la Base).
 _EMAIL_UNIQUE_CONSTRAINT = "uq_users_email"
@@ -362,3 +368,58 @@ def revoke_refresh_token(
     )
     db.flush()
     return revoked_id is not None
+
+
+def get_device_token(db: Session, *, token: str) -> DeviceToken | None:
+    """Token de dispositivo por su valor. `None` si no existe."""
+    return db.scalar(select(DeviceToken).where(DeviceToken.token == token))
+
+
+def list_device_tokens(db: Session, *, user_id: uuid.UUID) -> list[DeviceToken]:
+    """Tokens de Expo Push registrados por el usuario, del más antiguo al más nuevo."""
+    return list(
+        db.scalars(
+            select(DeviceToken)
+            .where(DeviceToken.user_id == user_id)
+            .order_by(DeviceToken.created_at.asc(), DeviceToken.id.asc())
+        )
+    )
+
+
+def upsert_device_token(
+    db: Session,
+    *,
+    user_id: uuid.UUID,
+    token: str,
+    platform: str,
+) -> DeviceToken:
+    """Registra el token o lo reasigna al usuario actual. Hace `flush`, no `commit`.
+
+    Un mismo dispositivo puede iniciar sesión con otra cuenta: el token sigue
+    siendo el mismo, así que se reasigna en lugar de duplicarse.
+    """
+    row = get_device_token(db, token=token)
+    if row is None:
+        row = DeviceToken(user_id=user_id, token=token, platform=platform)
+        db.add(row)
+    else:
+        row.user_id = user_id
+        row.platform = platform
+    db.flush()
+    return row
+
+
+def delete_device_token(
+    db: Session,
+    *,
+    user_id: uuid.UUID,
+    token: str,
+) -> bool:
+    """Elimina el token del usuario. `True` si existía. Hace `flush`."""
+    deleted_id = db.scalar(
+        delete(DeviceToken)
+        .where(DeviceToken.user_id == user_id, DeviceToken.token == token)
+        .returning(DeviceToken.id)
+    )
+    db.flush()
+    return deleted_id is not None
