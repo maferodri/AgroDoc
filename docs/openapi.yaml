@@ -1863,7 +1863,7 @@ components:
           nullable: true
         image_path:
           type: string
-          example: /storage/diagnoses/2026/10/img_98123.jpg
+          example: /media/diagnoses/2026/12/img_98123.jpg
         model_version:
           type: string
           example: v1.2.0
