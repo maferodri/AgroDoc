@@ -30,7 +30,13 @@
           "cameraPermission": "AgroDoc usa la cámara para fotografiar tus cultivos."
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "AgroDoc utiliza tu ubicación para referenciar tus lotes y proporcionar datos climáticos precisos para tus cultivos."
+        }
+      ]
     ]
   }
 }

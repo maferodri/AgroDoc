@@ -13,6 +13,8 @@ import { FadeView } from '../../components/FadeView/FadeView';
 import { TopBar } from '../../components/TopBar';
 import { useHistoryView } from '../../config/useHistoryView';
 import CameraScreen from './CameraScreen';
+import CropDetailScreen from './CropDetailScreen';
+import CropFormScreen from './CropFormScreen';
 import CropsScreen from './CropsScreen';
 import DiagnosisResultScreen from './DiagnosisResultScreen';
 import PhotoVerificationScreen from './PhotoVerificationScreen';
@@ -26,6 +28,7 @@ export default function FarmerLobbyScreen() {
     const [view, setView] = useState('home');
     const [photo, setPhoto] = useState(null);
     const [prediction, setPrediction] = useState(null);
+    const [crop, setCrop] = useState(null);
 
     // Navegación con historial (web) sobre el estado local.
     const navigate = useHistoryView(view, setView);
@@ -78,6 +81,11 @@ export default function FarmerLobbyScreen() {
             <CropsScreen
                 onBack={goHome}
                 onCapture={() => navigate('camera')}
+                onNewCrop={() => navigate('newCrop')}
+                onOpenCrop={(selected) => {
+                    setCrop(selected);
+                    navigate('cropDetail');
+                }}
                 onNavigate={(key) => {
                     if (key === 'home') {
                         goHome();
@@ -87,6 +95,28 @@ export default function FarmerLobbyScreen() {
                         navigate('profile');
                     }
                 }}
+            />
+        );
+    }
+
+    if (view === 'newCrop') {
+        return (
+            <CropFormScreen
+                onBack={() => navigate('crops')}
+                onOpenCrops={() => navigate('crops')}
+                onOpenDetail={(created) => {
+                    setCrop(created);
+                    navigate('cropDetail');
+                }}
+            />
+        );
+    }
+
+    if (view === 'cropDetail' && crop) {
+        return (
+            <CropDetailScreen
+                crop={crop}
+                onBack={() => navigate('crops')}
             />
         );
     }

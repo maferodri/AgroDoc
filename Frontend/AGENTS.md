@@ -151,10 +151,10 @@ pnpm --filter @agrodoc/mobile start
 | UI organismos | 🟡 | `LoginForm`, `RegisterForm`, `PasswordResetForm`, `PasswordResetConfirmForm`, `Alert`, `ConfirmDialog`, `GreetingTitle`, `CropCard`; faltan header compartido y navegación |
 | Playground web | ✅ | catálogo por niveles con Badge, ListNavButton, OptionsButton, ConfidenceBar, Alert, ConfirmDialog, NavItem, ListNavigator, GreetingTitle, SidebarNav (web), UsersList (web), UserActionsMenu (web), ChangeRoleDialog (web), ConsultationInbox (web), ConsultationDetail (web), ConsultationsHistory (web), AgronomistProfile (web), Callout, CodeInput, CropCard y formularios de recuperación |
 | App web | ✅ | landing pública en `/` (secciones de una pantalla, fotos del brochure, ventana con la UI real y CTA a login) más login, registro, recuperación de contraseña, guard por rol, barra lateral por portal (agricultor/admin), panel admin con tabla de usuarios paginada, menú de acciones (cambio de rol y activar/desactivar), portal del agrónomo (`/agronomo`: bandeja con orden oldest/urgencia, detalle con tratamientos del diagnóstico, conversación, respuesta y resolución, historial paginado y perfil con especialidad/licencia/disponibilidad), home del agricultor con saludo y cierre de sesión, y «Mis Cultivos» en `/agricultor/cultivos` |
-| App móvil | ✅ | login, registro, recuperación de contraseña, bloqueo admin con logotipo, saludo y acceso web, inicio del agricultor con saludo, barra superior (`src/components/TopBar`), barra inferior (`src/components/BottomNav`), cámara real (`src/screens/farmer/CameraScreen`), verificación de la foto (`src/components/PhotoVerification`) con validación de peso/formato, envío a `/detection/predict` con modal de progreso (`src/components/AnalysisModal`), resultado del diagnóstico (`src/screens/farmer/DiagnosisResultScreen` + `src/components/DiagnosisInfo`) y «Mis Cultivos» (`src/screens/farmer/CropsScreen`); backend por IP de Metro o `EXPO_PUBLIC_API_URL` |
+| App móvil | ✅ | login, registro, recuperación de contraseña, bloqueo admin con logotipo, saludo y acceso web, inicio del agricultor con saludo, barra superior (`src/components/TopBar`), barra inferior (`src/components/BottomNav`), cámara real (`src/screens/farmer/CameraScreen`), verificación de la foto (`src/components/PhotoVerification`) con validación de peso/formato, envío a `/detection/predict` con modal de progreso (`src/components/AnalysisModal`), resultado del diagnóstico (`src/screens/farmer/DiagnosisResultScreen` + `src/components/DiagnosisInfo`), «Mis Cultivos» (`src/screens/farmer/CropsScreen`) con alta (`CropFormScreen`, GPS con `expo-location`) y detalle (`CropDetailScreen`); backend por IP de Metro o `EXPO_PUBLIC_API_URL` |
 | Feature auth | ✅ | esquemas, servicios, hooks (401/409), store, `RoleGuard`, recuperación en dos pasos y `LogoutButton` |
 | Feature diagnóstico | ✅ | análisis con MSW, predicción directa (`/detection/predict`), validación de peso y formato de la foto, confianza alta/media/baja, consulta con agrónomo |
-| Feature cultivos | ✅ | lista desde `GET /crops` (`useCrops`), esquema del contrato real, subtítulo derivado de `growth_stage`/`status` |
+| Feature cultivos | ✅ | lista desde `GET /crops` (`useCrops`), alta con `POST /crops` (`useCreateCrop`), catálogo autenticado `GET /crop-types` (`useCropTypes`), esquema del contrato real, subtítulo derivado de `growth_stage`/`status`, formato de fecha/coordenadas y fecha `MM/DD/YYYY` autoformateada |
 | Feature suscripciones | ✅ | plan básico sin muro de pago y registro de pagos |
 | Feature admin | ✅ | lista de usuarios, cambio de estado y de rol (incluye asignar `agronomist`) |
 | Feature consultations | ✅ | bandeja/historial paginado (`sort`/`limit`/`offset`), detalle con `ConsultationDetail`, conversación, resolución, `pests` y `crops` |
@@ -185,7 +185,9 @@ Reglas de escritura:
 - Persistir la sesión móvil con almacenamiento seguro (hoy queda en memoria).
 - Habilitar «Ver Tratamiento» en el resultado del diagnóstico cuando exista la pantalla de tratamientos.
 - Crear átomo `Switch`, organismos pendientes (header compartido) y moléculas restantes de navegación.
-- Habilitar «Nuevo Lote» (web) y el FAB «+» (móvil) cuando exista el flujo de creación de lotes.
+- Habilitar «Nuevo Lote» (web) cuando exista el flujo de creación de lotes; el móvil ya lo tiene.
+- Backend: `crops` no guarda área/superficie; el form móvil no la muestra porque `POST /crops` la rechaza.
+- Móvil: habilitar «Editar Información» y «Recomendaciones» del detalle de cultivo; ambos botones están deshabilitados.
 - Añadir script `watch` de tokens para desarrollo.
 - Eliminar `apps/web/src/App.css` (resto del template Vite, ya sin uso).
 - Ejecutar el flujo Maestro contra un backend/emulador real en CI.
@@ -209,6 +211,8 @@ Reglas de escritura:
 - `Text` resuelve su `fontFamily` con `fontFamily.web.js`; en web agrega fallback sans porque Inter no se carga por defecto.
 - Los hooks de `@agrodoc/features` (React Query) fallan sin `QueryClientProvider`; la app debe montarlo antes del router.
 - **Tipografías web desde Google Fonts** → `apps/web/src/index.css` importa Inter y Schibsted Grotesk (token `typography.fontFamily.display`); sin red se usa el fallback del sistema.
+- **Catálogo de cultivos vacío** → `GET /crop-types` devuelve `[]` si la base no tiene filas en `crop_types`; el seed está en `scripts/seed_agronomo.sql` y lo aplica `./scripts/backend.sh` (no `dev.sh` ni `--no-seed`).
+- **Ubicación web** → `navigator.geolocation` solo funciona en `localhost` o HTTPS; en una IP de LAN por HTTP el navegador lo bloquea. `apps/mobile/src/config/location.web.js` muestra el motivo en pantalla y `src/config/location.js` usa expo-location en nativo.
 - **Código de recuperación de un solo uso** → `/auth/password-reset/verify` marca el código como verificado. Si el `confirm` falla por red, reutilizar el `reset_token` guardado; volver a verificar el mismo código responde `invalid_reset_code` y obliga a reenviar uno nuevo.
 
 <!-- BEGIN:turborepo-agent-rules -->

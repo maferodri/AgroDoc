@@ -204,6 +204,17 @@ function defaultCrops() {
 
 resetMockDatabase();
 
+/**
+ * Catálogo de tipos de cultivo (`GET /crop-types`).
+ * Mismo catálogo que `scripts/seed_agronomo.sql` en el backend, ordenado por
+ * nombre visible como lo devuelve el endpoint real.
+ */
+export const DEMO_CROP_TYPES = [
+    { id: 1, code: 'coffee', name_es: 'Café', scientific_name: 'Coffea arabica' },
+    { id: 2, code: 'bean', name_es: 'Frijol', scientific_name: 'Phaseolus vulgaris' },
+    { id: 3, code: 'maize', name_es: 'Maíz', scientific_name: 'Zea mays' },
+];
+
 function diagnosisFromImage(image = '') {
     const value = String(image).toLowerCase();
 
@@ -419,6 +430,58 @@ export const handlers = [
         return HttpResponse.json(
             crops.filter((crop) => crop.owner_id === user.id)
         );
+    }),
+
+    // Catálogo protegido: el formulario de alta elige la variedad por id.
+    http.get(`${API_BASE_URL}/crop-types`, ({ request }) => {
+        const user = userFromRequest(request);
+
+        if (!user) {
+            return errorResponse(401, 'UNAUTHORIZED', 'Sesión expirada.');
+        }
+
+        return HttpResponse.json(DEMO_CROP_TYPES);
+    }),
+
+    http.post(`${API_BASE_URL}/crops`, async ({ request }) => {
+        const user = userFromRequest(request);
+
+        if (!user) {
+            return errorResponse(401, 'UNAUTHORIZED', 'Sesión expirada.');
+        }
+
+        const body = await request.json();
+        const name = String(body?.name ?? '').trim();
+        const type = DEMO_CROP_TYPES.find(
+            (item) => item.id === body?.crop_type_id
+        );
+
+        if (!name || !type) {
+            return errorResponse(
+                422,
+                'VALIDATION_ERROR',
+                'Revisa el lote y el tipo de cultivo.'
+            );
+        }
+
+        const crop = {
+            id: crypto.randomUUID(),
+            owner_id: user.id,
+            farm_id: body.farm_id ?? null,
+            crop_type_id: type.id,
+            name,
+            planted_on: body.planted_on ?? null,
+            growth_stage: body.growth_stage ?? null,
+            status: 'active',
+            latitude: body.latitude,
+            longitude: body.longitude,
+            created_at: now,
+            updated_at: now,
+        };
+
+        crops.push(crop);
+
+        return HttpResponse.json(crop, { status: 201 });
     }),
 
     http.get(`${API_BASE_URL}/agronomists/me`, ({ request }) => {

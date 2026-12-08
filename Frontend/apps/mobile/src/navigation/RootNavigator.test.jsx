@@ -28,6 +28,16 @@ jest.mock('@agrodoc/features', () => ({
         crop.growth_stage
             ? `Etapa: ${crop.growth_stage}`
             : `Estado: ${crop.status}`,
+    useCropTypes: () => ({ data: [], isLoading: false, isError: false }),
+    useCreateCrop: () => ({
+        mutate: jest.fn(),
+        isPending: false,
+        error: null,
+    }),
+    formatCoordinates: ({ latitude, longitude }) =>
+        `${latitude}, ${longitude}`,
+    formatPlantingDateInput: (text) => text,
+    parsePlantingDate: () => null,
     usePredictImage: () => ({ mutate: jest.fn() }),
     useLoginForm: () => ({
         email: '',
@@ -68,6 +78,14 @@ jest.mock('@agrodoc/features', () => ({
 jest.mock('../notifications', () => ({
     usePushNotifications: () => {},
     subscribeToNotificationTaps: () => () => {},
+}));
+
+// Evita depender del GPS real en las pruebas.
+jest.mock('../config/location', () => ({
+    getCurrentCoordinates: async () => ({
+        latitude: 14.0833,
+        longitude: -86.5833,
+    }),
 }));
 
 // Evita depender del módulo nativo de la cámara en las pruebas.
@@ -162,13 +180,37 @@ describe('RootNavigator', () => {
         );
         expect(screen.getByText('Maíz Amarillo')).toBeTruthy();
         expect(
-            screen.getByRole('button', { name: 'Nuevo lote', disabled: true })
+            screen.getByRole('button', { name: 'Nuevo cultivo' })
         ).toBeTruthy();
 
         await fireEvent.press(
             screen.getByRole('button', { name: 'Regresar' })
         );
         expect(screen.getByText('Buenos Días')).toBeTruthy();
+    });
+
+    it('abre el alta de cultivo desde el botón flotante', async () => {
+        useAuth.mockReturnValue({
+            isAuthenticated: true,
+            role: 'farmer',
+        });
+
+        await renderNavigator();
+
+        await fireEvent.press(
+            screen.getByRole('tab', { name: 'Cultivos' })
+        );
+        await fireEvent.press(
+            screen.getByRole('button', { name: 'Nuevo cultivo' })
+        );
+
+        expect(screen.getByText('Registrar Cultivo')).toBeTruthy();
+        expect(
+            screen.getByRole('button', { name: 'Guardar Cultivo' })
+        ).toBeTruthy();
+        expect(
+            screen.getByRole('button', { name: 'Obtener Ubicación Actual' })
+        ).toBeTruthy();
     });
 
     it('muestra la verificación de la imagen después de tomar la foto', async () => {

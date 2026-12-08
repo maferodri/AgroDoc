@@ -1,6 +1,7 @@
 /**
  * Documento: utilidades de presentación del feature de cultivos.
- * Traducen solo los campos que devuelve `GET /crops` a texto legible.
+ * Traducen solo los campos que devuelve `GET /crops` a texto legible y
+ * convierten la fecha que escribe el usuario al formato del contrato.
  */
 
 /** Etiqueta del estado del cultivo. */
@@ -9,6 +10,22 @@ export const CROP_STATUS_LABELS = {
     harvested: 'Cosechado',
     discarded: 'Descartado',
 };
+
+/** Meses abreviados en español para la fecha de siembra. */
+const MONTHS_ES = [
+    'Ene',
+    'Feb',
+    'Mar',
+    'Abr',
+    'May',
+    'Jun',
+    'Jul',
+    'Ago',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dic',
+];
 
 /**
  * Línea secundaria de la tarjeta: la etapa si existe; si no, el estado.
@@ -25,4 +42,83 @@ export function getCropSubtitle(crop) {
     }
 
     return `Estado: ${CROP_STATUS_LABELS[crop.status] ?? crop.status}`;
+}
+
+/**
+ * Nombre del tipo de cultivo según el catálogo de `GET /crop-types`.
+ *
+ * @param {{ crop_type_id: number }} crop Cultivo.
+ * @param {Array<{id: number, name_es: string}>} cropTypes Catálogo.
+ * @returns {string|null} Nombre legible o null si el catálogo no lo incluye.
+ */
+export function getCropTypeName(crop, cropTypes = []) {
+    return cropTypes.find((type) => type.id === crop.crop_type_id)?.name_es ?? null;
+}
+
+/**
+ * Coordenadas con hemisferio, p. ej. `14.0833° N, 86.5833° W`.
+ *
+ * @param {{ latitude: number, longitude: number }} crop Cultivo.
+ * @returns {string} Texto de la ubicación.
+ */
+export function formatCoordinates({ latitude, longitude }) {
+    const lat = `${Math.abs(latitude).toFixed(4)}° ${latitude < 0 ? 'S' : 'N'}`;
+    const lng = `${Math.abs(longitude).toFixed(4)}° ${longitude < 0 ? 'W' : 'E'}`;
+
+    return `${lat}, ${lng}`;
+}
+
+/**
+ * Fecha `AAAA-MM-DD` a texto corto, p. ej. `12 Oct 2023`.
+ *
+ * @param {string} isoDate Fecha del contrato.
+ * @returns {string} Fecha legible.
+ */
+export function formatCropDate(isoDate) {
+    const [year, month, day] = isoDate.split('-').map(Number);
+    const monthLabel = MONTHS_ES[month - 1] ?? '';
+
+    return `${day} ${monthLabel} ${year}`.trim();
+}
+
+/**
+ * Convierte lo que el usuario escribe en el campo de fecha a `MM/DD/YYYY`.
+ * Solo acepta dígitos y agrega las barras: `10122023` → `10/12/2023`.
+ *
+ * @param {string} text Texto del campo.
+ * @returns {string} Fecha parcial o completa con barras.
+ */
+export function formatPlantingDateInput(text) {
+    const digits = String(text).replace(/\D/g, '').slice(0, 8);
+    const parts = [
+        digits.slice(0, 2),
+        digits.slice(2, 4),
+        digits.slice(4, 8),
+    ].filter(Boolean);
+
+    return parts.join('/');
+}
+
+/**
+ * Convierte la fecha que escribe el usuario (`MM/DD/YYYY`) al formato del
+ * contrato (`AAAA-MM-DD`). Rechaza fechas imposibles como `02/31/2024`.
+ *
+ * @param {string} text Texto del campo.
+ * @returns {string|null} Fecha del contrato o null si no es válida.
+ */
+export function parsePlantingDate(text) {
+    const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text.trim());
+
+    if (!match) {
+        return null;
+    }
+
+    const [, month, day, year] = match.map(Number);
+    const date = new Date(year, month - 1, day);
+    const isRealDate =
+        date.getFullYear() === year &&
+        date.getMonth() === month - 1 &&
+        date.getDate() === day;
+
+    return isRealDate ? `${match[3]}-${match[1]}-${match[2]}` : null;
 }

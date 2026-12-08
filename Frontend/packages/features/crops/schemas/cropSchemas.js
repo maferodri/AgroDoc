@@ -1,7 +1,8 @@
 /**
  * Documento: esquemas del feature de cultivos.
- * Describen el cultivo tal como lo devuelve `GET /crops`; los campos que el
- * backend no entrega (nombre de variedad, ubicación legible) no se inventan.
+ * Describen el cultivo tal como lo devuelve `GET /crops`, el catálogo de
+ * `GET /crop-types` y el cuerpo de `POST /crops`. Los campos que el backend no
+ * entrega (área, ubicación legible) no se inventan.
  */
 import { z } from 'zod';
 
@@ -26,3 +27,32 @@ export const cropSchema = z.object({
 
 /** Lista devuelta por `GET /crops`. */
 export const cropListSchema = z.array(cropSchema);
+
+/** Tipo del catálogo devuelto por `GET /crop-types`. */
+export const cropTypeSchema = z.object({
+    id: z.number().int(),
+    code: z.string().min(1),
+    name_es: z.string().min(1),
+    scientific_name: z.string().nullable().optional(),
+});
+
+/** Catálogo de tipos de cultivo. */
+export const cropTypeListSchema = z.array(cropTypeSchema);
+
+/**
+ * Cuerpo de `POST /crops` ya validado por el formulario.
+ * `planted_on` es opcional: el contrato permite registrarlo sin fecha.
+ */
+export const createCropSchema = z.object({
+    name: z.string().trim().min(1, 'Escribe el nombre del lote.'),
+    crop_type_id: z
+        .number()
+        .int()
+        .positive('Selecciona el tipo de cultivo.'),
+    latitude: z.number().min(-90).max(90),
+    longitude: z.number().min(-180).max(180),
+    planted_on: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha debe tener el formato AAAA-MM-DD.')
+        .optional(),
+});

@@ -21,6 +21,9 @@ export const getStyles = ({ colors, spacing, radius, size, shadow }) =>
             borderRadius: radius.card,
             backgroundColor: colors.successSoft,
         },
+        pressed: {
+            opacity: 0.85,
+        },
         fab: {
             position: 'absolute',
             right: spacing.lg,
@@ -32,7 +35,6 @@ export const getStyles = ({ colors, spacing, radius, size, shadow }) =>
             justifyContent: 'center',
             borderRadius: radius.full,
             backgroundColor: colors.primary,
-            opacity: 0.6,
             boxShadow: `${shadow.md.offsetX}px ${shadow.md.offsetY}px ${shadow.md.blur}px ${shadow.md.spread}px ${shadow.md.color}`,
         },
     });

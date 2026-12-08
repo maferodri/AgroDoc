@@ -5,4 +5,5 @@
 export const cropKeys = {
     all: ['crops'],
     list: ['crops', 'list'],
+    types: ['crops', 'types'],
 };

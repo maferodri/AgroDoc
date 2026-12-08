@@ -1,7 +1,7 @@
 /**
  * Documento: cultivos del agricultor (móvil).
  * Lista los cultivos reales de `GET /crops` con la barra superior, la barra
- * inferior y el botón flotante de alta (deshabilitado hasta la próxima épica).
+ * inferior, el alta desde el botón flotante y el detalle al tocar una tarjeta.
  */
 import { useMemo } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -15,8 +15,16 @@ import { getStyles } from './CropsScreen.styles';
  * @param {() => void} onBack Vuelve al inicio.
  * @param {(key: string) => void} onNavigate Cambia de sección desde la barra inferior.
  * @param {() => void} onCapture Abre la cámara.
+ * @param {() => void} [onNewCrop] Abre el formulario de alta.
+ * @param {(crop: object) => void} [onOpenCrop] Abre el detalle de un cultivo.
  */
-export default function CropsScreen({ onBack, onNavigate, onCapture }) {
+export default function CropsScreen({
+    onBack,
+    onNavigate,
+    onCapture,
+    onNewCrop,
+    onOpenCrop,
+}) {
     const theme = useTheme();
     const styles = useMemo(() => getStyles(theme), [theme]);
     const cropsQuery = useCrops();
@@ -53,11 +61,18 @@ export default function CropsScreen({ onBack, onNavigate, onCapture }) {
                 ) : null}
 
                 {crops.map((crop) => (
-                    <CropCard
+                    <Pressable
                         key={crop.id}
-                        name={crop.name}
-                        subtitle={getCropSubtitle(crop)}
-                    />
+                        onPress={() => onOpenCrop?.(crop)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Ver ${crop.name}`}
+                        style={({ pressed }) => pressed && styles.pressed}
+                    >
+                        <CropCard
+                            name={crop.name}
+                            subtitle={getCropSubtitle(crop)}
+                        />
+                    </Pressable>
                 ))}
 
                 {cropsQuery.isSuccess ? (
@@ -71,13 +86,12 @@ export default function CropsScreen({ onBack, onNavigate, onCapture }) {
                 ) : null}
             </ScrollView>
 
-            {/* Alta de lote pendiente: visible pero deshabilitada. */}
+            {/* Alta de lote: abre el formulario de registro. */}
             <Pressable
-                disabled
+                onPress={onNewCrop}
                 accessibilityRole="button"
-                accessibilityLabel="Nuevo lote"
-                accessibilityState={{ disabled: true }}
-                style={styles.fab}
+                accessibilityLabel="Nuevo cultivo"
+                style={({ pressed }) => [styles.fab, pressed && styles.pressed]}
             >
                 <Icon
                     name="plus"
