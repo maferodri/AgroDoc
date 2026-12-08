@@ -1,8 +1,7 @@
-"""Tests del módulo consultations: servicio base y asignación automática.
+"""Tests del módulo consultations: servicio base, asignación y HU3.
 
-No hay endpoints HTTP de consultations todavía (solo health), así que estas
-pruebas cubren `service` + `repository`. Las de perfiles y endpoints de
-agrónomos viven en `app/features/auth/tests/test_auth.py`.
+Cubren `service` + `repository` y el endpoint `POST /consultations`. Las de
+perfiles y endpoints de agrónomos viven en `app/features/auth/tests/test_auth.py`.
 
 No se necesita Postgres: `fake_db` sustituye la sesión y `auth.service` /
 `repository` se reemplazan con `monkeypatch`.
@@ -10,16 +9,28 @@ No se necesita Postgres: `fake_db` sustituye la sesión y `auth.service` /
 
 import uuid
 from collections import Counter
+from datetime import UTC, datetime
 from decimal import Decimal
 from types import SimpleNamespace
 
 import pytest
 
-from app.core.exceptions import BadRequestError, ConflictError, ForbiddenError
+from app.core.exceptions import (
+    BadRequestError,
+    ConflictError,
+    ForbiddenError,
+    NotFoundError,
+)
+from app.core.security import create_access_token
+from app.features.auth import repository as auth_repository
 from app.features.auth import service as auth_service
 from app.features.auth.models import User
 from app.features.consultations import repository, service
 from app.features.consultations.models import Consultation
+from app.features.diagnosis import service as diagnosis_service
+
+API = "/api/v1"
+CONSULTATIONS_URL = f"{API}/consultations"
 
 
 @pytest.fixture
@@ -92,6 +103,14 @@ def _user(role: str) -> User:
         role=role,
         is_active=True,
     )
+
+
+def _bearer(token: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {token}"}
+
+
+def _patch_current_user(monkeypatch, user: User) -> None:
+    monkeypatch.setattr(auth_repository, "get_user_by_id", lambda db, user_id: user)
 
 
 def _consultation_model(agronomist_id: uuid.UUID | None) -> Consultation:
@@ -317,3 +336,311 @@ def test_ensure_can_manage_rechaza_otro_agronomo() -> None:
 
     assert exc_info.value.status_code == 403
     assert exc_info.value.message == service.NOT_ASSIGNED_MESSAGE
+
+
+# ---------------------------------------------------------------------------
+# HU3: creación manual (POST /consultations)
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def manual_diagnosis(monkeypatch, make_diagnosis):
+    """`diagnosis.service.get_diagnosis` devuelve un diagnóstico del usuario."""
+    diagnosis = make_diagnosis(
+        image_path="diagnoses/manual.jpg",
+        predicted_label="blight",
+        confidence=Decimal("0.5500"),
+    )
+
+    def _get_diagnosis(db, *, user_id, diagnosis_id):
+        return diagnosis
+
+    monkeypatch.setattr(diagnosis_service, "get_diagnosis", _get_diagnosis)
+    return diagnosis
+
+
+@pytest.fixture
+def messages(monkeypatch):
+    """Captura los mensajes que el service envía a `repository.add_message`."""
+    recorded: list[dict] = []
+
+    def _add_message(db, **kwargs):
+        recorded.append(kwargs)
+        return SimpleNamespace(id=uuid.uuid4(), **kwargs)
+
+    monkeypatch.setattr(repository, "add_message", _add_message)
+    return recorded
+
+
+@pytest.fixture
+def linked(monkeypatch):
+    """Captura las llamadas a `diagnosis.service.set_consultation_id`."""
+    calls: list[tuple[uuid.UUID, uuid.UUID]] = []
+
+    def _set_consultation_id(db, *, diagnosis_id, consultation_id):
+        calls.append((diagnosis_id, consultation_id))
+
+    monkeypatch.setattr(
+        diagnosis_service,
+        "set_consultation_id",
+        _set_consultation_id,
+        raising=False,
+    )
+    return calls
+
+
+@pytest.fixture
+def created_model(monkeypatch):
+    """Como `created`, pero devuelve un ORM completo para validar la respuesta HTTP."""
+    recorded: list[dict] = []
+
+    def _create_consultation(db, **kwargs):
+        recorded.append(kwargs)
+        return Consultation(
+            id=uuid.uuid4(),
+            diagnosis_id=kwargs["diagnosis_id"],
+            requester_id=kwargs["requester_id"],
+            status="open",
+            agronomist_id=None,
+            image_path=kwargs["image_path"],
+            model_label=kwargs["model_label"],
+            model_confidence=kwargs["model_confidence"],
+            created_at=datetime.now(UTC),
+        )
+
+    monkeypatch.setattr(repository, "create_consultation", _create_consultation)
+    return recorded
+
+
+def test_create_manual_consultation_crea_caso_y_primer_mensaje(
+    fake_db, manual_diagnosis, created, no_existing, assignment, messages, linked
+) -> None:
+    requester = _user("farmer")
+
+    result = service.create_manual_consultation(
+        fake_db,
+        requester=requester,
+        diagnosis_id=manual_diagnosis.id,
+        message="  Las hojas tienen manchas  ",
+    )
+
+    assert result.status == "open"
+    assert created == [
+        {
+            "diagnosis_id": manual_diagnosis.id,
+            "requester_id": requester.id,
+            "image_path": "diagnoses/manual.jpg",
+            "model_label": "blight",
+            "model_confidence": Decimal("0.5500"),
+        }
+    ]
+    assert messages == [
+        {
+            "consultation_id": result.id,
+            "author_id": requester.id,
+            "author_role": "farmer",
+            "body": "Las hojas tienen manchas",
+        }
+    ]
+    assert linked == [(manual_diagnosis.id, result.id)]
+    assert fake_db.commits == 1
+
+
+@pytest.mark.parametrize("message", [None, "", "   "])
+def test_create_manual_consultation_sin_mensaje_no_inserta_mensaje(
+    fake_db, manual_diagnosis, created, no_existing, assignment, messages, linked, message
+) -> None:
+    service.create_manual_consultation(
+        fake_db,
+        requester=_user("farmer"),
+        diagnosis_id=manual_diagnosis.id,
+        message=message,
+    )
+
+    assert messages == []
+    assert fake_db.commits == 1
+
+
+def test_create_manual_consultation_asigna_si_hay_disponibles(
+    fake_db, manual_diagnosis, created, no_existing, assignment, messages, linked
+) -> None:
+    agronomist_id = uuid.uuid4()
+    assignment.set_available(agronomist_id)
+
+    result = service.create_manual_consultation(
+        fake_db,
+        requester=_user("farmer"),
+        diagnosis_id=manual_diagnosis.id,
+    )
+
+    assert result.status == "assigned"
+    assert result.agronomist_id == agronomist_id
+
+
+def test_create_manual_consultation_diagnostico_ajeno_lanza_404(
+    fake_db, monkeypatch, created, messages, linked
+) -> None:
+    def _get_diagnosis(db, *, user_id, diagnosis_id):
+        raise NotFoundError("Diagnóstico no encontrado.")
+
+    monkeypatch.setattr(diagnosis_service, "get_diagnosis", _get_diagnosis)
+
+    with pytest.raises(NotFoundError) as exc_info:
+        service.create_manual_consultation(
+            fake_db,
+            requester=_user("farmer"),
+            diagnosis_id=uuid.uuid4(),
+        )
+
+    assert exc_info.value.status_code == 404
+    assert created == []
+    assert messages == []
+    assert linked == []
+    assert fake_db.commits == 0
+
+
+def test_create_manual_consultation_rechaza_diagnostico_ya_escalado(
+    fake_db, manual_diagnosis, created, assignment, messages, linked, monkeypatch
+) -> None:
+    monkeypatch.setattr(
+        repository,
+        "get_consultation_by_diagnosis_id",
+        lambda db, *, diagnosis_id: SimpleNamespace(id=uuid.uuid4()),
+    )
+
+    with pytest.raises(ConflictError) as exc_info:
+        service.create_manual_consultation(
+            fake_db,
+            requester=_user("farmer"),
+            diagnosis_id=manual_diagnosis.id,
+        )
+
+    assert exc_info.value.message == service.CONSULTATION_ALREADY_EXISTS_MESSAGE
+    assert exc_info.value.status_code == 409
+    assert created == []
+    assert messages == []
+    assert fake_db.commits == 0
+
+
+def test_create_manual_consultation_sin_setter_de_diagnosis_continua(
+    fake_db, manual_diagnosis, created, no_existing, assignment, monkeypatch, caplog
+) -> None:
+    monkeypatch.delattr(diagnosis_service, "set_consultation_id", raising=False)
+
+    with caplog.at_level("WARNING"):
+        result = service.create_manual_consultation(
+            fake_db,
+            requester=_user("farmer"),
+            diagnosis_id=manual_diagnosis.id,
+        )
+
+    assert result.status == "open"
+    assert fake_db.commits == 1
+    assert "set_consultation_id" in caplog.text
+
+
+# ---------------------------------------------------------------------------
+# Endpoint POST /consultations
+# ---------------------------------------------------------------------------
+
+
+def test_post_consultations_201_devuelve_la_consulta(
+    client,
+    monkeypatch,
+    manual_diagnosis,
+    created_model,
+    no_existing,
+    assignment,
+    messages,
+    linked,
+) -> None:
+    user = _user("farmer")
+    _patch_current_user(monkeypatch, user)
+
+    response = client.post(
+        CONSULTATIONS_URL,
+        json={"diagnosis_id": str(manual_diagnosis.id), "mensaje": "Manchas en las hojas"},
+        headers=_bearer(create_access_token(str(user.id), role=user.role)),
+    )
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["diagnosis_id"] == str(manual_diagnosis.id)
+    assert body["requester_id"] == str(user.id)
+    assert body["status"] == "open"
+    assert body["agronomist_id"] is None
+    assert body["model_label"] == "blight"
+    assert body["model_confidence"] == 0.55
+    assert messages[0]["body"] == "Manchas en las hojas"
+    assert linked[0][0] == manual_diagnosis.id
+
+
+def test_post_consultations_requiere_token(client) -> None:
+    response = client.post(CONSULTATIONS_URL, json={"diagnosis_id": str(uuid.uuid4())})
+
+    assert response.status_code == 401
+    assert response.json() == {"error": {"code": "unauthorized", "message": "No autenticado"}}
+
+
+def test_post_consultations_diagnostico_ajeno_404(client, monkeypatch) -> None:
+    user = _user("farmer")
+    _patch_current_user(monkeypatch, user)
+
+    def _get_diagnosis(db, *, user_id, diagnosis_id):
+        raise NotFoundError("Diagnóstico no encontrado.")
+
+    monkeypatch.setattr(diagnosis_service, "get_diagnosis", _get_diagnosis)
+
+    response = client.post(
+        CONSULTATIONS_URL,
+        json={"diagnosis_id": str(uuid.uuid4())},
+        headers=_bearer(create_access_token(str(user.id), role=user.role)),
+    )
+
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "not_found"
+
+
+def test_post_consultations_diagnostico_ya_escalado_409(
+    client, monkeypatch, manual_diagnosis, assignment, messages, linked
+) -> None:
+    user = _user("farmer")
+    _patch_current_user(monkeypatch, user)
+    monkeypatch.setattr(
+        repository,
+        "get_consultation_by_diagnosis_id",
+        lambda db, *, diagnosis_id: SimpleNamespace(id=uuid.uuid4()),
+    )
+
+    response = client.post(
+        CONSULTATIONS_URL,
+        json={"diagnosis_id": str(manual_diagnosis.id)},
+        headers=_bearer(create_access_token(str(user.id), role=user.role)),
+    )
+
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "conflict"
+    assert messages == []
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {},
+        {"diagnosis_id": "no-es-uuid"},
+        {"diagnosis_id": str(uuid.uuid4()), "campo_extra": 1},
+        {"diagnosis_id": str(uuid.uuid4()), "mensaje": "x" * 2001},
+    ],
+)
+def test_post_consultations_body_invalido_400(client, monkeypatch, body) -> None:
+    user = _user("farmer")
+    _patch_current_user(monkeypatch, user)
+
+    response = client.post(
+        CONSULTATIONS_URL,
+        json=body,
+        headers=_bearer(create_access_token(str(user.id), role=user.role)),
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"] == "validation_error"
