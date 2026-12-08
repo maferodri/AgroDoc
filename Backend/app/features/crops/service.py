@@ -25,6 +25,7 @@ from app.features.crops.schemas import (
     CreateCropRequest,
     CropResponse,
     CropTypeResponse,
+    UpdateCropRequest,
 )
 from app.shared.schemas import ModuleHealth
 
@@ -109,7 +110,10 @@ def list_crops(
     farm_id: uuid.UUID | None = None,
     status: str | None = None,
 ) -> list[CropResponse]:
-    """Cultivos del usuario para el dashboard, con filtros opcionales."""
+    """Cultivos del usuario para el dashboard, con filtros opcionales.
+
+    Sin `status`, excluye los cultivos con borrado lógico (`discarded`).
+    """
     crops = repository.list_crops(
         db,
         owner_id=user.id,
@@ -152,3 +156,44 @@ def get_crop(
     if crop is None:
         raise NotFoundError("Cultivo no encontrado.")
     return _crop_to_response(crop)
+
+
+def update_crop(
+    db: Session,
+    *,
+    crop_id: uuid.UUID,
+    user: User,
+    payload: UpdateCropRequest,
+) -> CropResponse:
+    """Edita variedad, estado o etapa de un cultivo del usuario.
+
+    La ubicación no se puede cambiar: `UpdateCropRequest` no la expone.
+    """
+    crop = repository.get_crop_for_user(db, crop_id=crop_id, owner_id=user.id)
+    if crop is None:
+        raise NotFoundError("Cultivo no encontrado.")
+
+    changes = payload.model_dump(exclude_unset=True)
+    if "crop_type_id" in changes:
+        crop_type_id = payload.crop_type_id
+        if crop_type_id is None or repository.get_crop_type(db, crop_type_id=crop_type_id) is None:
+            raise NotFoundError("Tipo de cultivo no encontrado.")
+
+    repository.update_crop(db, crop=crop, changes=changes)
+    db.commit()
+    return _crop_to_response(crop)
+
+
+def delete_crop(
+    db: Session,
+    *,
+    crop_id: uuid.UUID,
+    user: User,
+) -> None:
+    """Borrado lógico: marca el cultivo como `discarded`."""
+    crop = repository.get_crop_for_user(db, crop_id=crop_id, owner_id=user.id)
+    if crop is None:
+        raise NotFoundError("Cultivo no encontrado.")
+
+    repository.update_crop(db, crop=crop, changes={"status": "discarded"})
+    db.commit()

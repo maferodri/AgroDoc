@@ -95,5 +95,21 @@ def list_crops(
         query = query.where(Crop.farm_id == farm_id)
     if status is not None:
         query = query.where(Crop.status == status)
+    else:
+        # El borrado es lógico: por defecto no se listan los descartados.
+        query = query.where(Crop.status != "discarded")
     query = query.order_by(Crop.created_at.desc())
     return list(db.scalars(query))
+
+
+def update_crop(
+    db: Session,
+    *,
+    crop: Crop,
+    changes: dict[str, object],
+) -> Crop:
+    """Aplica solo los campos enviados. Hace `flush`, no `commit`."""
+    for field, value in changes.items():
+        setattr(crop, field, value)
+    db.flush()
+    return crop
