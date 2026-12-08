@@ -21,7 +21,11 @@ from app.core.exceptions import NotFoundError
 from app.features.auth.models import User
 from app.features.crops import repository
 from app.features.crops.models import Farm
-from app.features.crops.schemas import CreateCropRequest, CropResponse
+from app.features.crops.schemas import (
+    CreateCropRequest,
+    CropResponse,
+    CropTypeResponse,
+)
 from app.shared.schemas import ModuleHealth
 
 MODULE = "crops"
@@ -52,6 +56,12 @@ def _crop_to_response(crop) -> CropResponse:
         "updated_at": crop.updated_at,
     }
     return CropResponse.model_validate(data)
+
+
+def list_crop_types(db: Session) -> list[CropTypeResponse]:
+    """Catálogo de variedades para poblar selectores en el cliente."""
+    crop_types = repository.list_crop_types(db)
+    return [CropTypeResponse.model_validate(crop_type) for crop_type in crop_types]
 
 
 def create_crop(

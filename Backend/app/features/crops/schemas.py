@@ -24,6 +24,17 @@ from app.features.auth.validators import strip_text
 LotName = Annotated[str, BeforeValidator(strip_text)]
 
 
+class CropTypeResponse(BaseModel):
+    """Entrada del catálogo `crop_types` (maíz, café, frijol...)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    code: str
+    name_es: str
+    scientific_name: str | None = None
+
+
 class CropResponse(BaseModel):
     """Detalle de un cultivo tal como se expone al frontend."""
 

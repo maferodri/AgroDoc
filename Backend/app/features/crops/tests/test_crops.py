@@ -10,14 +10,18 @@ import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
 from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
+from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.exceptions import register_exception_handlers
 from app.features.auth.dependency import get_current_user
+from app.features.auth.models import User
 from app.features.crops import service
 from app.features.crops.router import router
 from app.features.crops.schemas import CreateCropRequest
@@ -65,6 +69,16 @@ def make_crop_row(**overrides) -> SimpleNamespace:
     }
     data.update(overrides)
     return SimpleNamespace(**data)
+
+
+def as_session(db: FakeDB | SimpleNamespace) -> Session:
+    """Casta el doble de prueba al tipo de sesión que espera el service."""
+    return cast(Session, db)
+
+
+def as_user(user: SimpleNamespace) -> User:
+    """Casta el doble de usuario al tipo `User` que espera el service."""
+    return cast(User, user)
 
 
 # ---------------------------------------------------------------------------
@@ -116,7 +130,7 @@ class TestCreateCropRequest:
                 name="Lote Norte",
                 latitude=14.0,
                 longitude=-86.0,
-                owner_id=uuid.uuid4(),
+                owner_id=uuid.uuid4(),  # type: ignore[call-arg]
             )
 
 
@@ -131,7 +145,7 @@ def test_create_crop_unknown_farm(monkeypatch):
     payload = CreateCropRequest(crop_type_id=1, name="Lote", latitude=14.0, longitude=-86.0)
 
     with pytest.raises(service.NotFoundError):
-        service.create_crop(fake, user=user, payload=payload)
+        service.create_crop(as_session(fake), user=as_user(user), payload=payload)
 
 
 def test_create_crop_farm_not_owned(monkeypatch):
@@ -148,7 +162,7 @@ def test_create_crop_farm_not_owned(monkeypatch):
     )
 
     with pytest.raises(service.NotFoundError):
-        service.create_crop(fake, user=user, payload=payload)
+        service.create_crop(as_session(fake), user=as_user(user), payload=payload)
 
 
 def test_create_crop_unknown_crop_type(monkeypatch):
@@ -157,7 +171,7 @@ def test_create_crop_unknown_crop_type(monkeypatch):
     payload = CreateCropRequest(crop_type_id=99, name="Lote", latitude=14.0, longitude=-86.0)
 
     with pytest.raises(service.NotFoundError):
-        service.create_crop(fake, user=user, payload=payload)
+        service.create_crop(as_session(fake), user=as_user(user), payload=payload)
 
 
 def test_create_crop_success_binds_owner_and_coordinates(monkeypatch):
@@ -184,7 +198,7 @@ def test_create_crop_success_binds_owner_and_coordinates(monkeypatch):
         latitude=14.0833,
         longitude=-86.5833,
     )
-    result = service.create_crop(fake, user=user, payload=payload)
+    result = service.create_crop(as_session(fake), user=as_user(user), payload=payload)
 
     assert result.id == created.id
     assert result.owner_id == user.id
@@ -207,11 +221,34 @@ def test_list_crops_maps_latitude_longitude_to_float(monkeypatch):
         lambda db, **kwargs: [row],
     )
 
-    result = service.list_crops(SimpleNamespace(), user=user)
+    result = service.list_crops(as_session(SimpleNamespace()), user=as_user(user))
 
     assert len(result) == 1
     assert isinstance(result[0].latitude, float)
     assert result[0].latitude == pytest.approx(14.0833)
+
+
+# ---------------------------------------------------------------------------
+# service.list_crop_types
+# ---------------------------------------------------------------------------
+
+
+def test_list_crop_types_maps_catalog(monkeypatch):
+    rows = [
+        SimpleNamespace(id=1, code="maize", name_es="Maíz", scientific_name="Zea mays"),
+        SimpleNamespace(id=2, code="bean", name_es="Frijol", scientific_name=None),
+    ]
+    monkeypatch.setattr(
+        service.repository,
+        "list_crop_types",
+        lambda db: rows,
+    )
+
+    result = service.list_crop_types(as_session(SimpleNamespace()))
+
+    assert [item.code for item in result] == ["maize", "bean"]
+    assert result[0].name_es == "Maíz"
+    assert result[1].scientific_name is None
 
 
 # ---------------------------------------------------------------------------
@@ -233,13 +270,14 @@ def client(monkeypatch):
     api.dependency_overrides[get_current_user] = lambda: user
 
     with TestClient(api) as test_client:
-        test_client.app.state.fake_db = fake_db
-        test_client.app.state.user = user
+        app_state = cast(Any, test_client.app).state
+        app_state.fake_db = fake_db
+        app_state.user = user
         yield test_client
 
 
 def test_create_crop_endpoint(client, monkeypatch):
-    user = client.app.state.user
+    user = cast(Any, client.app).state.user
     created = make_crop_row(owner_id=user.id, name="Lote Norte")
     monkeypatch.setattr(
         service.repository,
@@ -278,8 +316,45 @@ def test_create_crop_endpoint_validates_coordinates(client):
     assert response.status_code == 422
 
 
+def test_list_crop_types_endpoint(client, monkeypatch):
+    rows = [
+        SimpleNamespace(id=1, code="maize", name_es="Maíz", scientific_name="Zea mays"),
+        SimpleNamespace(id=2, code="bean", name_es="Frijol", scientific_name=None),
+    ]
+    monkeypatch.setattr(
+        service.repository,
+        "list_crop_types",
+        lambda db: rows,
+    )
+
+    response = client.get("/api/v1/crop-types")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert isinstance(body, list)
+    assert body[0] == {
+        "id": 1,
+        "code": "maize",
+        "name_es": "Maíz",
+        "scientific_name": "Zea mays",
+    }
+    assert body[1]["scientific_name"] is None
+
+
+def test_list_crop_types_requires_auth():
+    api = FastAPI()
+    register_exception_handlers(api)
+    api.include_router(router, prefix="/api/v1")
+    api.dependency_overrides[get_db] = lambda: FakeDB()
+
+    with TestClient(api) as test_client:
+        response = test_client.get("/api/v1/crop-types")
+
+    assert response.status_code == 401
+
+
 def test_list_crops_endpoint(client, monkeypatch):
-    user = client.app.state.user
+    user = cast(Any, client.app).state.user
     row = make_crop_row(owner_id=user.id, name="Lote Norte")
     monkeypatch.setattr(
         service.repository,
