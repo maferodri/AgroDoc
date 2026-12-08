@@ -29,7 +29,8 @@
         {
           "cameraPermission": "AgroDoc usa la cámara para fotografiar tus cultivos."
         }
-      ]
+      ],
+      "expo-notifications"
     ]
   }
 }
