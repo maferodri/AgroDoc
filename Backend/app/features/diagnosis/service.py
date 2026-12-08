@@ -12,6 +12,7 @@ Reglas del slice:
 
 import uuid
 from decimal import Decimal
+from typing import TYPE_CHECKING, cast
 
 from sqlalchemy.orm import Session
 
@@ -25,6 +26,9 @@ from app.features.diagnosis.schemas import (
     TreatmentResponse,
 )
 from app.shared.schemas import ModuleHealth
+
+if TYPE_CHECKING:  # pragma: no cover - solo para anotaciones
+    from app.features.consultations.schemas import DiagnosisSnapshot
 
 MODULE = "diagnosis"
 
@@ -161,7 +165,9 @@ def create_diagnosis(
 
         consultation = consultations_service.create_consultation(
             db,
-            diagnosis=diagnosis,
+            # El ORM expone los mismos atributos que el protocolo, pero mypy no
+            # puede verificarlo por los descriptores `Mapped[...]`.
+            diagnosis=cast("DiagnosisSnapshot", diagnosis),
             requester_id=user_id,
         )
         repository.set_consultation_id(
