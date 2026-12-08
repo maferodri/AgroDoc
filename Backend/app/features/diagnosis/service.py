@@ -19,10 +19,12 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.exceptions import NotFoundError
 from app.features.diagnosis import repository, storage
-from app.features.diagnosis.models import Diagnosis, Treatment
+from app.features.diagnosis.models import Diagnosis, Pest, Treatment
 from app.features.diagnosis.schemas import (
     DiagnosisListItem,
     DiagnosisResponse,
+    PestDetailResponse,
+    PestResponse,
     TreatmentResponse,
 )
 from app.shared.schemas import ModuleHealth
@@ -210,6 +212,47 @@ def list_diagnoses(
         crop_id=crop_id,
     )
     return [_to_list_item(diagnosis) for diagnosis in diagnoses]
+
+
+def _to_pest_response(pest: Pest) -> PestResponse:
+    # El modelo permite nulos, pero el contrato y el frontend esperan strings.
+    return PestResponse(
+        id=pest.id,
+        code=pest.code,
+        model_label=pest.model_label,
+        common_name=pest.common_name,
+        category=pest.category or "",
+        symptoms=pest.symptoms or "",
+    )
+
+
+def list_pests(
+    db: Session,
+    *,
+    crop_type_code: str | None = None,
+) -> list[PestResponse]:
+    """Catálogo de plagas, opcionalmente filtrado por tipo de cultivo."""
+    pests = repository.list_pests(db, crop_type_code=crop_type_code)
+    return [_to_pest_response(pest) for pest in pests]
+
+
+def get_pest_detail(db: Session, *, pest_id: int) -> PestDetailResponse:
+    """Detalle de una plaga con tratamientos curativos y prevenciones separados.
+
+    Ambos grupos se ordenan por prioridad (alta → media → baja). Lanza
+    `NotFoundError` si la plaga no existe.
+    """
+    pest = repository.get_pest(db, pest_id=pest_id)
+    if pest is None:
+        raise NotFoundError("Plaga no encontrada.")
+
+    curatives, preventions = _split_treatments(pest.treatments)
+    base = _to_pest_response(pest)
+    return PestDetailResponse(
+        **base.model_dump(),
+        treatments=[_to_treatment_response(t) for t in _sorted_treatments(curatives)],
+        preventions=[_to_treatment_response(t) for t in _sorted_treatments(preventions)],
+    )
 
 
 def set_consultation_id(

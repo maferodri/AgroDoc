@@ -15,7 +15,7 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from app.features.diagnosis.models import Diagnosis, Pest
+from app.features.diagnosis.models import Diagnosis, Pest, PestCrop
 
 
 def get_diagnosis_for_user(
@@ -52,6 +52,24 @@ def get_diagnosis_by_id(db: Session, *, diagnosis_id: uuid.UUID) -> Diagnosis | 
 def get_pest_by_model_label(db: Session, *, model_label: str) -> Pest | None:
     """Plaga cuya clase coincide con la etiqueta que devuelve el modelo. `None` si no existe."""
     return db.scalar(select(Pest).where(Pest.model_label == model_label))
+
+
+def list_pests(db: Session, *, crop_type_code: str | None = None) -> list[Pest]:
+    """Catálogo de plagas, opcionalmente filtrado por tipo de cultivo.
+
+    Orden estable por nombre común para que el selector del cliente no cambie
+    entre llamadas.
+    """
+    query = select(Pest)
+    if crop_type_code is not None:
+        query = query.join(PestCrop).where(PestCrop.crop_type_code == crop_type_code)
+    query = query.order_by(Pest.common_name, Pest.id)
+    return list(db.scalars(query))
+
+
+def get_pest(db: Session, *, pest_id: int) -> Pest | None:
+    """Plaga con sus tratamientos precargados. `None` si no existe."""
+    return db.scalar(select(Pest).options(selectinload(Pest.treatments)).where(Pest.id == pest_id))
 
 
 def create_diagnosis(

@@ -15,7 +15,12 @@ from app.features.auth.dependency import get_current_user
 from app.features.auth.models import User
 from app.features.crops import service as crops_service
 from app.features.diagnosis import service
-from app.features.diagnosis.schemas import DiagnosisListItem, DiagnosisResponse
+from app.features.diagnosis.schemas import (
+    DiagnosisListItem,
+    DiagnosisResponse,
+    PestDetailResponse,
+    PestResponse,
+)
 from app.shared.schemas import ModuleHealth
 
 router = APIRouter(tags=["diagnosis"])
@@ -84,3 +89,28 @@ def get_diagnosis(
 
 # Próximos endpoints del slice (ver contrato):
 #   GET /pests, GET /pests/{id}
+
+
+@router.get(
+    "/pests",
+    response_model=list[PestResponse],
+    summary="Listar catálogo de plagas",
+)
+def list_pests(
+    crop_type_code: str | None = None,
+    db: Session = Depends(get_db),
+) -> list[PestResponse]:
+    # Catálogo público: el frontend lo consulta sin token.
+    return service.list_pests(db, crop_type_code=crop_type_code)
+
+
+@router.get(
+    "/pests/{id}",
+    response_model=PestDetailResponse,
+    summary="Detalle de plaga con sus tratamientos",
+)
+def get_pest(
+    id: int,
+    db: Session = Depends(get_db),
+) -> PestDetailResponse:
+    return service.get_pest_detail(db, pest_id=id)
