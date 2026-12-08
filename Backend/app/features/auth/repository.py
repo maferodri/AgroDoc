@@ -95,6 +95,12 @@ def list_users(
     return list(db.scalars(stmt))
 
 
+def count_users_by_plan(db: Session) -> dict[str, int]:
+    """Usuarios agrupados por plan."""
+    rows = db.execute(select(User.plan, func.count()).group_by(User.plan)).all()
+    return {plan: total for plan, total in rows}
+
+
 def list_agronomists(db: Session, *, available_only: bool) -> list[User]:
     """Usuarios con rol agronomist activos, con su perfil cargado."""
     stmt = (
