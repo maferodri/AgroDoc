@@ -722,6 +722,9 @@ paths:
       tags:
         - crops
       summary: Listar cultivos del usuario
+      description: |
+        Por defecto excluye los cultivos con `status=discarded` (borrado lógico).
+        Para verlos, envía `?status=discarded`.
       security:
         - BearerAuth: []
       operationId: listCrops
@@ -735,6 +738,7 @@ paths:
         - name: status
           in: query
           required: false
+          description: Sin valor excluye los descartados.
           schema:
             type: string
             enum: [active, harvested, discarded]
