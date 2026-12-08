@@ -64,6 +64,19 @@ def create_crop(
     return service.create_crop(db, user=user, payload=payload)
 
 
+@router.get(
+    "/crops/{id}",
+    response_model=CropResponse,
+    summary="Obtener detalle de un cultivo",
+)
+def get_crop(
+    id: UUID,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> CropResponse:
+    return service.get_crop(db, crop_id=id, user=user)
+
+
 # Próximos endpoints del slice (ver contrato):
-#   GET/PATCH/DELETE /crops/{id}, GET/POST /crops/{id}/events
+#   PATCH/DELETE /crops/{id}, GET/POST /crops/{id}/events
 #   GET/POST /farms
