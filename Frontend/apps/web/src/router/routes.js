@@ -11,6 +11,9 @@ export const ROUTES = {
     farmerLobby: '/agricultor',
     agronomistLobby: '/agronomo',
     adminLobby: '/admin',
+    adminDashboard: '/admin/dashboard',
+    adminUsers: '/admin/users',
+    adminSubscriptions: '/admin/subscriptions',
 };
 
 /** Lobby inicial según el rol devuelto por el backend. */

@@ -130,6 +130,45 @@ export async function mockApi(page) {
                 : json({ error: 'UNAUTHORIZED', message: 'Sesión' }, 401);
         }
 
+        if (path === '/admin/metrics' && method === 'GET') {
+            return json({
+                diagnoses_by_day: [
+                    { date: '2026-01-13', count: 13 },
+                    { date: '2026-01-14', count: 15 },
+                    { date: '2026-01-15', count: 11 },
+                ],
+                low_confidence_pct: 0.18,
+                consultations_by_status: [
+                    { status: 'open', count: 4 },
+                    { status: 'assigned', count: 7 },
+                    { status: 'answered', count: 5 },
+                    { status: 'closed', count: 12 },
+                    { status: 'cancelled', count: 1 },
+                ],
+                model_precision: 0.87,
+                users_by_plan: [
+                    { plan: 'basic', count: 120 },
+                    { plan: 'premium', count: 30 },
+                ],
+            });
+        }
+
+        if (path.startsWith('/admin/agronomists/') && method === 'PATCH') {
+            const id = path.split('/').pop();
+            const changes = request.postDataJSON();
+            const user = currentUsers.find((candidate) => candidate.id === id);
+
+            return json({
+                ...user,
+                role: 'agronomist',
+                profile: {
+                    user_id: id,
+                    is_available: true,
+                    ...changes,
+                },
+            });
+        }
+
         if (path === '/admin/users' && method === 'GET') {
             return json(currentUsers);
         }

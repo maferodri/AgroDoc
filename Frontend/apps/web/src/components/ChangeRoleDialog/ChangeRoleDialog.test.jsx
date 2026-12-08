@@ -1,7 +1,7 @@
 /**
  * Documento: pruebas del diálogo de cambio de rol.
- * Verifican la lista de roles, el rol de agrónomo deshabilitado y la
- * confirmación del rol elegido.
+ * Verifican la lista de roles, que todos estén habilitados y la confirmación
+ * del rol elegido.
  */
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
@@ -39,7 +39,7 @@ function ControlledDialog({ onConfirm, role = farmer.role }) {
 }
 
 describe('ChangeRoleDialog', () => {
-    it('muestra los roles y deja agrónomo deshabilitado', () => {
+    it('muestra los roles y todos habilitados', () => {
         renderWithTheme(<ControlledDialog onConfirm={vi.fn()} />);
 
         expect(screen.getByText('Cambiar Rol')).toBeInTheDocument();
@@ -51,7 +51,7 @@ describe('ChangeRoleDialog', () => {
         ).toBeInTheDocument();
         expect(
             screen.getByRole('radio', { name: 'Agrónomo' })
-        ).toHaveAttribute('aria-disabled', 'true');
+        ).not.toHaveAttribute('aria-disabled', 'true');
     });
 
     it('confirma el rol seleccionado', () => {
