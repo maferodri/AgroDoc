@@ -345,6 +345,109 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /admin/users:
+    get:
+      tags:
+        - auth
+      summary: Listar todos los usuarios (solo administradores)
+      security:
+        - BearerAuth: []
+      operationId: listUsers
+      parameters:
+        - name: role
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [farmer, agronomist, admin]
+        - name: is_active
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: plan
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [free, premium]
+        - name: search
+          in: query
+          required: false
+          description: Busca por nombre o correo (contains, case-insensitive).
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: Lista paginada de usuarios.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/User'
+                  total:
+                    type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /admin/users/{user_id}:
+    patch:
+      tags:
+        - auth
+      summary: Activar o desactivar una cuenta (solo administradores)
+      security:
+        - BearerAuth: []
+      operationId: setUserActive
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserStatusRequest'
+      responses:
+        '200':
+          description: Usuario con el estado actualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /agronomists/me:
     get:
       tags:
@@ -399,6 +502,63 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+
+  /admin/users/{user_id}/plan:
+    patch:
+      tags:
+        - auth
+      summary: Cambiar plan de un usuario (solo administradores)
+      security:
+        - BearerAuth: []
+      operationId: updateUserPlan
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserPlanRequest'
+      responses:
+        '200':
+          description: Usuario con el plan actualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/metrics:
+    get:
+      tags:
+        - auth
+      summary: Métricas globales (solo administradores)
+      security:
+        - BearerAuth: []
+      operationId: getAdminMetrics
+      responses:
+        '200':
+          description: Métricas agregadas del sistema.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminMetricsResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   /admin/agronomists/{agronomist_id}:
     patch:
@@ -1758,7 +1918,7 @@ components:
           nullable: true
         image_path:
           type: string
-          example: /storage/diagnoses/2026/10/img_98123.jpg
+          example: /media/diagnoses/2026/12/img_98123.jpg
         model_version:
           type: string
           example: v1.2.0

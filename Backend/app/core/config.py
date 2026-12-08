@@ -58,6 +58,12 @@ class Settings(BaseSettings):
     model_path: str = "/models/model.onnx"
     confidence_threshold: float = 0.70
 
+    # Almacenamiento de imágenes: se guardan en `storage/` (en disco) y se
+    # sirven por HTTP bajo `/media` (ver `app.main` y el volumen de compose).
+    # En Docker el compose lo sobrescribe a `/code/storage`.
+    storage_dir: str = "storage"
+    media_url_path: str = "/media"
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]

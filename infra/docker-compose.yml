@@ -29,6 +29,7 @@ services:
       CORS_ORIGINS: "${CORS_ORIGINS:-http://localhost:5173,http://localhost:3000}"
       MODEL_PATH: "${MODEL_PATH:-/models/model.onnx}"
       CONFIDENCE_THRESHOLD: "${CONFIDENCE_THRESHOLD:-0.70}"
+      STORAGE_DIR: "${STORAGE_DIR:-/code/storage}"
       ENVIRONMENT: "${ENVIRONMENT:-development}"
       ACCESS_TOKEN_EXPIRE_MINUTES: "${ACCESS_TOKEN_EXPIRE_MINUTES:-60}"
       REFRESH_TOKEN_EXPIRE_DAYS: "${REFRESH_TOKEN_EXPIRE_DAYS:-7}"
@@ -46,6 +47,7 @@ services:
     volumes:
       - ../Backend:/code:z
       - ../ml/export:/models:ro
+      - storage:/code/storage
     depends_on:
       postgres: { condition: service_healthy }
 
@@ -96,3 +98,4 @@ networks:
 
 volumes:
   pgdata:
+  storage:
