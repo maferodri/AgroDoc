@@ -27,8 +27,6 @@ export {
 } from './admin/hooks/useAdminUsers.js';
 export { cropResponseSchema, cropSchema } from './crops/schemas/cropSchemas.js';
 export {
-    consultationListSchema,
-    consultationSchema,
     createConsultationSchema,
     diagnosisRequestSchema,
     diagnosisSchema,
@@ -37,15 +35,51 @@ export {
 export {
     analyzeDiagnosis,
     createConsultation,
-    listConsultations,
     predictImage,
 } from './diagnosis/api/diagnosisApi.js';
 export {
     useAnalyzeDiagnosis,
-    useConsultations,
     useCreateConsultation,
     usePredictImage,
 } from './diagnosis/hooks/useDiagnosis.js';
+// Consultas del agrónomo (bandeja, detalle, historial y conversación).
+// Los nombres chocaban con el feature de diagnóstico; aquí manda el contrato
+// real del backend (`ConsultationListItem` / `ConsultationDetail`).
+export {
+    confidenceLevel,
+    confidencePercent,
+    consultationDetailSchema,
+    consultationListItemSchema,
+    consultationListItemsSchema,
+    consultationStatusSchema,
+    cropDetailSchema,
+    cropRefSchema,
+    getConsultation,
+    getCrop,
+    getPest,
+    humanizeLabel,
+    imageSource,
+    listConsultationMessages,
+    listConsultations,
+    listPests,
+    pendingConsultations,
+    pestDetailSchema,
+    pestListSchema,
+    pestSchema,
+    treatmentSchema,
+    updateConsultationSchema,
+    byOldest,
+    byUrgency,
+    useConsultationDetail,
+    useConsultationMessages,
+    useConsultations,
+    useCrop,
+    usePest,
+    usePests,
+    useSendMessage,
+    useUpdateConsultation,
+} from './consultations/index.js';
+export { consultationKeys } from './consultations/hooks/queryKeys.js';
 export { DiagnosisResult } from './diagnosis/components/DiagnosisResult.jsx';
 export {
     PAYMENT_CURRENCIES,

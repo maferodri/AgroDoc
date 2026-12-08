@@ -69,8 +69,9 @@ services:
     ports: ["3000:5173"]
     environment:
       VITE_API_URL: http://localhost:8000/api/v1
-      # Mock temporal de métricas admin hasta que exista GET /admin/metrics.
-      VITE_USE_ADMIN_MOCKS: "${VITE_USE_ADMIN_MOCKS:-true}"
+      # Mocks de dev apagados por defecto: la web usa el backend real.
+      # Ponlo en true solo para recorrer los portales sin backend.
+      VITE_USE_ADMIN_MOCKS: "${VITE_USE_ADMIN_MOCKS:-false}"
     volumes:
       - ../Frontend:/app:z
       - /app/node_modules

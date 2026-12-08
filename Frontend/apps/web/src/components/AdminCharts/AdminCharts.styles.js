@@ -16,6 +16,13 @@ export const getStyles = ({ colors, spacing, radius, shadow, typography }) =>
             boxShadow: `${shadow.card.offsetX}px ${shadow.card.offsetY}px ${shadow.card.blur}px ${shadow.card.spread}px ${shadow.card.color}`,
         },
         heading: {
+            flexDirection: 'row',
+            alignItems: 'flex-start',
+            justifyContent: 'space-between',
+            gap: spacing.sm,
+        },
+        headingText: {
+            flexShrink: 1,
             gap: spacing.xs,
         },
         title: {

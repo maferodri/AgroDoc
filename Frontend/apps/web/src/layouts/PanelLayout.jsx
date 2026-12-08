@@ -12,18 +12,21 @@ import { SidebarNav } from '../components/SidebarNav';
 import { ROUTES } from '../router/routes';
 import { getStyles } from './PanelLayout.styles';
 
-/** Secciones del panel admin y la ruta que activa cada una. */
-const ADMIN_SECTIONS = [
-    { key: 'dashboard', path: ROUTES.adminDashboard },
-    { key: 'users', path: ROUTES.adminUsers },
-    { key: 'subscriptions', path: ROUTES.adminSubscriptions },
-];
+/** Secciones de cada portal y la ruta que activa cada una. */
+const PANEL_SECTIONS = {
+    admin: [
+        { key: 'dashboard', path: ROUTES.adminDashboard },
+        { key: 'users', path: ROUTES.adminUsers },
+        { key: 'subscriptions', path: ROUTES.adminSubscriptions },
+    ],
+    agronomist: [{ key: 'inbox', path: ROUTES.agronomistInbox }],
+};
 
 /** Secciones aún sin pantalla. */
 const DISABLED_KEYS = ['settings'];
 
 /**
- * @param {'farmer'|'admin'} [variant] Portal de la barra lateral.
+ * @param {'admin'|'agronomist'} [variant] Portal de la barra lateral.
  */
 export function PanelLayout({ variant = 'admin' }) {
     const theme = useTheme();
@@ -32,13 +35,14 @@ export function PanelLayout({ variant = 'admin' }) {
     const location = useLocation();
     const logout = useLogout();
     const [logoutOpen, setLogoutOpen] = useState(false);
+    const sections = PANEL_SECTIONS[variant] ?? PANEL_SECTIONS.admin;
 
     const activeKey =
-        ADMIN_SECTIONS.find(({ path }) => location.pathname.startsWith(path))
-            ?.key ?? 'dashboard';
+        sections.find(({ path }) => location.pathname.startsWith(path))?.key ??
+        sections[0].key;
 
     const handleSelect = (key) => {
-        const section = ADMIN_SECTIONS.find((item) => item.key === key);
+        const section = sections.find((item) => item.key === key);
 
         if (section) {
             navigate(section.path);
@@ -58,7 +62,7 @@ export function PanelLayout({ variant = 'admin' }) {
             </View>
 
             <ScrollView
-                testID="admin-dashboard"
+                testID={`${variant}-panel`}
                 style={styles.main}
                 contentContainerStyle={styles.content}
             >

@@ -150,9 +150,212 @@ INSERT INTO consultation_messages (
 )
 ON CONFLICT (id) DO NOTHING;
 
+-- ---------------------------------------------------------------------------
+-- Datos extra para ver la bandeja con variedad (idempotente).
+-- ---------------------------------------------------------------------------
+
+-- Más cultivos para que las consultas muestren distinto tipo y lote.
+INSERT INTO crops (
+    id, owner_id, farm_id, crop_type_id, name, planted_on, growth_stage,
+    status, latitude, longitude
+)
+SELECT
+    'eeeeeeee-0000-0000-0000-000000000020',
+    'bbbbbbbb-0000-0000-0000-000000000002',
+    'dddddddd-0000-0000-0000-000000000004',
+    ct.id,
+    'Lote Sur',
+    DATE '2026-05-10',
+    'vegetativo',
+    'active',
+    15.510000,
+    -88.010000
+FROM crop_types ct
+WHERE ct.code = 'maize'
+ON CONFLICT DO NOTHING;
+
+INSERT INTO crops (
+    id, owner_id, farm_id, crop_type_id, name, planted_on, growth_stage,
+    status, latitude, longitude
+)
+SELECT
+    'eeeeeeee-0000-0000-0000-000000000021',
+    'bbbbbbbb-0000-0000-0000-000000000002',
+    'dddddddd-0000-0000-0000-000000000004',
+    ct.id,
+    'Lote Este',
+    DATE '2026-06-20',
+    'floración',
+    'active',
+    15.498000,
+    -88.040000
+FROM crop_types ct
+WHERE ct.code = 'bean'
+ON CONFLICT DO NOTHING;
+
+-- Diagnósticos: baja, media y alta confianza, en cultivos distintos.
+INSERT INTO diagnoses (
+    id, user_id, crop_id, image_path, model_version, predicted_label,
+    pest_id, confidence, threshold_used, top_k
+)
+SELECT
+    'ffffffff-0000-0000-0000-000000000010',
+    'bbbbbbbb-0000-0000-0000-000000000002',
+    'eeeeeeee-0000-0000-0000-000000000020',
+    'diagnoses/demo-maiz.jpg',
+    'demo-v1',
+    p.model_label,
+    p.id,
+    0.3100,
+    0.7000,
+    '[{"label": "maiz_cogollero", "confidence": 0.31}]'::jsonb
+FROM pests p
+WHERE p.code = 'maiz_cogollero'
+ON CONFLICT DO NOTHING;
+
+INSERT INTO diagnoses (
+    id, user_id, crop_id, image_path, model_version, predicted_label,
+    pest_id, confidence, threshold_used, top_k
+)
+SELECT
+    'ffffffff-0000-0000-0000-000000000011',
+    'bbbbbbbb-0000-0000-0000-000000000002',
+    'eeeeeeee-0000-0000-0000-000000000021',
+    'diagnoses/demo-frijol.jpg',
+    'demo-v1',
+    p.model_label,
+    p.id,
+    0.6300,
+    0.7000,
+    '[{"label": "frijol_roya", "confidence": 0.63}]'::jsonb
+FROM pests p
+WHERE p.code = 'frijol_roya'
+ON CONFLICT DO NOTHING;
+
+INSERT INTO diagnoses (
+    id, user_id, crop_id, image_path, model_version, predicted_label,
+    pest_id, confidence, threshold_used, top_k
+)
+SELECT
+    'ffffffff-0000-0000-0000-000000000012',
+    'bbbbbbbb-0000-0000-0000-000000000002',
+    'eeeeeeee-0000-0000-0000-000000000005',
+    'diagnoses/demo-cafe.jpg',
+    'demo-v1',
+    p.model_label,
+    p.id,
+    0.8800,
+    0.7000,
+    '[{"label": "cafe_roya", "confidence": 0.88}]'::jsonb
+FROM pests p
+WHERE p.code = 'cafe_roya'
+ON CONFLICT DO NOTHING;
+
+-- Consultas asignadas al agrónomo (aparecen en la bandeja).
+INSERT INTO consultations (
+    id, diagnosis_id, requester_id, agronomist_id, status,
+    image_path, model_label, model_confidence
+)
+SELECT
+    '99999999-0000-0000-0000-000000000010',
+    d.id,
+    d.user_id,
+    'cccccccc-0000-0000-0000-000000000003',
+    'assigned',
+    d.image_path,
+    d.predicted_label,
+    d.confidence
+FROM diagnoses d
+WHERE d.id = 'ffffffff-0000-0000-0000-000000000010'
+ON CONFLICT DO NOTHING;
+
+INSERT INTO consultations (
+    id, diagnosis_id, requester_id, agronomist_id, status,
+    image_path, model_label, model_confidence
+)
+SELECT
+    '99999999-0000-0000-0000-000000000011',
+    d.id,
+    d.user_id,
+    'cccccccc-0000-0000-0000-000000000003',
+    'assigned',
+    d.image_path,
+    d.predicted_label,
+    d.confidence
+FROM diagnoses d
+WHERE d.id = 'ffffffff-0000-0000-0000-000000000011'
+ON CONFLICT DO NOTHING;
+
+-- Consulta ya resuelta: aparece en el historial del agrónomo.
+INSERT INTO consultations (
+    id, diagnosis_id, requester_id, agronomist_id, status,
+    image_path, model_label, model_confidence, verified_label, model_was_correct
+)
+SELECT
+    '99999999-0000-0000-0000-000000000012',
+    d.id,
+    d.user_id,
+    'cccccccc-0000-0000-0000-000000000003',
+    'closed',
+    d.image_path,
+    d.predicted_label,
+    d.confidence,
+    'cafe_roya',
+    true
+FROM diagnoses d
+WHERE d.id = 'ffffffff-0000-0000-0000-000000000012'
+ON CONFLICT DO NOTHING;
+
+-- Vínculo inverso diagnóstico -> consulta de los casos nuevos.
+UPDATE diagnoses d
+SET consultation_id = c.id
+FROM consultations c
+WHERE c.diagnosis_id = d.id
+  AND d.id IN (
+      'ffffffff-0000-0000-0000-000000000010',
+      'ffffffff-0000-0000-0000-000000000011',
+      'ffffffff-0000-0000-0000-000000000012'
+  );
+
+-- Mensajes: cada caso con su conversación inicial.
+INSERT INTO consultation_messages (
+    id, consultation_id, author_id, author_role, body
+) VALUES
+    (
+        '88888888-0000-0000-0000-000000000010',
+        '99999999-0000-0000-0000-000000000010',
+        'bbbbbbbb-0000-0000-0000-000000000002',
+        'farmer',
+        'El maíz del lote sur tiene larvas en el cogollo. ¿Qué recomienda?'
+    ),
+    (
+        '88888888-0000-0000-0000-000000000011',
+        '99999999-0000-0000-0000-000000000011',
+        'bbbbbbbb-0000-0000-0000-000000000002',
+        'farmer',
+        'Aparecieron manchas rojizas en las hojas del frijol.'
+    ),
+    (
+        '88888888-0000-0000-0000-000000000012',
+        '99999999-0000-0000-0000-000000000012',
+        'bbbbbbbb-0000-0000-0000-000000000002',
+        'farmer',
+        'La roya ya está en varias matas del lote norte.'
+    ),
+    (
+        '88888888-0000-0000-0000-000000000013',
+        '99999999-0000-0000-0000-000000000012',
+        'cccccccc-0000-0000-0000-000000000003',
+        'agronomist',
+        'Aplica fungicida a base de cobre y retira las hojas afectadas.'
+    )
+ON CONFLICT (id) DO NOTHING;
+
 COMMIT;
 
 -- Resumen de lo creado.
 SELECT id, email, role FROM users WHERE email LIKE '%@demo.com' ORDER BY role;
-SELECT id, status, agronomist_id FROM consultations
-WHERE id = '99999999-0000-0000-0000-000000000007';
+SELECT id, status, model_confidence, verified_label
+FROM consultations
+WHERE agronomist_id = 'cccccccc-0000-0000-0000-000000000003'
+ORDER BY created_at;

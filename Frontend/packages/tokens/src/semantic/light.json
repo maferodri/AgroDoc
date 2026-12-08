@@ -23,8 +23,8 @@
         "cardPadding": { "value": "{spacing.md}" },
         "sectionGap": { "value": "{spacing.lg}" },
         "inputGap": { "value": "{spacing.sm}" },
-        "buttonX": { "value": "{spacing.lg}" },
-        "buttonY": { "value": "{spacing.sm}" }
+        "buttonX": { "value": "{spacing.md}" },
+        "buttonY": { "value": "{spacing.xs}" }
     },
     "size": {
         "avatarSm": { "value": "40" },
@@ -78,7 +78,7 @@
             "lineHeight": { "value": "{typography.lineHeight.normal}" }
         },
         "button": {
-            "fontSize": { "value": "{typography.fontSize.lg}" },
+            "fontSize": { "value": "{typography.fontSize.base}" },
             "fontWeight": { "value": "{typography.fontWeight.medium}" }
         }
     }

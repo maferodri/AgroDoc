@@ -44,14 +44,17 @@ const pixel =
 const consultations = [
     {
         id: '66666666-6666-4666-8666-666666666666',
-        farmer_name: 'María Agricultora',
+        requester_id: users.farmer.id,
+        requester_name: users.farmer.full_name,
+        agronomist_id: users.agronomist.id,
+        status: 'assigned',
         image_url: pixel,
-        status: 'pending',
-        diagnosis: {
-            disease_name: 'Mancha foliar del maíz',
-            confidence: 91.6,
-        },
+        model_label: 'maize_leaf_spot',
+        model_confidence: 0.928,
+        confidence_percent: 93,
         created_at: '2026-01-15T10:00:00.000Z',
+        verified_label: null,
+        crop: { crop_type: 'Maíz', lot: 'Lote Norte' },
     },
 ];
 
