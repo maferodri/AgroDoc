@@ -523,20 +523,25 @@ def test_create_manual_consultation_rechaza_diagnostico_ya_escalado(
 
 
 def test_create_manual_consultation_sin_setter_de_diagnosis_continua(
-    fake_db, manual_diagnosis, created, no_existing, assignment, monkeypatch, caplog
+    fake_db, manual_diagnosis, created, no_existing, assignment, monkeypatch
 ) -> None:
     monkeypatch.delattr(diagnosis_service, "set_consultation_id", raising=False)
+    logged: list[str] = []
+    monkeypatch.setattr(
+        service.logger,
+        "warning",
+        lambda message, *args: logged.append(message % args),
+    )
 
-    with caplog.at_level("WARNING"):
-        result = service.create_manual_consultation(
-            fake_db,
-            requester=_user("farmer"),
-            diagnosis_id=manual_diagnosis.id,
-        )
+    result = service.create_manual_consultation(
+        fake_db,
+        requester=_user("farmer"),
+        diagnosis_id=manual_diagnosis.id,
+    )
 
     assert result.status == "open"
     assert fake_db.commits == 1
-    assert "set_consultation_id" in caplog.text
+    assert "set_consultation_id" in logged[0]
 
 
 # ---------------------------------------------------------------------------
