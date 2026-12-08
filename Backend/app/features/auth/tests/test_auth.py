@@ -1407,9 +1407,7 @@ def test_create_user_endpoint_forbids_non_admin(client, make_user, monkeypatch) 
     assert response.status_code == 403
 
 
-def test_create_user_endpoint_duplicate_email_returns_409(
-    client, make_user, monkeypatch
-) -> None:
+def test_create_user_endpoint_duplicate_email_returns_409(client, make_user, monkeypatch) -> None:
     admin = make_user(email="admin@example.com", role="admin")
     existing = make_user(email="nuevo@example.com")
 
