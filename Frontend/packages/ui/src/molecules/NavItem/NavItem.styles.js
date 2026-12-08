@@ -14,8 +14,8 @@ export const getStyles = ({ colors, spacing, radius, typography }) =>
             alignItems: 'center',
             alignSelf: 'stretch',
             gap: spacing.sm,
-            paddingVertical: spacing.sm,
-            paddingHorizontal: spacing.md,
+            paddingVertical: spacing.xs,
+            paddingHorizontal: spacing.sm,
             borderRadius: radius.button,
         },
         containerMobile: {
@@ -32,8 +32,8 @@ export const getStyles = ({ colors, spacing, radius, typography }) =>
             opacity: 0.85,
         },
         label: {
-            fontSize: typography.button.fontSize,
-            fontWeight: typography.button.fontWeight,
+            fontSize: typography.body.fontSize,
+            fontWeight: typography.label.fontWeight,
         },
         labelMobile: {
             fontSize: typography.caption.fontSize,

@@ -10,6 +10,7 @@ export const ROUTES = {
     playground: '/playground',
     farmerLobby: '/agricultor',
     agronomistLobby: '/agronomo',
+    agronomistInbox: '/agronomo/bandeja',
     adminLobby: '/admin',
     adminDashboard: '/admin/dashboard',
     adminUsers: '/admin/users',

@@ -19,7 +19,7 @@ import {
     XAxis,
     YAxis,
 } from 'recharts';
-import { Text, useTheme } from '@agrodoc/ui';
+import { Badge, Text, useTheme } from '@agrodoc/ui';
 import { getStyles } from './AdminCharts.styles';
 
 const MONTHS = [
@@ -53,20 +53,31 @@ function formatDay(value) {
     return `${String(date.getUTCDate()).padStart(2, '0')} ${MONTHS[date.getUTCMonth()]}`;
 }
 
-/** Tarjeta con título, descripción, gráfico y resumen textual. */
-function ChartCard({ title, subtitle, summary, children }) {
+/**
+ * Tarjeta con título, descripción, gráfico y resumen textual.
+ *
+ * @param {string} title Título del gráfico.
+ * @param {string} [subtitle] Nota bajo el título.
+ * @param {string} summary Resumen para lectores de pantalla.
+ * @param {React.ReactNode} [action] Controles a la derecha del título.
+ * @param {React.ReactNode} children Gráfico o estado vacío.
+ */
+function ChartCard({ title, subtitle, summary, action, children }) {
     const theme = useTheme();
     const styles = useMemo(() => getStyles(theme), [theme]);
 
     return (
         <View style={styles.card}>
             <View style={styles.heading}>
-                <Text style={styles.title}>{title}</Text>
-                {subtitle ? (
-                    <Text variant="caption" color="notselected">
-                        {subtitle}
-                    </Text>
-                ) : null}
+                <View style={styles.headingText}>
+                    <Text style={styles.title}>{title}</Text>
+                    {subtitle ? (
+                        <Text variant="caption" color="notselected">
+                            {subtitle}
+                        </Text>
+                    ) : null}
+                </View>
+                {action}
             </View>
 
             <View
@@ -213,6 +224,11 @@ export function ConsultationsStatusChart({ data = [] }) {
             title="Consultas por estado"
             subtitle="Casos escalados a agrónomos"
             summary={summary}
+            action={
+                total > 0 ? (
+                    <Badge>{`${total} ${total === 1 ? 'caso' : 'casos'}`}</Badge>
+                ) : null
+            }
         >
             {rows.length === 0 ? (
                 <Text color="notselected">Sin datos todavía.</Text>
@@ -247,7 +263,15 @@ export function ConsultationsStatusChart({ data = [] }) {
                                 fontSize: 12,
                             }}
                         />
-                        <Bar dataKey="count" radius={[6, 6, 0, 0]}>
+                        <Bar
+                            dataKey="count"
+                            radius={[6, 6, 0, 0]}
+                            label={{
+                                position: 'top',
+                                fill: theme.colors.text,
+                                fontSize: 12,
+                            }}
+                        >
                             {rows.map((row) => (
                                 <Cell key={row.status} fill={row.fill} />
                             ))}
@@ -287,6 +311,11 @@ export function PlanDistributionChart({ data = [] }) {
             title="Usuarios por plan"
             subtitle="Distribución actual de suscripciones"
             summary={summary}
+            action={
+                total > 0 ? (
+                    <Badge>{`${total} ${total === 1 ? 'usuario' : 'usuarios'}`}</Badge>
+                ) : null
+            }
         >
             {rows.length === 0 ? (
                 <Text color="notselected">Sin datos todavía.</Text>

@@ -6,13 +6,7 @@
  */
 import { useMemo } from 'react';
 import { Image, View } from 'react-native';
-import {
-    AGRODOC_LOGO,
-    Button,
-    NavItem,
-    Text,
-    useTheme,
-} from '@agrodoc/ui';
+import { AGRODOC_LOGO, Button, NavItem, Text, useTheme } from '@agrodoc/ui';
 import { getStyles } from './SidebarNav.styles';
 
 /** Secciones y portal de cada variante de la barra. */
@@ -43,6 +37,14 @@ const SIDEBAR_VARIANTS = {
             },
         ],
     },
+    agronomist: {
+        portal: 'Portal Agrónomo',
+        defaultActiveKey: 'inbox',
+        showPremium: false,
+        navItems: [
+            { key: 'inbox', icon: 'chat', label: 'Consultas' },
+        ],
+    },
 };
 
 /** Acciones de cuenta ancladas al pie de la barra. */
@@ -51,7 +53,7 @@ const FOOTER_ITEMS = [
 ];
 
 /**
- * @param {'farmer'|'admin'} [variant] Portal que se muestra.
+ * @param {'farmer'|'admin'|'agronomist'} [variant] Portal que se muestra.
  * @param {string} [activeKey] Sección seleccionada.
  * @param {string[]} [disabledKeys] Claves de secciones y acciones bloqueadas.
  * @param {(key: string) => void} [onSelect] Cambia la sección activa.
@@ -84,13 +86,13 @@ export function SidebarNav({
                             resizeMode="contain"
                             accessibilityLabel="Logotipo de AgroDoc"
                         />
-                        <Text variant="title" color="primary">
-                            AGRODOC
-                        </Text>
+                        <View style={styles.brandText}>
+                            <Text variant="subtitle">AGRODOC</Text>
+                            <Text variant="caption" color="notselected">
+                                {config.portal}
+                            </Text>
+                        </View>
                     </View>
-                    <Text variant="body" color="notselected">
-                        {config.portal}
-                    </Text>
                 </View>
 
                 <View style={styles.nav}>

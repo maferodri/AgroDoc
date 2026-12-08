@@ -7,7 +7,24 @@ import { StyleSheet } from 'react-native';
 export const getStyles = ({ colors, spacing, radius, shadow, typography }) =>
     StyleSheet.create({
         header: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: spacing.md,
+        },
+        intro: {
+            flexShrink: 1,
             gap: spacing.xs,
+        },
+        // El botón de exportación es una acción secundaria: compacto y en negrita.
+        exportButton: {
+            paddingVertical: spacing.xs,
+            paddingHorizontal: spacing.sm,
+        },
+        exportLabel: {
+            fontSize: typography.caption.fontSize,
+            fontWeight: typography.fontWeight.bold,
         },
         kpis: {
             flexDirection: 'row',
@@ -27,7 +44,7 @@ export const getStyles = ({ colors, spacing, radius, shadow, typography }) =>
         },
         kpiLabel: {
             fontSize: typography.caption.fontSize,
-            fontWeight: typography.caption.fontWeight,
+            fontWeight: typography.fontWeight.bold,
             letterSpacing: 0.5,
             color: colors.notselected,
         },

@@ -89,13 +89,23 @@ export default function AppRouter() {
                 }
             />
             <Route
-                path={`${ROUTES.agronomistLobby}/*`}
+                path={ROUTES.agronomistLobby}
                 element={
                     <ProtectedRoute roles={['agronomist']}>
-                        <AgronomistLobby />
+                        <PanelLayout variant="agronomist" />
                     </ProtectedRoute>
                 }
-            />
+            >
+                <Route
+                    index
+                    element={<Navigate to={ROUTES.agronomistInbox} replace />}
+                />
+                <Route path="bandeja" element={<AgronomistLobby />} />
+                <Route
+                    path="*"
+                    element={<Navigate to={ROUTES.agronomistInbox} replace />}
+                />
+            </Route>
             <Route
                 path={ROUTES.adminLobby}
                 element={

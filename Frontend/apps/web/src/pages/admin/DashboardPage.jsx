@@ -6,11 +6,12 @@
 import { useMemo } from 'react';
 import { View } from 'react-native';
 import { useAdminMetrics } from '@agrodoc/features';
-import { Text, useTheme } from '@agrodoc/ui';
+import { Button, Icon, Text, useTheme } from '@agrodoc/ui';
 import {
     ConsultationsStatusChart,
     DiagnosesTrendChart,
 } from '../../components/AdminCharts/AdminCharts';
+import { exportMetricsCsv } from '../../utils/metricsCsv';
 import { getStyles } from './DashboardPage.styles';
 
 /** Convierte una proporción 0–1 en porcentaje; `null` se muestra como "—". */
@@ -47,12 +48,38 @@ export default function DashboardPage() {
 
     return (
         <>
-            <View style={styles.header}>
-                <Text variant="title">Panel de control</Text>
-                <Text variant="body" color="notselected">
-                    Estado general de diagnósticos y consultas.
-                </Text>
-            </View>
+            {metrics ? (
+                <View style={styles.header}>
+                    <View style={styles.intro}>
+                        <Text variant="title">Panel de control</Text>
+                        <Text variant="body" color="notselected">
+                            Estado general de diagnósticos y consultas.
+                        </Text>
+                    </View>
+
+                    <Button
+                        title="Exportar métricas"
+                        variant="secondary"
+                        style={styles.exportButton}
+                        labelStyle={styles.exportLabel}
+                        icon={
+                            <Icon
+                                name="download"
+                                size={theme.typography.fontSize.base}
+                                color={theme.colors.special}
+                            />
+                        }
+                        onPress={() => exportMetricsCsv(metrics)}
+                    />
+                </View>
+            ) : (
+                <View style={styles.header}>
+                    <Text variant="title">Panel de control</Text>
+                    <Text variant="body" color="notselected">
+                        Estado general de diagnósticos y consultas.
+                    </Text>
+                </View>
+            )}
 
             {metricsQuery.isLoading ? (
                 <Text color="notselected">Cargando métricas…</Text>

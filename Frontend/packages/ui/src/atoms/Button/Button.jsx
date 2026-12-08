@@ -10,6 +10,8 @@ import { getStyles } from './Button.styles';
 /**
  * @param {string} title Texto del botón.
  * @param {React.ReactNode} [icon] Icono opcional a la izquierda del texto.
+ * @param {object} [style] Estilo extra para variantes compactas.
+ * @param {object} [labelStyle] Estilo extra para el texto.
  */
 export function Button({
     title,
@@ -19,6 +21,8 @@ export function Button({
     disabled = false,
     loading = false,
     fullWidth = false,
+    style,
+    labelStyle,
 }) {
     const theme = useTheme();
     const styles = useMemo(() => getStyles(theme), [theme]);
@@ -43,6 +47,7 @@ export function Button({
                 fullWidth && styles.fullWidth,
                 pressed && styles.pressed,
                 isDisabled && styles.disabled,
+                style,
             ]}
         >
             {loading ? (
@@ -50,7 +55,13 @@ export function Button({
             ) : (
                 <>
                     {icon}
-                    <Text style={[styles.label, styles.labelVariant[variant]]}>
+                    <Text
+                        style={[
+                            styles.label,
+                            styles.labelVariant[variant],
+                            labelStyle,
+                        ]}
+                    >
                         {title}
                     </Text>
                 </>

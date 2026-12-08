@@ -67,7 +67,7 @@ export function NavItem({
         >
             <Icon
                 name={icon}
-                size={theme.typography.fontSize.xl}
+                size={theme.typography.fontSize.base}
                 color={color}
             />
             <Text

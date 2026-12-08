@@ -1,57 +1,144 @@
 /**
- * Documento: mock temporal de las métricas del panel admin en desarrollo.
- * Solo intercepta `GET /admin/metrics`; el resto de peticiones sigue yendo al
- * backend real (`onUnhandledRequest: 'bypass'`). Se activa con
- * `VITE_USE_ADMIN_MOCKS=true` hasta que el backend exponga el endpoint.
+ * Documento: mock de desarrollo del panel admin y del agrónomo.
+ * Reutiliza los handlers MSW compartidos de `@agrodoc/api/mocks/browser` (login,
+ * usuario actual, métricas) para recorrer ambos portales sin backend. Sustituye
+ * `GET /consultations` por datos con el contrato que consume la bandeja web y
+ * añade el detalle y la atención (`GET`/`PATCH /consultations/:id`) con estado
+ * mutable en memoria. Se activa con `VITE_USE_ADMIN_MOCKS=true`.
  */
-import { http, HttpResponse } from 'msw';
+import { handlers, resetMockDatabase } from '@agrodoc/api/mocks/browser';
+import { HttpResponse, http } from 'msw';
 import { setupWorker } from 'msw/browser';
-
-const ADMIN_METRICS = {
-    diagnoses_by_day: [
-        { date: '2026-12-02', count: 4 },
-        { date: '2026-12-03', count: 6 },
-        { date: '2026-12-04', count: 3 },
-        { date: '2026-12-05', count: 8 },
-        { date: '2026-12-06', count: 7 },
-        { date: '2026-12-07', count: 11 },
-        { date: '2026-12-08', count: 9 },
-        { date: '2026-12-09', count: 12 },
-        { date: '2026-12-10', count: 10 },
-        { date: '2026-12-11', count: 14 },
-        { date: '2026-12-12', count: 8 },
-        { date: '2026-12-13', count: 13 },
-        { date: '2026-12-14', count: 15 },
-        { date: '2026-12-15', count: 11 },
-    ],
-    low_confidence_pct: 0.18,
-    consultations_by_status: [
-        { status: 'open', count: 4 },
-        { status: 'assigned', count: 7 },
-        { status: 'answered', count: 5 },
-        { status: 'closed', count: 12 },
-        { status: 'cancelled', count: 1 },
-    ],
-    model_precision: 0.87,
-    users_by_plan: [
-        { plan: 'basic', count: 120 },
-        { plan: 'premium', count: 30 },
-    ],
-};
 
 let worker;
 
-/** Registra el service worker de MSW con el único endpoint mockeado. */
+const FARMER_ID = '22222222-2222-4222-8222-222222222222';
+const AGRONOMIST_ID = '33333333-3333-4333-8333-333333333333';
+
+/**
+ * Consultas de demo como `ConsultationListItem` (la forma real de
+ * `GET /consultations`): planas, con `confidence_percent` y `crop`.
+ */
+const WEB_CONSULTATIONS = [
+    {
+        id: '88888888-8888-4888-8888-888888888888',
+        requester_id: FARMER_ID,
+        requester_name: 'María Agricultora',
+        agronomist_id: AGRONOMIST_ID,
+        status: 'assigned',
+        image_url: 'https://images.agrodoc.test/diagnostico-baja.jpg',
+        model_label: 'spodoptera_frugiperda',
+        model_confidence: 0.341,
+        confidence_percent: 34,
+        created_at: '2026-12-08T08:00:00.000Z',
+        verified_label: null,
+        crop: { crop_type: 'Maíz', lot: 'Lote Norte' },
+    },
+    {
+        id: '99999999-9999-4999-8999-999999999999',
+        requester_id: FARMER_ID,
+        requester_name: 'María Agricultora',
+        agronomist_id: AGRONOMIST_ID,
+        status: 'assigned',
+        image_url: 'https://images.agrodoc.test/diagnostico-media.jpg',
+        model_label: 'coffee_leaf_rust',
+        model_confidence: 0.625,
+        confidence_percent: 63,
+        created_at: '2026-12-07T15:30:00.000Z',
+        verified_label: null,
+        crop: { crop_type: 'Café', lot: 'Lote Sur' },
+    },
+    {
+        id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+        requester_id: FARMER_ID,
+        requester_name: 'Pedro Inactivo',
+        agronomist_id: AGRONOMIST_ID,
+        status: 'answered',
+        image_url: 'https://images.agrodoc.test/diagnostico-alta.jpg',
+        model_label: 'lettuce_powdery_mildew',
+        model_confidence: 0.912,
+        confidence_percent: 91,
+        created_at: '2026-12-06T10:00:00.000Z',
+        verified_label: null,
+        crop: { crop_type: 'Lechuga', lot: 'Invernadero 1' },
+    },
+];
+
+/** Estado de atención por consulta (se reinicia al recargar la página). */
+const handled = new Map();
+
+/** Respuesta del detalle (`ConsultationDetail` del contrato del agrónomo). */
+function consultationDetail(item) {
+    const state = handled.get(item.id) ?? {};
+
+    return {
+        ...item,
+        image_path: item.image_url,
+        diagnosis_id: item.id,
+        status: state.status ?? item.status,
+        verified_label: state.verified_label ?? item.verified_label ?? null,
+        model_was_correct: state.model_was_correct ?? null,
+        updated_at: item.created_at,
+        diagnosis: {
+            id: item.id,
+            user_id: item.requester_id,
+            crop_id: null,
+            image_path: item.image_url,
+            model_version: 'v1.0.0',
+            predicted_label: item.model_label,
+            pest_id: null,
+            confidence: item.model_confidence,
+            threshold_used: 0.5,
+            low_confidence: item.model_confidence < 0.5,
+            top_k: [
+                { label: item.model_label, confidence: item.model_confidence },
+            ],
+            consultation_id: item.id,
+            created_at: item.created_at,
+            treatments: [],
+        },
+    };
+}
+
+/** Registra el service worker de MSW con los handlers compartidos. */
 export async function enableAdminMetricsMock() {
     if (worker) {
         return;
     }
 
+    resetMockDatabase();
     worker = setupWorker(
-        http.get('*/api/v1/admin/metrics', () =>
-            HttpResponse.json(ADMIN_METRICS)
-        )
-    );
+        // Solo dev: la bandeja web usa este contrato; tiene prioridad sobre el
+        // handler compartido de `/consultations`.
+        http.get('*/api/v1/consultations', () =>
+            HttpResponse.json(WEB_CONSULTATIONS)
+        ),
+        http.get('*/api/v1/consultations/:id', ({ params }) => {
+            const item = WEB_CONSULTATIONS.find(
+                (candidate) => candidate.id === params.id
+            );
 
+            return item
+                ? HttpResponse.json(consultationDetail(item))
+                : HttpResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
+        }),
+        http.patch('*/api/v1/consultations/:id', async ({ params, request }) => {
+            const item = WEB_CONSULTATIONS.find(
+                (candidate) => candidate.id === params.id
+            );
+
+            if (!item) {
+                return HttpResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
+            }
+
+            handled.set(params.id, {
+                ...handled.get(params.id),
+                ...(await request.json()),
+            });
+
+            return HttpResponse.json(consultationDetail(item));
+        }),
+        ...handlers
+    );
     await worker.start({ onUnhandledRequest: 'bypass' });
 }

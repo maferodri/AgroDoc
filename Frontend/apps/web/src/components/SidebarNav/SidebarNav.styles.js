@@ -9,12 +9,12 @@ export const getStyles = ({ colors, spacing, size }) =>
         container: {
             flex: 1,
             justifyContent: 'space-between',
-            gap: spacing.xl,
-            padding: spacing.lg,
+            gap: spacing.lg,
+            padding: spacing.md,
             backgroundColor: colors.surface,
         },
         top: {
-            gap: spacing.xl,
+            gap: spacing.lg,
         },
         brand: {
             gap: spacing.xs,
@@ -24,14 +24,18 @@ export const getStyles = ({ colors, spacing, size }) =>
             alignItems: 'center',
             gap: spacing.sm,
         },
+        brandText: {
+            gap: spacing.xs / 2,
+        },
         logo: {
-            width: size.avatarMd,
-            height: size.avatarMd,
+            width: size.avatarSm,
+            height: size.avatarSm,
         },
         nav: {
-            gap: spacing.xs,
+            flex: 1,
+            gap: spacing.xs / 2,
         },
         footer: {
-            gap: spacing.xs,
+            gap: spacing.xs / 2,
         },
     });

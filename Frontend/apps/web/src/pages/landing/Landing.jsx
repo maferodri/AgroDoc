@@ -236,6 +236,7 @@ export default function Landing() {
 
     // Único destino de los llamados a la acción: el login público.
     const goToLogin = () => navigate(ROUTES.login);
+    const goToRegister = () => navigate(ROUTES.register);
 
     return (
         <ScrollView style={styles.root} contentContainerStyle={styles.scroll}>
@@ -277,7 +278,16 @@ export default function Landing() {
                             />
                         </View>
                     )}
-                    <Button title="Iniciar sesión" onPress={goToLogin} />
+                    <View style={styles.navActions}>
+                        {!isMobile && (
+                            <Button
+                                title="Registrarse"
+                                variant="outline"
+                                onPress={goToRegister}
+                            />
+                        )}
+                        <Button title="Iniciar sesión" onPress={goToLogin} />
+                    </View>
                 </View>
             </View>
 
@@ -330,6 +340,12 @@ export default function Landing() {
                             title="Iniciar sesión"
                             fullWidth={isMobile}
                             onPress={goToLogin}
+                        />
+                        <Button
+                            title="Registrarse"
+                            variant="outline"
+                            fullWidth={isMobile}
+                            onPress={goToRegister}
                         />
                         <Button
                             title="Ver cómo funciona"
