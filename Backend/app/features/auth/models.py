@@ -30,6 +30,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.database import Base
 
 USER_ROLES = ("farmer", "agronomist", "admin")
+USER_PLANS = ("basic", "premium")
 
 
 class User(Base):
@@ -38,6 +39,10 @@ class User(Base):
         CheckConstraint(
             "role IN ('farmer', 'agronomist', 'admin')",
             name="role_valid",
+        ),
+        CheckConstraint(
+            "plan IN ('basic', 'premium')",
+            name="plan_valid",
         ),
     )
 
@@ -51,6 +56,9 @@ class User(Base):
     full_name: Mapped[str] = mapped_column(String(255), nullable=False)
     role: Mapped[str] = mapped_column(
         String(20), nullable=False, default="farmer", server_default="farmer"
+    )
+    plan: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="basic", server_default="basic"
     )
     is_active: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=text("true")

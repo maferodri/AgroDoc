@@ -5,8 +5,9 @@ Este archivo solo traduce HTTP ↔ casos de uso; la lógica vive en `service.py`
 """
 
 import uuid
+from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Depends, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -34,8 +35,11 @@ from app.features.auth.schemas import (
     RegisterDeviceTokenRequest,
     RegisterRequest,
     UpdateAgronomistProfileRequest,
+    UpdateUserPlanRequest,
     UpdateUserRoleRequest,
     UpdateUserStatusRequest,
+    UserPlan,
+    UserRole,
 )
 from app.features.auth.schemas import User as UserSchema
 from app.features.consultations import service as consultations_service
@@ -297,8 +301,23 @@ def get_user(
 def list_users(
     actor: User = Depends(require_admin),
     db: Session = Depends(get_db),
+    role: Annotated[UserRole | None, Query()] = None,
+    is_active: Annotated[bool | None, Query()] = None,
+    plan: Annotated[UserPlan | None, Query()] = None,
+    search: Annotated[str | None, Query(max_length=255)] = None,
+    limit: Annotated[int | None, Query(ge=1, le=100)] = None,
+    offset: Annotated[int, Query(ge=0)] = 0,
 ) -> list[UserSchema]:
-    users = service.list_users(db, actor=actor)
+    users = service.list_users(
+        db,
+        actor=actor,
+        role=role,
+        is_active=is_active,
+        plan=plan,
+        search=search,
+        limit=limit,
+        offset=offset,
+    )
     return [UserSchema.model_validate(user) for user in users]
 
 
@@ -318,5 +337,25 @@ def set_user_active(
         actor=actor,
         target_id=user_id,
         is_active=payload.is_active,
+    )
+    return UserSchema.model_validate(updated)
+
+
+@router.patch(
+    "/admin/users/{user_id}/plan",
+    response_model=UserSchema,
+    summary="Cambiar plan de un usuario (solo administradores)",
+)
+def set_user_plan(
+    user_id: uuid.UUID,
+    payload: UpdateUserPlanRequest,
+    actor: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> UserSchema:
+    updated = service.set_user_plan(
+        db,
+        actor=actor,
+        target_id=user_id,
+        plan=payload.plan,
     )
     return UserSchema.model_validate(updated)
