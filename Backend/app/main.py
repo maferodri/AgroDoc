@@ -5,8 +5,11 @@ importa correctamente, la aplicación no arranca: no hay despliegues parciales
 como en la arquitectura de microservicios anterior.
 """
 
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
 from app.core.exceptions import register_exception_handlers
@@ -43,6 +46,17 @@ ROUTERS = (
 
 for router in ROUTERS:
     app.include_router(router, prefix=settings.api_prefix)
+
+# Sirve las imágenes guardadas en `settings.storage_dir` bajo `/media`.
+# El directorio debe existir antes de montarlo; se crea si hace falta
+# (por ejemplo, en arranques sin volumen de Docker preexistente).
+_storage_root = Path(settings.storage_dir)
+_storage_root.mkdir(parents=True, exist_ok=True)
+app.mount(
+    settings.media_url_path,
+    StaticFiles(directory=str(_storage_root)),
+    name="media",
+)
 
 
 @app.get("/health", response_model=HealthResponse, tags=["infra"])

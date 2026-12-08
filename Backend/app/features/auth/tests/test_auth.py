@@ -1122,6 +1122,107 @@ def test_agronomists_endpoint_requires_auth(client) -> None:
     assert response.status_code == 401
 
 
+def test_get_agronomist_returns_active_agronomist(monkeypatch, fake_db, make_user) -> None:
+    agronomist = make_user(email="agro@example.com", role="agronomist")
+    monkeypatch.setattr(
+        repository,
+        "get_agronomist_with_profile",
+        lambda db, *, user_id: agronomist,
+    )
+
+    result = service.get_agronomist(fake_db, user_id=agronomist.id)
+
+    assert result is agronomist
+
+
+def test_get_agronomist_rejects_non_agronomist(monkeypatch, fake_db, make_user) -> None:
+    farmer = make_user(email="pepe@example.com", role="farmer")
+    monkeypatch.setattr(
+        repository,
+        "get_agronomist_with_profile",
+        lambda db, *, user_id: farmer,
+    )
+
+    with pytest.raises(NotFoundError, match="Agrónomo no encontrado"):
+        service.get_agronomist(fake_db, user_id=farmer.id)
+
+
+def test_get_agronomist_rejects_inactive_or_missing(monkeypatch, fake_db, make_user) -> None:
+    inactive = make_user(email="baja@example.com", role="agronomist")
+    inactive.is_active = False
+    monkeypatch.setattr(
+        repository,
+        "get_agronomist_with_profile",
+        lambda db, *, user_id: inactive if user_id == inactive.id else None,
+    )
+
+    with pytest.raises(NotFoundError, match="Agrónomo no encontrado"):
+        service.get_agronomist(fake_db, user_id=inactive.id)
+
+    with pytest.raises(NotFoundError, match="Agrónomo no encontrado"):
+        service.get_agronomist(fake_db, user_id=uuid.uuid4())
+
+
+def test_get_user_name_returns_full_name_or_none(monkeypatch, fake_db, make_user) -> None:
+    user = make_user(email="agro@example.com", full_name="Carlos Agrónomo")
+    monkeypatch.setattr(
+        repository,
+        "get_user_by_id",
+        lambda db, user_id: user if user_id == user.id else None,
+    )
+
+    assert service.get_user_name(fake_db, user_id=user.id) == "Carlos Agrónomo"
+    assert service.get_user_name(fake_db, user_id=uuid.uuid4()) is None
+
+
+def test_agronomist_me_endpoint_returns_own_profile(client, make_user, monkeypatch) -> None:
+    user_id = uuid.uuid4()
+    profile = _profile(user_id, specialty="Café", license_number="AGR-1")
+    agronomist = make_user(
+        email="agro@example.com",
+        role="agronomist",
+        user_id=user_id,
+        agronomist_profile=profile,
+    )
+
+    monkeypatch.setattr(repository, "get_user_by_id", lambda db, user_id: agronomist)
+    monkeypatch.setattr(
+        repository,
+        "get_agronomist_with_profile",
+        lambda db, *, user_id: agronomist,
+    )
+
+    token = create_access_token(str(agronomist.id), role="agronomist")
+    response = client.get(f"{AGRONOMISTS_URL}/me", headers=_bearer(token))
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["id"] == str(agronomist.id)
+    assert body["profile"]["specialty"] == "Café"
+    assert body["profile"]["is_available"] is True
+
+
+def test_agronomist_me_endpoint_rejects_non_agronomist(client, make_user, monkeypatch) -> None:
+    farmer = make_user(email="pepe@example.com", role="farmer")
+    monkeypatch.setattr(repository, "get_user_by_id", lambda db, user_id: farmer)
+    monkeypatch.setattr(
+        repository,
+        "get_agronomist_with_profile",
+        lambda db, *, user_id: farmer,
+    )
+
+    token = create_access_token(str(farmer.id), role="farmer")
+    response = client.get(f"{AGRONOMISTS_URL}/me", headers=_bearer(token))
+
+    assert response.status_code == 404
+
+
+def test_agronomist_me_endpoint_requires_auth(client) -> None:
+    response = client.get(f"{AGRONOMISTS_URL}/me")
+
+    assert response.status_code == 401
+
+
 def test_update_agronomist_profile_endpoint_returns_updated_profile(
     client, make_user, monkeypatch, assignment_calls
 ) -> None:
@@ -1710,3 +1811,166 @@ def test_refresh_endpoint_rejects_empty_refresh_token(client) -> None:
 
     assert response.status_code == 400
     assert response.json()["field"] == "refresh_token"
+
+
+# ---------------------------------------------------------------------------
+# PATCH /agronomists/me — el agrónomo edita su propio perfil
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def own_agronomist_setup(monkeypatch, make_user):
+    """Agrónomo autenticado con perfil y su update aplicado en memoria."""
+    agronomist = make_user(email="agro@example.com", role="agronomist")
+    profile = _profile(agronomist.id, is_available=False)
+    agronomist.agronomist_profile = profile
+
+    def _update(db, *, profile, changes):
+        for field, value in changes.items():
+            setattr(profile, field, value)
+        return profile
+
+    monkeypatch.setattr(repository, "get_user_by_id", lambda db, user_id: agronomist)
+    monkeypatch.setattr(repository, "get_agronomist_profile", lambda db, *, user_id: profile)
+    monkeypatch.setattr(repository, "update_agronomist_profile", _update)
+    return agronomist, profile
+
+
+def test_update_own_agronomist_profile_only_sent_fields(
+    fake_db, make_user, own_agronomist_setup
+) -> None:
+    agronomist, profile = own_agronomist_setup
+
+    result = service.update_own_agronomist_profile(
+        fake_db,
+        actor=agronomist,
+        payload=UpdateAgronomistProfileRequest(is_available=True),
+    )
+
+    assert result is agronomist
+    assert profile.is_available is True
+    # No se tocó lo que no vino en el body.
+    assert profile.specialty is None
+
+
+def test_update_own_agronomist_profile_rejects_non_agronomist(
+    fake_db, make_user, monkeypatch
+) -> None:
+    farmer = make_user(email="pepe@example.com", role="farmer")
+
+    with pytest.raises(NotFoundError, match="Agrónomo no encontrado"):
+        service.update_own_agronomist_profile(
+            fake_db,
+            actor=farmer,
+            payload=UpdateAgronomistProfileRequest(is_available=True),
+        )
+
+
+def test_update_own_agronomist_profile_missing_profile_404(fake_db, make_user, monkeypatch) -> None:
+    agronomist = make_user(email="agro@example.com", role="agronomist")
+    monkeypatch.setattr(repository, "get_agronomist_profile", lambda db, *, user_id: None)
+
+    with pytest.raises(NotFoundError, match="Perfil de agrónomo no encontrado"):
+        service.update_own_agronomist_profile(
+            fake_db,
+            actor=agronomist,
+            payload=UpdateAgronomistProfileRequest(is_available=True),
+        )
+
+
+def test_update_own_agronomist_profile_endpoint_returns_profile(
+    client, make_user, monkeypatch, assignment_calls
+) -> None:
+    agronomist = make_user(email="agro@example.com", role="agronomist")
+    profile = _profile(agronomist.id, specialty="Café", is_available=False)
+    agronomist.agronomist_profile = profile
+
+    def _update(db, *, profile, changes):
+        for field, value in changes.items():
+            setattr(profile, field, value)
+        return profile
+
+    monkeypatch.setattr(repository, "get_user_by_id", lambda db, user_id: agronomist)
+    monkeypatch.setattr(repository, "get_agronomist_profile", lambda db, *, user_id: profile)
+    monkeypatch.setattr(repository, "update_agronomist_profile", _update)
+
+    token = create_access_token(str(agronomist.id), role="agronomist")
+    response = client.patch(
+        f"{AGRONOMISTS_URL}/me",
+        json={"is_available": True},
+        headers=_bearer(token),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["id"] == str(agronomist.id)
+    assert body["profile"]["is_available"] is True
+    assert body["profile"]["specialty"] == "Café"
+    # Pasar a disponible dispara el reparto de consultas pendientes.
+    assert len(assignment_calls) == 1
+
+
+def test_update_own_agronomist_profile_endpoint_not_available_does_not_assign(
+    client, make_user, monkeypatch, assignment_calls
+) -> None:
+    agronomist = make_user(email="agro@example.com", role="agronomist")
+    profile = _profile(agronomist.id, is_available=True)
+    agronomist.agronomist_profile = profile
+
+    monkeypatch.setattr(repository, "get_user_by_id", lambda db, user_id: agronomist)
+    monkeypatch.setattr(repository, "get_agronomist_profile", lambda db, *, user_id: profile)
+    monkeypatch.setattr(
+        repository,
+        "update_agronomist_profile",
+        lambda db, *, profile, changes: profile,
+    )
+
+    token = create_access_token(str(agronomist.id), role="agronomist")
+    response = client.patch(
+        f"{AGRONOMISTS_URL}/me",
+        json={"is_available": False},
+        headers=_bearer(token),
+    )
+
+    assert response.status_code == 200
+    # Pasar a no disponible no reparte consultas.
+    assert assignment_calls == []
+
+
+def test_update_own_agronomist_profile_endpoint_forbids_farmer(
+    client, make_user, monkeypatch
+) -> None:
+    farmer = make_user(email="pepe@example.com", role="farmer")
+    monkeypatch.setattr(repository, "get_user_by_id", lambda db, user_id: farmer)
+
+    token = create_access_token(str(farmer.id), role="farmer")
+    response = client.patch(
+        f"{AGRONOMISTS_URL}/me",
+        json={"is_available": True},
+        headers=_bearer(token),
+    )
+
+    assert response.status_code == 404
+
+
+def test_update_own_agronomist_profile_endpoint_rejects_invalid_body(
+    client, make_user, monkeypatch
+) -> None:
+    agronomist = make_user(email="agro@example.com", role="agronomist")
+    monkeypatch.setattr(repository, "get_user_by_id", lambda db, user_id: agronomist)
+
+    token = create_access_token(str(agronomist.id), role="agronomist")
+    response = client.patch(
+        f"{AGRONOMISTS_URL}/me",
+        json={"disponible": True},
+        headers=_bearer(token),
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"] == "validation_error"
+
+
+def test_update_own_agronomist_profile_endpoint_requires_auth(client) -> None:
+    response = client.patch(f"{AGRONOMISTS_URL}/me", json={"is_available": True})
+
+    assert response.status_code == 401

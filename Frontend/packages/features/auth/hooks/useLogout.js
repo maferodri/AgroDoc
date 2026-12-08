@@ -4,7 +4,7 @@
  * la red falla, para no dejar una sesión a medias.
  */
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { logoutUser } from '../api/authApi.js';
+import { deleteDeviceToken, logoutUser } from '../api/authApi.js';
 import { useAuthStore } from '../store/authStore.js';
 import { authKeys } from './queryKeys.js';
 
@@ -14,10 +14,20 @@ export function useLogout() {
 
     return useMutation({
         mutationFn: async () => {
-            const { accessToken, refreshToken } = useAuthStore.getState();
+            const { accessToken, refreshToken, deviceToken } =
+                useAuthStore.getState();
 
             if (!refreshToken) {
                 return;
+            }
+
+            // El token del dispositivo se borra antes de revocar la sesión; si
+            // falla, igual se cierra sesión para no dejar el estado a medias.
+            if (deviceToken) {
+                await deleteDeviceToken(
+                    { token: deviceToken },
+                    { accessToken }
+                ).catch(() => {});
             }
 
             await logoutUser({ accessToken, refreshToken });

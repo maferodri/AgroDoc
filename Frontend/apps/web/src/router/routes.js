@@ -11,7 +11,11 @@ export const ROUTES = {
     farmerLobby: '/agricultor',
     farmerCrops: '/agricultor/cultivos',
     agronomistLobby: '/agronomo',
+    agronomistInbox: '/agronomo/bandeja',
     adminLobby: '/admin',
+    adminDashboard: '/admin/dashboard',
+    adminUsers: '/admin/users',
+    adminSubscriptions: '/admin/subscriptions',
 };
 
 /** Lobby inicial según el rol devuelto por el backend. */

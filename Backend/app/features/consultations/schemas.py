@@ -101,6 +101,8 @@ class ConsultationListItem(BaseModel):
 
     id: uuid.UUID
     requester_id: uuid.UUID
+    # Nombre del agricultor solicitante (para mostrarlo en la bandeja).
+    requester_name: str | None = None
     agronomist_id: uuid.UUID | None
     status: ConsultationStatus
     image_url: str
@@ -115,6 +117,8 @@ class ConsultationListItem(BaseModel):
 class ConsultationDetail(ConsultationResponse):
     """Detalle completo: consulta + cultivo + diagnóstico automático."""
 
+    # Nombre del agricultor solicitante, para el panel del agrónomo.
+    requester_name: str | None = None
     confidence_percent: int
     updated_at: datetime
     crop: CropRef | None = None

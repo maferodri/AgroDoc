@@ -120,6 +120,7 @@ pnpm --filter @agrodoc/mobile start
 ```
 
 - Para dependencias de Expo usar `npx expo install` dentro de `apps/mobile`.
+- Para ver el portal del agrónomo con datos reales: `./scripts/backend.sh` (desde la raíz del repo) siembra casos en todos los estados. Entrar con `agronomo@demo.com` / `Demo1234`.
 - En Expo Go no hace falta configurar la URL: se deriva la IP de Metro y el puerto 8000. Para otra red, túnel o producción, define `EXPO_PUBLIC_API_URL` (ver `apps/mobile/.env.example`).
 - Tras agregar dependencias workspace, ejecutar `pnpm install`.
 - No existe `pnpm build` en la raíz; usar filtros o `pnpm turbo build`.
@@ -148,14 +149,16 @@ pnpm --filter @agrodoc/mobile start
 | UI assets | ✅ | logotipo (`AGRODOC_LOGO`) y fondos de auth (`LOGIN_BACKGROUND`, `REGISTER_BACKGROUND`) |
 | UI moléculas | ✅ | `FormField`, `PasswordInput`, `CheckboxInput`, `StepIndicator`, `OrDivider`, `ConfidenceBar`, `PestName`, `ConfidenceScore`, `NavItem`, `Callout`, `CodeInput`, `ListNavigator` |
 | UI organismos | 🟡 | `LoginForm`, `RegisterForm`, `PasswordResetForm`, `PasswordResetConfirmForm`, `Alert`, `ConfirmDialog`, `GreetingTitle`, `CropCard`; faltan header compartido y navegación |
-| Playground web | ✅ | catálogo por niveles con Badge, ListNavButton, OptionsButton, ConfidenceBar, Alert, ConfirmDialog, NavItem, ListNavigator, GreetingTitle, SidebarNav (web), UsersList (web), UserActionsMenu (web), ChangeRoleDialog (web), Callout, CodeInput, CropCard y formularios de recuperación |
-| App web | ✅ | landing pública en `/` (secciones de una pantalla, fotos del brochure, ventana con la UI real y CTA a login) más login, registro, recuperación de contraseña, guard por rol, barra lateral por portal (agricultor/admin), panel admin con tabla de usuarios paginada, menú de acciones (cambio de rol y activar/desactivar), bandeja del agrónomo, home del agricultor con saludo y cierre de sesión, y «Mis Cultivos» en `/agricultor/cultivos` |
+| Playground web | ✅ | catálogo por niveles con Badge, ListNavButton, OptionsButton, ConfidenceBar, Alert, ConfirmDialog, NavItem, ListNavigator, GreetingTitle, SidebarNav (web), UsersList (web), UserActionsMenu (web), ChangeRoleDialog (web), ConsultationInbox (web), ConsultationDetail (web), ConsultationsHistory (web), AgronomistProfile (web), Callout, CodeInput, CropCard y formularios de recuperación |
+| App web | ✅ | landing pública en `/` (secciones de una pantalla, fotos del brochure, ventana con la UI real y CTA a login) más login, registro, recuperación de contraseña, guard por rol, barra lateral por portal (agricultor/admin), panel admin con tabla de usuarios paginada, menú de acciones (cambio de rol y activar/desactivar), portal del agrónomo (`/agronomo`: bandeja con orden oldest/urgencia, detalle con tratamientos del diagnóstico, conversación, respuesta y resolución, historial paginado y perfil con especialidad/licencia/disponibilidad), home del agricultor con saludo y cierre de sesión, y «Mis Cultivos» en `/agricultor/cultivos` |
 | App móvil | ✅ | login, registro, recuperación de contraseña, bloqueo admin con logotipo, saludo y acceso web, inicio del agricultor con saludo, barra superior (`src/components/TopBar`), barra inferior (`src/components/BottomNav`), cámara real (`src/screens/farmer/CameraScreen`), verificación de la foto (`src/components/PhotoVerification`) con validación de peso/formato, envío a `/detection/predict` con modal de progreso (`src/components/AnalysisModal`), resultado del diagnóstico (`src/screens/farmer/DiagnosisResultScreen` + `src/components/DiagnosisInfo`) y «Mis Cultivos» (`src/screens/farmer/CropsScreen`); backend por IP de Metro o `EXPO_PUBLIC_API_URL` |
 | Feature auth | ✅ | esquemas, servicios, hooks (401/409), store, `RoleGuard`, recuperación en dos pasos y `LogoutButton` |
 | Feature diagnóstico | ✅ | análisis con MSW, predicción directa (`/detection/predict`), validación de peso y formato de la foto, confianza alta/media/baja, consulta con agrónomo |
 | Feature cultivos | ✅ | lista desde `GET /crops` (`useCrops`), esquema del contrato real, subtítulo derivado de `growth_stage`/`status` |
 | Feature suscripciones | ✅ | plan básico sin muro de pago y registro de pagos |
-| Feature admin | ✅ | lista de usuarios, cambio de estado y de rol |
+| Feature admin | ✅ | lista de usuarios, cambio de estado y de rol (incluye asignar `agronomist`) |
+| Feature consultations | ✅ | bandeja/historial paginado (`sort`/`limit`/`offset`), detalle con `ConsultationDetail`, conversación, resolución, `pests` y `crops` |
+| Feature agronomists | ✅ | perfil propio vía `GET /agronomists/me` y edición con `PATCH /agronomists/me` (`specialty`, `license_number`, `is_available`) |
 | api / store / utils | 🟡 | `@agrodoc/api` con cliente y MSW; `utils` con confianza y validación de fotos; `store` sigue como scaffold |
 | Pruebas | ✅ | `pnpm lint`, `pnpm test`, Playwright y Storybook funcionan |
 
@@ -186,6 +189,7 @@ Reglas de escritura:
 - Añadir script `watch` de tokens para desarrollo.
 - Eliminar `apps/web/src/App.css` (resto del template Vite, ya sin uso).
 - Ejecutar el flujo Maestro contra un backend/emulador real en CI.
+- Pendiente backend: total de paginación del historial (p. ej. `X-Total-Count`).
 
 ## Trampas conocidas
 

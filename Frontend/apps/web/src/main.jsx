@@ -1,6 +1,7 @@
 /**
  * Documento: punto de entrada del cliente web.
- * Fija la URL del backend antes de montar la app y renderiza React en #root.
+ * Fija la URL del backend, activa el mock dev de métricas si se pidió y monta
+ * React en #root.
  */
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -15,8 +16,19 @@ if (import.meta.env.VITE_API_URL) {
   setApiBaseUrl(import.meta.env.VITE_API_URL)
 }
 
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+// Mock temporal de `GET /admin/metrics` mientras el backend no lo expone.
+// El resto de peticiones sigue yendo al backend real.
+async function bootstrap() {
+  if (import.meta.env.VITE_USE_ADMIN_MOCKS === 'true') {
+    const { enableAdminMetricsMock } = await import('./dev/adminMetricsMock.js')
+    await enableAdminMetricsMock()
+  }
+
+  createRoot(document.getElementById('root')).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  )
+}
+
+bootstrap()

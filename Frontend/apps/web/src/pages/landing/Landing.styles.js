@@ -65,6 +65,11 @@ export const getStyles = (
             flexDirection: 'row',
             gap: spacing.xl,
         },
+        navActions: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.sm,
+        },
         navLink: {
             paddingVertical: spacing.xs,
             borderBottomWidth: 1,

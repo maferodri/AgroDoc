@@ -14,6 +14,7 @@ import {
     passwordResetVerifySchema,
     recoverPasswordSchema,
     refreshTokenSchema,
+    registerDeviceTokenSchema,
     registerRequestSchema,
     userSchema,
 } from '../schemas/authSchemas.js';
@@ -144,4 +145,36 @@ export async function listAgronomists({ accessToken, availableOnly = true, signa
     });
 
     return agronomistListSchema.parse(response);
+}
+
+/**
+ * Registra el token de Expo Push del dispositivo para el usuario autenticado.
+ *
+ * @param {{ token: string, platform: 'ios'|'android' }} input Token y plataforma.
+ * @param {{ accessToken: string }} options Sesión vigente.
+ * @returns {Promise<object>} `DeviceToken` devuelto por el backend.
+ */
+export async function registerDeviceToken(input, { accessToken } = {}) {
+    const body = registerDeviceTokenSchema.parse(input);
+
+    return request('/users/me/device-tokens', {
+        method: 'POST',
+        body,
+        token: accessToken,
+    });
+}
+
+/**
+ * Elimina un token de dispositivo del usuario autenticado (idempotente).
+ *
+ * @param {{ token: string }} input Token de Expo Push.
+ * @param {{ accessToken: string }} options Sesión vigente.
+ * @returns {Promise<void>}
+ */
+export async function deleteDeviceToken({ token }, { accessToken } = {}) {
+    // `encodeURIComponent` codifica los corchetes del token (`%5B`/`%5D`).
+    await request(`/users/me/device-tokens/${encodeURIComponent(token)}`, {
+        method: 'DELETE',
+        token: accessToken,
+    });
 }

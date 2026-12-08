@@ -45,9 +45,10 @@ function formatDate(value) {
  * ancle a su posición real en la ventana.
  *
  * @param {object} user Usuario de la fila.
+ * @param {boolean} [disabled] Oculta las acciones (p. ej. la cuenta propia).
  * @param {(user: object, anchor: object|null) => void} [onOptionsPress]
  */
-function UserRow({ user, onOptionsPress }) {
+function UserRow({ user, disabled = false, onOptionsPress }) {
     const theme = useTheme();
     const styles = useMemo(() => getStyles(theme), [theme]);
     const actionRef = useRef(null);
@@ -109,10 +110,16 @@ function UserRow({ user, onOptionsPress }) {
                 collapsable={false}
                 style={[styles.cell, styles.actions]}
             >
-                <OptionsButton
-                    accessibilityLabel={`Opciones de ${user.full_name}`}
-                    onPress={handleOptionsPress}
-                />
+                {disabled ? (
+                    <Text variant="caption" color="notselected">
+                        Tu cuenta
+                    </Text>
+                ) : (
+                    <OptionsButton
+                        accessibilityLabel={`Opciones de ${user.full_name}`}
+                        onPress={handleOptionsPress}
+                    />
+                )}
             </View>
         </View>
     );
@@ -123,6 +130,7 @@ function UserRow({ user, onOptionsPress }) {
  * @param {number} [page] Página actual (1-based).
  * @param {number} [pageSize] Usuarios por página.
  * @param {(page: number) => void} [onPageChange] Cambia la página.
+ * @param {string[]} [disabledUserIds] Usuarios sin acciones (la cuenta propia).
  * @param {(user: object, anchor: object|null) => void} [onOptionsPress] Abre las opciones de un usuario.
  */
 export function UsersList({
@@ -130,6 +138,7 @@ export function UsersList({
     page = 1,
     pageSize = 3,
     onPageChange,
+    disabledUserIds = [],
     onOptionsPress,
 }) {
     const theme = useTheme();
@@ -183,6 +192,7 @@ export function UsersList({
                         <UserRow
                             key={user.id}
                             user={user}
+                            disabled={disabledUserIds.includes(user.id)}
                             onOptionsPress={onOptionsPress}
                         />
                     ))

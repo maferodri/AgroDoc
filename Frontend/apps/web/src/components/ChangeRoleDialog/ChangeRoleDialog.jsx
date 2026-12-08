@@ -30,9 +30,6 @@ const ROLE_OPTIONS = [
     },
 ];
 
-/** shortcut: el rol de agrónomo aún no se asigna desde el panel, habilitarlo aquí. */
-const DISABLED_ROLES = ['agronomist'];
-
 /**
  * @param {boolean} visible Controla la apertura del diálogo.
  * @param {object} [user] Usuario cuyo rol se cambia.
@@ -99,9 +96,7 @@ export function ChangeRoleDialog({
                         style={styles.options}
                     >
                         {ROLE_OPTIONS.map((option) => {
-                            const disabled =
-                                loading ||
-                                DISABLED_ROLES.includes(option.value);
+                            const disabled = loading;
                             const isSelected = selected === option.value;
 
                             return (

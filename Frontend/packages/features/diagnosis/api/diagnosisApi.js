@@ -1,11 +1,10 @@
 /**
  * Documento: servicios del feature de diagnóstico.
- * Envían la foto al backend, validan el resultado y consultan o crean las
- * solicitudes de agrónomo.
+ * Envían la foto al backend, validan el resultado y crean la consulta que el
+ * agricultor escala a un agrónomo. La bandeja vive en `consultations`.
  */
 import { request } from '@agrodoc/api';
 import {
-    consultationListSchema,
     consultationSchema,
     createConsultationSchema,
     diagnosisRequestSchema,
@@ -57,21 +56,6 @@ export async function analyzeDiagnosis({ image, cropId }, { signal } = {}) {
 }
 
 /**
- * Lista las consultas asignadas o pendientes del agrónomo.
- *
- * @param {{ accessToken: string, signal?: AbortSignal }} options Sesión y cancelación.
- * @returns {Promise<object[]>} Consultas validadas.
- */
-export async function listConsultations({ accessToken, signal } = {}) {
-    const response = await request('/consultations', {
-        token: accessToken,
-        signal,
-    });
-
-    return consultationListSchema.parse(response);
-}
-
-/**
  * Crea una consulta a partir de un diagnóstico de confianza baja.
  *
  * @param {{ diagnosisId: string, message?: string }} input Datos de la consulta.
@@ -84,7 +68,7 @@ export async function createConsultation(
 ) {
     const body = createConsultationSchema.parse({
         diagnosis_id: diagnosisId,
-        message,
+        mensaje: message,
     });
     const response = await request('/consultations', {
         method: 'POST',

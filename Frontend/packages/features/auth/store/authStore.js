@@ -20,6 +20,8 @@ export const useAuthStore = create((set, get) => ({
     accessToken: initialSession?.access_token ?? null,
     /** Token para renovar la sesión. */
     refreshToken: initialSession?.refresh_token ?? null,
+    /** Token de Expo Push del dispositivo (solo en memoria; se re-registra al arrancar). */
+    deviceToken: null,
 
     /**
      * Guarda la sesión devuelta por login, registro o refresh.
@@ -60,10 +62,15 @@ export const useAuthStore = create((set, get) => ({
         set({ user });
     },
 
+    /** Guarda el token de push para poder eliminarlo al cerrar sesión. */
+    setDeviceToken(deviceToken) {
+        set({ deviceToken });
+    },
+
     /** Borra la sesión local (logout o token inválido). */
     clearSession() {
         clearStoredSession();
-        set({ user: null, accessToken: null, refreshToken: null });
+        set({ user: null, accessToken: null, refreshToken: null, deviceToken: null });
     },
 }));
 

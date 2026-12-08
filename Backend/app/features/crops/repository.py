@@ -33,6 +33,11 @@ def get_crop_type(db: Session, *, crop_type_id: int) -> CropType | None:
     return db.get(CropType, crop_type_id)
 
 
+def list_crop_types(db: Session) -> list[CropType]:
+    """Catálogo completo de tipos de cultivo, ordenado por nombre visible."""
+    return list(db.scalars(select(CropType).order_by(CropType.name_es)))
+
+
 def create_crop(
     db: Session,
     *,

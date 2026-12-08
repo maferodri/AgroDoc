@@ -91,8 +91,8 @@ export default {
     "cardPadding": 20,
     "sectionGap": 24,
     "inputGap": 16,
-    "buttonX": 24,
-    "buttonY": 16
+    "buttonX": 20,
+    "buttonY": 8
   },
   "typography": {
     "fontFamily": {
@@ -151,7 +151,7 @@ export default {
       "lineHeight": 1.5
     },
     "button": {
-      "fontSize": 20,
+      "fontSize": 16,
       "fontWeight": 500
     }
   },

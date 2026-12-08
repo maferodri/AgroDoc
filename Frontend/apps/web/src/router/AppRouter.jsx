@@ -8,12 +8,15 @@ import { useAuth } from '@agrodoc/features';
 import Login from '../pages/auth/Login';
 import RecoverPassword from '../pages/auth/RecoverPassword';
 import Register from '../pages/auth/Register';
-import AdminLobby from '../pages/admin/AdminLobby';
+import DashboardPage from '../pages/admin/DashboardPage';
+import SubscriptionsPage from '../pages/admin/SubscriptionsPage';
+import UsersPage from '../pages/admin/UsersPage';
 import AgronomistLobby from '../pages/agronomist/AgronomistLobby';
 import CropsPage from '../pages/farmer/CropsPage';
 import FarmerLobby from '../pages/farmer/FarmerLobby';
 import Landing from '../pages/landing/Landing';
 import Playground from '../pages/Playground';
+import { PanelLayout } from '../layouts/PanelLayout';
 import { ProtectedRoute } from './ProtectedRoute';
 import { ROUTES, getHomeRoute } from './routes';
 
@@ -95,21 +98,46 @@ export default function AppRouter() {
                 }
             />
             <Route
-                path={`${ROUTES.agronomistLobby}/*`}
+                path={ROUTES.agronomistLobby}
                 element={
                     <ProtectedRoute roles={['agronomist']}>
-                        <AgronomistLobby />
+                        <PanelLayout variant="agronomist" />
                     </ProtectedRoute>
                 }
-            />
+            >
+                <Route
+                    index
+                    element={<Navigate to={ROUTES.agronomistInbox} replace />}
+                />
+                <Route path="bandeja" element={<AgronomistLobby />} />
+                <Route
+                    path="*"
+                    element={<Navigate to={ROUTES.agronomistInbox} replace />}
+                />
+            </Route>
             <Route
-                path={`${ROUTES.adminLobby}/*`}
+                path={ROUTES.adminLobby}
                 element={
                     <ProtectedRoute roles={['admin']}>
-                        <AdminLobby />
+                        <PanelLayout />
                     </ProtectedRoute>
                 }
-            />
+            >
+                <Route
+                    index
+                    element={<Navigate to={ROUTES.adminDashboard} replace />}
+                />
+                <Route path="dashboard" element={<DashboardPage />} />
+                <Route path="users" element={<UsersPage />} />
+                <Route
+                    path="subscriptions"
+                    element={<SubscriptionsPage />}
+                />
+                <Route
+                    path="*"
+                    element={<Navigate to={ROUTES.adminDashboard} replace />}
+                />
+            </Route>
 
             {/* Solo en desarrollo, fuera de ProtectedRoute */}
             {import.meta.env.DEV && (

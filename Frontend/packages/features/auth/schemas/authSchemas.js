@@ -40,6 +40,12 @@ export const agronomistUserSchema = userSchema.extend({
 
 export const agronomistListSchema = z.array(agronomistUserSchema);
 
+/** Token de Expo Push que el móvil registra para notificaciones (contrato `RegisterDeviceTokenRequest`). */
+export const registerDeviceTokenSchema = z.object({
+    token: z.string().min(1).max(255),
+    platform: z.enum(['ios', 'android']),
+});
+
 /** Datos del formulario de inicio de sesión (HU1.1). */
 export const loginRequestSchema = z.object({
     email: z.email('Ingresa un correo válido.'),

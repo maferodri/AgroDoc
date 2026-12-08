@@ -44,13 +44,16 @@ const pixel =
 const consultations = [
     {
         id: '66666666-6666-4666-8666-666666666666',
-        farmer_name: 'María Agricultora',
+        requester_id: '22222222-2222-4222-8222-222222222222',
+        requester_name: 'María Agricultora',
+        agronomist_id: '33333333-3333-4333-8333-333333333333',
+        status: 'assigned',
         image_url: pixel,
-        status: 'pending',
-        diagnosis: {
-            disease_name: 'Mancha foliar del maíz',
-            confidence: 91.6,
-        },
+        model_label: 'maize_leaf_spot',
+        model_confidence: 0.928,
+        confidence_percent: 93,
+        verified_label: null,
+        crop: { crop_type: 'Maíz', lot: 'Lote Norte' },
         created_at: '2026-01-15T10:00:00.000Z',
     },
 ];
@@ -161,6 +164,45 @@ export async function mockApi(page) {
                 : json({ error: 'UNAUTHORIZED', message: 'Sesión' }, 401);
         }
 
+        if (path === '/admin/metrics' && method === 'GET') {
+            return json({
+                diagnoses_by_day: [
+                    { date: '2026-01-13', count: 13 },
+                    { date: '2026-01-14', count: 15 },
+                    { date: '2026-01-15', count: 11 },
+                ],
+                low_confidence_pct: 0.18,
+                consultations_by_status: [
+                    { status: 'open', count: 4 },
+                    { status: 'assigned', count: 7 },
+                    { status: 'answered', count: 5 },
+                    { status: 'closed', count: 12 },
+                    { status: 'cancelled', count: 1 },
+                ],
+                model_precision: 0.87,
+                users_by_plan: [
+                    { plan: 'basic', count: 120 },
+                    { plan: 'premium', count: 30 },
+                ],
+            });
+        }
+
+        if (path.startsWith('/admin/agronomists/') && method === 'PATCH') {
+            const id = path.split('/').pop();
+            const changes = request.postDataJSON();
+            const user = currentUsers.find((candidate) => candidate.id === id);
+
+            return json({
+                ...user,
+                role: 'agronomist',
+                profile: {
+                    user_id: id,
+                    is_available: true,
+                    ...changes,
+                },
+            });
+        }
+
         if (path === '/admin/users' && method === 'GET') {
             return json(currentUsers);
         }
@@ -195,6 +237,33 @@ export async function mockApi(page) {
 
         if (path === '/consultations' && method === 'GET') {
             return json(consultations);
+        }
+
+        if (path === '/agronomists/me' && method === 'GET') {
+            return json({
+                ...users.agronomist,
+                profile: {
+                    user_id: users.agronomist.id,
+                    specialty: 'Fitopatología',
+                    license_number: 'AGR-1234',
+                    is_available: true,
+                },
+            });
+        }
+
+        if (path === '/agronomists/me' && method === 'PATCH') {
+            const changes = request.postDataJSON();
+
+            return json({
+                ...users.agronomist,
+                profile: {
+                    user_id: users.agronomist.id,
+                    specialty: 'Fitopatología',
+                    license_number: 'AGR-1234',
+                    is_available: true,
+                    ...changes,
+                },
+            });
         }
 
         if (path === '/subscriptions/me') {

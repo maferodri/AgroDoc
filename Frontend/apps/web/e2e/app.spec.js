@@ -19,10 +19,16 @@ async function login(page, email, password = 'AgroDoc123') {
 test('el admin inicia sesión y aterriza en el dashboard', async ({ page }) => {
     await login(page, 'admin@agrodoc.com');
 
-    await expect(page).toHaveURL(/\/admin$/);
+    await expect(page).toHaveURL(/\/admin\/dashboard$/);
+    await expect(page.getByText('Panel de control', { exact: true })).toBeVisible();
+    await expect(page.getByText('DIAGNÓSTICOS', { exact: true })).toBeVisible();
     await expect(
-        page.getByText('Panel de administración')
+        page.getByText('PRECISIÓN DEL MODELO', { exact: true })
     ).toBeVisible();
+
+    await page.getByRole('tab', { name: 'Usuarios' }).click();
+
+    await expect(page).toHaveURL(/\/admin\/users$/);
     await expect(page.getByTestId('users-list')).toBeVisible();
 });
 
@@ -32,7 +38,7 @@ test('un agricultor en /admin es redirigido a su ruta', async ({ page }) => {
 
     await expect(page).toHaveURL(/\/agricultor$/);
     await expect(page.getByText('Buenos Días')).toBeVisible();
-    await expect(page.getByText('Panel de administración')).toHaveCount(0);
+    await expect(page.getByText('Panel de control')).toHaveCount(0);
 });
 
 test('el agricultor ve sus cultivos y navega desde la barra lateral', async ({
@@ -54,7 +60,8 @@ test('el agricultor ve sus cultivos y navega desde la barra lateral', async ({
 
 test('el admin desactiva un usuario con confirmación', async ({ page }) => {
     await login(page, 'admin@agrodoc.com');
-    await expect(page.getByText('Panel de administración')).toBeVisible();
+    await page.goto('/admin/users');
+    await expect(page.getByTestId('users-list')).toBeVisible();
 
     await page
         .getByRole('button', { name: 'Opciones de María Agricultora' })
@@ -74,6 +81,7 @@ test('el admin desactiva un usuario con confirmación', async ({ page }) => {
 
 test('el admin cambia el rol de un usuario', async ({ page }) => {
     await login(page, 'admin@agrodoc.com');
+    await page.goto('/admin/users');
     await expect(page.getByTestId('users-list')).toBeVisible();
 
     await page
@@ -81,7 +89,7 @@ test('el admin cambia el rol de un usuario', async ({ page }) => {
         .click();
     await page.getByRole('menuitem', { name: 'Cambiar Rol' }).click();
     await expect(page.getByTestId('change-role-dialog')).toBeVisible();
-    await expect(page.getByRole('radio', { name: 'Agrónomo' })).toHaveAttribute(
+    await expect(page.getByRole('radio', { name: 'Agrónomo' })).not.toHaveAttribute(
         'aria-disabled',
         'true'
     );
@@ -93,6 +101,31 @@ test('el admin cambia el rol de un usuario', async ({ page }) => {
     await expect(page.getByText('Administrador', { exact: true })).toHaveCount(2);
 });
 
+test('al promover a agrónomo se abre el perfil opcional', async ({ page }) => {
+    await login(page, 'admin@agrodoc.com');
+    await page.goto('/admin/users');
+    await expect(page.getByTestId('users-list')).toBeVisible();
+
+    await page
+        .getByRole('button', { name: 'Opciones de María Agricultora' })
+        .click();
+    await page.getByRole('menuitem', { name: 'Cambiar Rol' }).click();
+    await page.getByRole('radio', { name: 'Agrónomo' }).click();
+    await page.getByRole('button', { name: 'Confirmar Cambio' }).click();
+
+    await expect(
+        page.getByTestId('agronomist-profile-dialog')
+    ).toBeVisible();
+
+    await page.getByLabel('Especialidad').fill('Fitopatología');
+    await page.getByLabel('Número de colegiación').fill('AGR-1234');
+    await page.getByRole('button', { name: 'Guardar perfil' }).click();
+
+    await expect(
+        page.getByTestId('agronomist-profile-dialog')
+    ).toHaveCount(0);
+});
+
 test('el agrónomo ve la bandeja con imagen, diagnóstico y confianza', async ({
     page,
 }) => {
@@ -100,10 +133,10 @@ test('el agrónomo ve la bandeja con imagen, diagnóstico y confianza', async ({
 
     await expect(page).toHaveURL(/\/agronomo$/);
     await expect(page.getByText('Bandeja de consultas')).toBeVisible();
-    await expect(page.getByText('Mancha foliar del maíz')).toBeVisible();
-    await expect(page.getByText('92%')).toBeVisible();
+    await expect(page.getByText('Maize Leaf Spot')).toBeVisible();
+    await expect(page.getByText('Confianza 93%')).toBeVisible();
     await expect(
-        page.getByRole('img', { name: 'Foto del cultivo de María Agricultora' })
+        page.getByRole('img', { name: 'Foto del cultivo' })
     ).toBeVisible();
 });
 

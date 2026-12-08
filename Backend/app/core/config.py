@@ -52,11 +52,22 @@ class Settings(BaseSettings):
     expo_access_token: str = ""
 
     # Orígenes permitidos para el frontend (separados por coma).
-    cors_origins: str = "http://localhost:5173,http://localhost:3000"
+    # Incluye los puertos de desarrollo móvil (Expo web y build Docker).
+    cors_origins: str = (
+        "http://localhost:5173,http://localhost:3000,"
+        "http://localhost:4000,http://localhost:8081,"
+        "http://127.0.0.1:8081"
+    )
 
     # Inferencia (la usa el módulo detection).
     model_path: str = "/models/model.onnx"
     confidence_threshold: float = 0.70
+
+    # Almacenamiento de imágenes: se guardan en `storage/` (en disco) y se
+    # sirven por HTTP bajo `/media` (ver `app.main` y el volumen de compose).
+    # En Docker el compose lo sobrescribe a `/code/storage`.
+    storage_dir: str = "storage"
+    media_url_path: str = "/media"
 
     @property
     def cors_origin_list(self) -> list[str]:

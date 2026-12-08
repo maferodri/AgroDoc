@@ -1,41 +1,72 @@
 /**
- * Documento: estilos de la bandeja del agrónomo.
- * Tarjetas horizontales con foto y resultado del diagnóstico.
+ * Documento: estilos de la pantalla del agrónomo (bandeja, detalle e historial).
+ * Encabezado con pestañas y un cuerpo que alterna entre lista y detalle.
  */
 import { StyleSheet } from 'react-native';
 
-export const getStyles = ({ colors, spacing, radius, shadow }) =>
+export const getStyles = ({ colors, spacing, radius }) =>
     StyleSheet.create({
         screen: {
             flex: 1,
             minHeight: '100vh',
             backgroundColor: colors.background,
         },
-        content: {
-            width: '100%',
-            maxWidth: 960,
-            alignSelf: 'center',
-            padding: spacing.lg,
-            gap: spacing.md,
-        },
-        card: {
+        header: {
             flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
             gap: spacing.md,
             flexWrap: 'wrap',
-            padding: spacing.md,
-            borderRadius: radius.card,
+            paddingVertical: spacing.md,
+            paddingHorizontal: spacing.lg,
+            borderBottomWidth: 1,
+            borderBottomColor: colors.border,
             backgroundColor: colors.surface,
-            boxShadow: `${shadow.card.offsetX}px ${shadow.card.offsetY}px ${shadow.card.blur}px ${shadow.card.spread}px ${shadow.card.color}`,
         },
-        image: {
-            width: 140,
-            height: 110,
-            borderRadius: radius.md,
-            backgroundColor: colors.track,
+        headerText: {
+            gap: spacing.xs / 2,
         },
         body: {
             flex: 1,
-            minWidth: 220,
+        },
+        toolbar: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: spacing.md,
+            flexWrap: 'wrap',
+            paddingHorizontal: spacing.lg,
+            paddingTop: spacing.md,
+        },
+        tabs: {
+            flexDirection: 'row',
             gap: spacing.xs,
+        },
+        tab: {
+            paddingVertical: spacing.xs,
+            paddingHorizontal: spacing.md,
+            borderRadius: radius.full,
+            borderWidth: 1,
+            borderColor: colors.border,
+            backgroundColor: colors.surface,
+        },
+        tabActive: {
+            backgroundColor: colors.primary,
+            borderColor: colors.primary,
+        },
+        backLink: {
+            paddingHorizontal: spacing.lg,
+            paddingTop: spacing.md,
+        },
+        historySection: {
+            padding: spacing.lg,
+            gap: spacing.md,
+        },
+        profileSection: {
+            padding: spacing.lg,
+            gap: spacing.md,
+            maxWidth: 640,
+            width: '100%',
+            alignSelf: 'center',
         },
     });
