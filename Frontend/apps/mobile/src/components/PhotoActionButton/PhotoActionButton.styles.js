@@ -8,10 +8,11 @@ export const getStyles = ({ colors, spacing, radius, typography }) =>
     StyleSheet.create({
         container: {
             flex: 1,
+            flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
             gap: spacing.xs,
-            paddingVertical: spacing.sm,
+            paddingVertical: spacing.xs,
             paddingHorizontal: spacing.sm,
             borderRadius: radius.button,
             borderWidth: 1.5,

@@ -148,12 +148,24 @@ Todos se ejecutan desde cualquier carpeta del repo, por ejemplo `./scripts/dev.s
 | Script | Qué hace |
 |---|---|
 | `scripts/dev.sh [servicio...]` | Levanta el entorno de desarrollo. Sin argumentos levanta todo. |
+| `scripts/backend.sh [--build]` | Enciende solo **web + API + base de datos** (sin móvil ni túnel). |
+| `scripts/tunnel.sh [--no-build]` | Compila la app móvil y la publica por un túnel de Cloudflare (levanta API + DB). Imprime la URL pública. |
 | `scripts/down.sh` | Apaga y elimina los contenedores (los datos de Postgres se conservan). |
 | `scripts/status.sh` | Lista los contenedores y comprueba el API, cada módulo y la web. |
 | `scripts/logs.sh [servicio]` | Sigue los logs en vivo. Ejemplo: `./scripts/logs.sh api`. |
 | `scripts/rebuild.sh <servicio>` | Reconstruye un servicio. Úsalo si cambias `requirements.txt`, `package.json` o un Dockerfile. |
 | `scripts/migrate.sh` | Aplica las migraciones de Alembic. Con `-m "mensaje"` genera una revisión autogenerada. |
 | `scripts/reset-db.sh` | **Borra** los datos de Postgres y recrea la base desde cero (pide confirmación). |
+
+### App móvil por túnel
+
+`./scripts/tunnel.sh` construye la imagen de `apps/mobile` (Expo → web), levanta `postgres` + `api`
+(la app sirve la API por el mismo host con rutas relativas `/api/v1`) y abre un túnel efímero
+de Cloudflare. El script imprime una URL `https://<algo>.trycloudflare.com` que puedes abrir en
+el teléfono. La URL **cambia en cada arranque** y solo vive mientras el script está corriendo
+(Ctrl+C la retira). Con `--no-build` reutiliza la imagen ya construida.
+
+> El túnel solo requiere Docker: `cloudflared` corre como contenedor (`tunnel` en el compose).
 
 ## 💻 Flujo de trabajo por rol
 

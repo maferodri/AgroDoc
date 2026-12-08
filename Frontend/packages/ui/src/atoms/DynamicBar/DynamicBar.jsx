@@ -3,8 +3,8 @@
  * Barra horizontal con una pista gris y un relleno verde cuyo ancho es
  * paramétrico (0-100). Sirve como base de progreso, carga o cantidad.
  */
-import { useMemo } from 'react';
-import { View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Animated, View } from 'react-native';
 import { useTheme } from '../../theme/useTheme';
 import { getStyles } from './DynamicBar.styles';
 
@@ -25,6 +25,7 @@ function clampPercentage(value) {
  * @param {string} [color] Color semántico del relleno; por defecto `primary`.
  * @param {boolean} [accessible] Expone la barra a lectores de pantalla.
  * @param {string} [accessibilityLabel] Descripción para lectores de pantalla.
+ * @param {boolean} [animated] Anima el ancho desde 0 hasta `value`.
  */
 export function DynamicBar({
     value = 0,
@@ -33,6 +34,7 @@ export function DynamicBar({
     accessible = true,
     style,
     accessibilityLabel,
+    animated = false,
     ...rest
 }) {
     const theme = useTheme();
@@ -45,6 +47,29 @@ export function DynamicBar({
     const fillColor = color
         ? theme.colors?.[color] ?? theme.colors.primary
         : theme.colors.primary;
+
+    // Ancho animado: interpola sobre un valor 0–100. El relleno estático se
+    // mantiene para usos que no piden animación (evita montar Animated).
+    const [progress] = useState(() => new Animated.Value(animated ? 0 : percentage));
+
+    useEffect(() => {
+        if (!animated) {
+            return;
+        }
+
+        Animated.timing(progress, {
+            toValue: percentage,
+            duration: 650,
+            useNativeDriver: false,
+        }).start();
+    }, [animated, percentage, progress]);
+
+    const width = animated
+        ? progress.interpolate({
+              inputRange: [0, 100],
+              outputRange: ['0%', '100%'],
+          })
+        : `${percentage}%`;
 
     return (
         <View
@@ -63,11 +88,11 @@ export function DynamicBar({
                 style,
             ]}
         >
-            <View
+            <Animated.View
                 style={[
                     styles.fill,
                     {
-                        width: `${percentage}%`,
+                        width,
                         backgroundColor: fillColor,
                     },
                 ]}

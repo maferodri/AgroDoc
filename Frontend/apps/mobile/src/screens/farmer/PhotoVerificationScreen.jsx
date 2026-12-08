@@ -14,6 +14,7 @@ import { AnalysisModal } from '../../components/AnalysisModal';
 import { BottomNav } from '../../components/BottomNav';
 import { PhotoVerification } from '../../components/PhotoVerification';
 import { TopBar } from '../../components/TopBar';
+import { pickGalleryPhoto } from '../../config/gallery';
 import { getStyles } from './PhotoVerificationScreen.styles';
 
 /**
@@ -23,6 +24,11 @@ import { getStyles } from './PhotoVerificationScreen.styles';
  * fallback a `Blob` si el módulo nativo no está disponible en el build.
  */
 async function toPhotoPart(photo) {
+    // En web la galería ya entrega un Blob redimensionado a JPEG.
+    if (photo?.blob) {
+        return photo.blob;
+    }
+
     if (Platform.OS !== 'web') {
         try {
             return new File(photo.uri);
@@ -38,12 +44,14 @@ async function toPhotoPart(photo) {
  * @param {object} photo Fuente de la imagen capturada.
  * @param {() => void} onBack Vuelve al inicio.
  * @param {() => void} onRetake Vuelve a la cámara.
+ * @param {(photo: object) => void} [onReplace] Reemplaza la foto con otra de la galería.
  * @param {(prediction: object) => void} [onAnalyzed] Abre el resultado.
  */
 export default function PhotoVerificationScreen({
     photo,
     onBack,
     onRetake,
+    onReplace,
     onAnalyzed,
 }) {
     const theme = useTheme();
@@ -96,6 +104,15 @@ export default function PhotoVerificationScreen({
         onAnalyzed?.(prediction);
     };
 
+    // Solo web: abre el selector de archivos y reemplaza la foto actual.
+    const handleGallery = async () => {
+        const picked = await pickGalleryPhoto();
+
+        if (picked) {
+            onReplace?.(picked);
+        }
+    };
+
     return (
         <View style={styles.screen}>
             <TopBar
@@ -112,6 +129,9 @@ export default function PhotoVerificationScreen({
                     photo={photo}
                     onRetake={onRetake}
                     onContinue={handleContinue}
+                    // La galería solo existe en web (input de archivo).
+                    galleryDisabled={Platform.OS !== 'web'}
+                    onGallery={handleGallery}
                 />
             </View>
 

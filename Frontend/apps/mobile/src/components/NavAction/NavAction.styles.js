@@ -6,8 +6,8 @@ import { StyleSheet } from 'react-native';
 export const getStyles = ({ colors, radius, size }) =>
     StyleSheet.create({
         container: {
-            width: size.avatarLg,
-            height: size.avatarLg,
+            width: size.avatarMd,
+            height: size.avatarMd,
             borderRadius: radius.avatar,
             backgroundColor: colors.primary,
             alignItems: 'center',

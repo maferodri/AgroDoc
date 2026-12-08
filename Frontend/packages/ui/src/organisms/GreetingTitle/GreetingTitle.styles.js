@@ -14,10 +14,10 @@ export const getStyles = ({ spacing, typography }) =>
             fontWeight: typography.fontWeight.regular,
         },
         name: {
-            fontSize: typography.fontSize.xxxxl,
-            fontWeight: typography.fontWeight.regular,
+            fontSize: typography.title.fontSize,
+            fontWeight: typography.title.fontWeight,
             lineHeight: Math.round(
-                typography.fontSize.xxxxl * typography.lineHeight.tight
+                typography.title.fontSize * typography.lineHeight.tight
             ),
         },
     });

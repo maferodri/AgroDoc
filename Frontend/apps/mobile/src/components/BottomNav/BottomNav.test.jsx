@@ -11,7 +11,7 @@ const renderWithTheme = (ui) =>
     render(<ThemeProvider theme={light}>{ui}</ThemeProvider>);
 
 describe('BottomNav', () => {
-    it('solo deja habilitados Inicio y la cámara', async () => {
+    it('deja disponibles Inicio, Ajustes y la cámara', async () => {
         await renderWithTheme(<BottomNav />);
 
         expect(
@@ -20,8 +20,12 @@ describe('BottomNav', () => {
         expect(
             screen.getByRole('button', { name: 'Fotografía' })
         ).toBeTruthy();
+        expect(
+            screen.getByRole('tab', { name: 'Ajustes', disabled: false })
+        ).toBeTruthy();
 
-        ['Cultivos', 'Pagos', 'Ajustes'].forEach((label) => {
+        // Sin backend aún, Cultivos y Pagos siguen deshabilitados.
+        ['Cultivos', 'Pagos'].forEach((label) => {
             expect(
                 screen.getByRole('tab', { name: label, disabled: true })
             ).toBeTruthy();

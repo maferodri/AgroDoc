@@ -3,12 +3,13 @@
  * Muestra la cámara con un encabezado transparente, la guía de encuadre y
  * los controles de galería y disparo. Recibe el regreso por props.
  */
-import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { StatusBar } from 'expo-status-bar';
 import { Button, Icon, Text, useTheme } from '@agrodoc/ui';
 import { TopBar } from '../../components/TopBar';
+import { pickGalleryPhoto } from '../../config/gallery';
 import { getStyles } from './CameraScreen.styles';
 
 /**
@@ -20,6 +21,8 @@ export default function CameraScreen({ onBack, onCapture }) {
     const styles = useMemo(() => getStyles(theme), [theme]);
     const cameraRef = useRef(null);
     const [permission, requestPermission] = useCameraPermissions();
+    const [capturing, setCapturing] = useState(false);
+    const [mountError, setMountError] = useState(null);
 
     // Pide el permiso al entrar para mostrar la vista previa de inmediato.
     useEffect(() => {
@@ -29,15 +32,40 @@ export default function CameraScreen({ onBack, onCapture }) {
     }, [permission, requestPermission]);
 
     const takePhoto = useCallback(async () => {
-        const photo = await cameraRef.current?.takePictureAsync({
-            quality: 0.8,
-        });
-        if (photo) {
-            onCapture?.(photo);
+        // Evita disparos dobles mientras la cámara procesa la captura.
+        if (capturing) {
+            return;
         }
-    }, [onCapture]);
+
+        setCapturing(true);
+        try {
+            const photo = await cameraRef.current?.takePictureAsync({
+                quality: 0.8,
+            });
+            if (photo) {
+                onCapture?.(photo);
+            }
+        } catch (error) {
+            // En web la cámara lanza si el video aún no tiene datos.
+            setMountError(
+                error?.message ?? 'La cámara todavía no está lista.'
+            );
+        } finally {
+            setCapturing(false);
+        }
+    }, [capturing, onCapture]);
 
     const granted = permission?.granted ?? false;
+    const isWeb = Platform.OS === 'web';
+
+    // Web: elige una foto de la galería y la trata como captura.
+    const pickFromGallery = useCallback(async () => {
+        const picked = await pickGalleryPhoto();
+
+        if (picked) {
+            onCapture?.(picked);
+        }
+    }, [onCapture]);
 
     return (
         <View style={styles.screen}>
@@ -48,6 +76,13 @@ export default function CameraScreen({ onBack, onCapture }) {
                     ref={cameraRef}
                     style={StyleSheet.absoluteFill}
                     facing="back"
+                    onMountError={(event) => {
+                        // En web, un fallo de stream dejaría el video vacío.
+                        setMountError(
+                            event?.nativeEvent?.message ??
+                                'No se pudo iniciar la cámara.'
+                        );
+                    }}
                 />
             ) : (
                 <View style={styles.permission}>
@@ -59,6 +94,14 @@ export default function CameraScreen({ onBack, onCapture }) {
                         title="Permitir cámara"
                         onPress={requestPermission}
                     />
+                    {/* En web sin cámara, subir un archivo es el camino viable. */}
+                    {isWeb ? (
+                        <Button
+                            title="Subir una foto"
+                            variant="secondary"
+                            onPress={pickFromGallery}
+                        />
+                    ) : null}
                 </View>
             )}
 
@@ -73,7 +116,21 @@ export default function CameraScreen({ onBack, onCapture }) {
                     }}
                 />
 
-                {granted ? (
+                {mountError ? (
+                    <View style={styles.permission}>
+                        <Text color="textOnPrimary" align="center">
+                            {mountError}
+                        </Text>
+                        {isWeb ? (
+                            <Button
+                                title="Subir una foto"
+                                onPress={pickFromGallery}
+                            />
+                        ) : null}
+                    </View>
+                ) : null}
+
+                {granted && !mountError ? (
                     <>
                         <View style={styles.viewfinder} pointerEvents="none">
                             <View
@@ -97,21 +154,41 @@ export default function CameraScreen({ onBack, onCapture }) {
                         </View>
 
                         <View style={styles.controls}>
-                            {/* La galería es solo visual por ahora. */}
-                            <View style={styles.gallery}>
-                                <Icon
-                                    name="image"
-                                    size={theme.typography.fontSize.xxl}
-                                    color={theme.colors.textOnPrimary}
-                                />
-                            </View>
+                            {/* La galería es solo web: en nativo no hay picker. */}
+                            {isWeb ? (
+                                <Pressable
+                                    onPress={pickFromGallery}
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Elegir de la galería"
+                                    style={({ pressed }) => [
+                                        styles.gallery,
+                                        pressed && styles.pressed,
+                                    ]}
+                                >
+                                    <Icon
+                                        name="image"
+                                        size={theme.typography.fontSize.xxl}
+                                        color={theme.colors.textOnPrimary}
+                                    />
+                                </Pressable>
+                            ) : (
+                                <View style={styles.gallery}>
+                                    <Icon
+                                        name="image"
+                                        size={theme.typography.fontSize.xxl}
+                                        color={theme.colors.textOnPrimary}
+                                    />
+                                </View>
+                            )}
                             <Pressable
                                 onPress={takePhoto}
+                                disabled={capturing}
                                 accessibilityRole="button"
                                 accessibilityLabel="Tomar foto"
+                                accessibilityState={{ busy: capturing }}
                                 style={({ pressed }) => [
                                     styles.shutter,
-                                    pressed && styles.pressed,
+                                    (pressed || capturing) && styles.pressed,
                                 ]}
                             >
                                 <View style={styles.shutterInner} />

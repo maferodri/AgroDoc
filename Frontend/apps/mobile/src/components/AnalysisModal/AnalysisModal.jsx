@@ -4,8 +4,8 @@
  * check cuando la respuesta llega. Al terminar, «Continuar» lleva a la
  * pantalla de resultados. Solo existe en móvil.
  */
-import { useMemo } from 'react';
-import { ActivityIndicator, Modal, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Animated, Modal, View } from 'react-native';
 import { Button, Icon, Text, useTheme } from '@agrodoc/ui';
 import { getStyles } from './AnalysisModal.styles';
 
@@ -18,6 +18,34 @@ export function AnalysisModal({ visible, status = 'loading', onContinue }) {
     const theme = useTheme();
     const styles = useMemo(() => getStyles(theme), [theme]);
     const loading = status !== 'success';
+
+    // Latido suave del círculo mientras el modelo analiza.
+    const [pulse] = useState(() => new Animated.Value(1));
+
+    useEffect(() => {
+        if (!visible || !loading) {
+            pulse.setValue(1);
+            return undefined;
+        }
+
+        const loop = Animated.loop(
+            Animated.sequence([
+                Animated.timing(pulse, {
+                    toValue: 1.08,
+                    duration: 700,
+                    useNativeDriver: false,
+                }),
+                Animated.timing(pulse, {
+                    toValue: 1,
+                    duration: 700,
+                    useNativeDriver: false,
+                }),
+            ])
+        );
+        loop.start();
+
+        return () => loop.stop();
+    }, [visible, loading, pulse]);
 
     return (
         <Modal
@@ -33,7 +61,9 @@ export function AnalysisModal({ visible, status = 'loading', onContinue }) {
                     accessibilityViewIsModal
                     style={styles.card}
                 >
-                    <View style={styles.badge}>
+                    <Animated.View
+                        style={[styles.badge, { transform: [{ scale: pulse }] }]}
+                    >
                         {loading ? (
                             <ActivityIndicator
                                 testID="analysis-loading"
@@ -43,11 +73,11 @@ export function AnalysisModal({ visible, status = 'loading', onContinue }) {
                         ) : (
                             <Icon
                                 name="check"
-                                size={theme.typography.fontSize.xxxxl}
+                                size={theme.typography.fontSize.xxxl}
                                 color={theme.colors.textOnPrimary}
                             />
                         )}
-                    </View>
+                    </Animated.View>
 
                     <Text variant="title" color="primary" align="center">
                         {loading

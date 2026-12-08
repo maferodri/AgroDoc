@@ -19,11 +19,13 @@ import { getStyles } from './ConfidenceBar.styles';
  * @param {number} value Porcentaje de confianza (0-100).
  * @param {string} [label] Etiqueta sobre la barra.
  * @param {boolean} [showHint] Muestra la recomendación de agrónomo.
+ * @param {boolean} [animated] Anima el llenado de la barra.
  */
 export function ConfidenceBar({
     value,
     label = 'Confianza del diagnóstico',
     showHint = true,
+    animated = false,
 }) {
     const theme = useTheme();
     const styles = useMemo(() => getStyles(theme), [theme]);
@@ -57,6 +59,7 @@ export function ConfidenceBar({
 
             <DynamicBar
                 value={safeValue}
+                animated={animated}
                 color={level === 'high' ? 'success' : level === 'medium' ? 'warning' : 'danger'}
                 accessible={false}
                 accessibilityElementsHidden

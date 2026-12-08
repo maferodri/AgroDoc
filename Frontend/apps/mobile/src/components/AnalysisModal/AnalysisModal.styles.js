@@ -24,8 +24,8 @@ export const getStyles = ({ colors, spacing, radius, shadow, size }) =>
             boxShadow: `${shadow.modal.offsetX}px ${shadow.modal.offsetY}px ${shadow.modal.blur}px ${shadow.modal.spread}px ${shadow.modal.color}`,
         },
         badge: {
-            width: size.avatarXl,
-            height: size.avatarXl,
+            width: size.avatarLg,
+            height: size.avatarLg,
             alignItems: 'center',
             justifyContent: 'center',
             borderRadius: radius.avatar,

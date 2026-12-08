@@ -12,9 +12,9 @@ export const getStyles = ({ colors, spacing, typography }) =>
         },
         content: {
             flex: 1,
-            gap: spacing.lg,
+            gap: spacing.md,
             padding: spacing.lg,
-            paddingBottom: spacing.xl,
+            paddingBottom: spacing.lg,
         },
         heading: {
             fontSize: typography.fontSize.xl,

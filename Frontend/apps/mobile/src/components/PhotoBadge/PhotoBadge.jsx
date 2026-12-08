@@ -31,7 +31,7 @@ export function PhotoBadge({
         >
             <Icon
                 name={icon}
-                size={theme.typography.fontSize.xxl}
+                size={theme.typography.fontSize.lg}
                 color={theme.colors.primary}
             />
         </View>

@@ -15,12 +15,14 @@ import { getStyles } from './PhotoVerification.styles';
  * @param {object} photo Fuente de la imagen capturada (`require` o `{ uri }`).
  * @param {() => void} [onRetake] Vuelve a la cámara para repetir la foto.
  * @param {boolean} [galleryDisabled] Deshabilita la subida desde galería.
+ * @param {() => void} [onGallery] Abre el selector de archivos (galería).
  * @param {() => void} [onContinue] Continúa al análisis de la imagen.
  */
 export function PhotoVerification({
     photo,
     onRetake,
     galleryDisabled = true,
+    onGallery,
     onContinue,
     style,
     ...rest
@@ -31,11 +33,7 @@ export function PhotoVerification({
     return (
         <View {...rest} style={[styles.container, style]}>
             <View style={styles.header}>
-                <Text
-                    variant="subtitle"
-                    color="primary"
-                    style={styles.title}
-                >
+                <Text variant="subtitle" color="primary">
                     Vista Previa
                 </Text>
                 <Text variant="body" color="notselected">
@@ -55,13 +53,14 @@ export function PhotoVerification({
                     icon="imagePlus"
                     label="Subir Desde Galería"
                     disabled={galleryDisabled}
+                    onPress={onGallery}
                 />
             </View>
 
             <View style={styles.tip}>
                 <Icon
                     name="bulb"
-                    size={theme.typography.fontSize.xxl}
+                    size={theme.typography.fontSize.lg}
                     color={theme.colors.primary}
                 />
                 <View style={styles.tipContent}>
