@@ -36,6 +36,7 @@ from app.features.consultations.schemas import (
     ConsultationStatus,
     CropRef,
     DiagnosisSnapshot,
+    ResolveConsultationRequest,
 )
 from app.shared.schemas import ModuleHealth
 
@@ -53,6 +54,9 @@ CONSULTATION_NOT_FOUND_MESSAGE = "Consulta no encontrada."
 NOT_PARTICIPANT_MESSAGE = "No tienes acceso a esta consulta."
 CLOSED_CONSULTATION_MESSAGE = "La consulta está cerrada."
 EMPTY_MESSAGE_MESSAGE = "El mensaje no puede estar vacío."
+NO_AGRONOMIST_REPLY_MESSAGE = (
+    "La consulta necesita al menos una respuesta del agrónomo antes de cerrarse."
+)
 
 # Flujo permitido: open → assigned → answered → closed; cancelled desde un
 # estado abierto. `assigned` también se alcanza aquí desde la asignación.
@@ -408,6 +412,35 @@ def post_message(
 
     db.commit()
     return message
+
+
+def resolve_consultation(
+    db: Session,
+    *,
+    actor: "User",
+    consultation_id: uuid.UUID,
+    payload: ResolveConsultationRequest,
+) -> Consultation:
+    """HU5: cierra la consulta con la etiqueta verificada del agrónomo.
+
+    Solo el agrónomo asignado o un admin. Exige al menos un mensaje del
+    agrónomo y la transición válida hasta `closed`.
+    """
+    consultation = repository.get_consultation_by_id(db, consultation_id=consultation_id)
+    if consultation is None:
+        raise NotFoundError(CONSULTATION_NOT_FOUND_MESSAGE)
+    ensure_can_manage(consultation, actor=actor)
+
+    if repository.count_agronomist_messages(db, consultation_id=consultation.id) == 0:
+        raise BadRequestError(NO_AGRONOMIST_REPLY_MESSAGE)
+
+    validate_transition(consultation.status, "closed")
+    consultation.status = "closed"
+    consultation.verified_label = payload.verified_label
+    consultation.model_was_correct = payload.model_was_correct
+    db.flush()
+    db.commit()
+    return consultation
 
 
 def assign_pending_consultations(db: Session) -> int:
