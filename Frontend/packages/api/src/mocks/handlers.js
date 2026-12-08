@@ -50,11 +50,15 @@ export const DEMO_USERS = {
 /** Estado mutable de las pruebas; se reinicia con `resetMockDatabase`. */
 let users = [];
 let consultations = [];
+let consultationMessages = [];
+let pests = [];
 
 /** Vuelve los datos simulados a su estado inicial. */
 export function resetMockDatabase() {
     users = Object.values(DEMO_USERS).map((user) => ({ ...user }));
     consultations = defaultConsultations();
+    consultationMessages = [];
+    pests = defaultPests();
 }
 
 /** Sesión simulada con tokens que codifican el id del usuario. */
@@ -81,28 +85,69 @@ function errorResponse(status, code, message) {
 }
 
 function defaultConsultations() {
+    // Fila de `ConsultationListItem`: la forma real de `GET /consultations`.
     return [
         {
             id: '66666666-6666-4666-8666-666666666666',
-            farmer_name: 'María Agricultora',
+            requester_id: DEMO_USERS.farmer.id,
+            requester_name: DEMO_USERS.farmer.full_name,
+            agronomist_id: DEMO_USERS.agronomist.id,
+            status: 'assigned',
             image_url: 'https://images.agrodoc.test/maiz-mancha.jpg',
-            status: 'pending',
-            diagnosis: {
-                disease_name: 'Mancha foliar del maíz',
-                confidence: 91.6,
-            },
+            model_label: 'maize_leaf_spot',
+            model_confidence: 0.928,
+            confidence_percent: 93,
             created_at: now,
+            verified_label: null,
+            crop: { crop_type: 'Maíz', lot: 'Lote Norte' },
         },
         {
             id: '77777777-7777-4777-8777-777777777777',
-            farmer_name: 'Pedro Inactivo',
-            image_url: 'https://images.agrodoc.test/tomate-herrumbre.jpg',
+            requester_id: DEMO_USERS.farmer.id,
+            requester_name: DEMO_USERS.farmer.full_name,
+            agronomist_id: DEMO_USERS.agronomist.id,
             status: 'answered',
-            diagnosis: {
-                disease_name: 'Roya del tomate',
-                confidence: 42.2,
-            },
+            image_url: 'https://images.agrodoc.test/tomate-herrumbre.jpg',
+            model_label: 'tomato_rust',
+            model_confidence: 0.422,
+            confidence_percent: 42,
             created_at: now,
+            verified_label: null,
+            crop: { crop_type: 'Tomate', lot: 'Lote Sur' },
+        },
+    ];
+}
+
+/** Plagas del catálogo `/pests`, con tratamientos para el detalle. */
+function defaultPests() {
+    return [
+        {
+            id: 1,
+            code: 'maize_leaf_spot',
+            model_label: 'maize_leaf_spot',
+            common_name: 'Mancha foliar del maíz',
+            category: 'hongo',
+            symptoms: 'Lesiones alargadas con centro grisáceo.',
+            treatments: [
+                {
+                    id: '81b9a2b4-1f5a-4a9b-9b2e-5b2e5f0c7a01',
+                    treatment_type: 'cultural',
+                    title: 'Rotación de cultivo',
+                    description: null,
+                    recommendation: 'Rotar con leguminosas la próxima temporada.',
+                    dose: null,
+                    priority: 'alta',
+                },
+            ],
+        },
+        {
+            id: 2,
+            code: 'tomato_rust',
+            model_label: 'tomato_rust',
+            common_name: 'Roya del tomate',
+            category: 'hongo',
+            symptoms: 'Pústulas anaranjadas en el envés de la hoja.',
+            treatments: [],
         },
     ];
 }
@@ -281,6 +326,51 @@ export const handlers = [
         return HttpResponse.json(user);
     }),
 
+    http.get(`${API_BASE_URL}/agronomists/me`, ({ request }) => {
+        const user = userFromRequest(request);
+
+        if (!user) {
+            return errorResponse(401, 'UNAUTHORIZED', 'Sesión expirada.');
+        }
+        if (user.role !== 'agronomist') {
+            return errorResponse(404, 'NOT_FOUND', 'Agrónomo no encontrado.');
+        }
+
+        return HttpResponse.json({
+            ...DEMO_USERS.agronomist,
+            profile: {
+                user_id: DEMO_USERS.agronomist.id,
+                specialty: 'Fitopatología',
+                license_number: 'AGR-1234',
+                is_available: true,
+            },
+        });
+    }),
+
+    http.patch(`${API_BASE_URL}/agronomists/me`, async ({ request }) => {
+        const user = userFromRequest(request);
+
+        if (!user) {
+            return errorResponse(401, 'UNAUTHORIZED', 'Sesión expirada.');
+        }
+        if (user.role !== 'agronomist') {
+            return errorResponse(404, 'NOT_FOUND', 'Agrónomo no encontrado.');
+        }
+
+        const changes = await request.json();
+
+        return HttpResponse.json({
+            ...DEMO_USERS.agronomist,
+            profile: {
+                user_id: DEMO_USERS.agronomist.id,
+                specialty: 'Fitopatología',
+                license_number: 'AGR-1234',
+                is_available: true,
+                ...changes,
+            },
+        });
+    }),
+
     http.get(`${API_BASE_URL}/agronomists`, ({ request }) => {
         const user = userFromRequest(request);
 
@@ -333,23 +423,180 @@ export const handlers = [
             return errorResponse(401, 'UNAUTHORIZED', 'Sesión expirada.');
         }
 
-        return HttpResponse.json(consultations);
+        const url = new URL(request.url);
+        const status = url.searchParams.get('status');
+        const assignedToMe = url.searchParams.get('assigned_to_me') === 'true';
+        const sort = url.searchParams.get('sort') ?? 'oldest';
+        const limit = Number(url.searchParams.get('limit') ?? '0') || null;
+        const offset = Number(url.searchParams.get('offset') ?? '0');
+
+        // Mismo filtrado que el backend: el agrónomo ve lo asignado a él.
+        let rows = consultations.filter((consultation) => {
+            if (user.role === 'agronomist' && consultation.agronomist_id !== user.id) {
+                return false;
+            }
+            if (user.role === 'farmer' && consultation.requester_id !== user.id) {
+                return false;
+            }
+            if (status && consultation.status !== status) {
+                return false;
+            }
+            if (assignedToMe && consultation.agronomist_id !== user.id) {
+                return false;
+            }
+            return true;
+        });
+
+        rows = [...rows].sort((a, b) =>
+            sort === 'urgency'
+                ? a.model_confidence - b.model_confidence
+                : new Date(a.created_at) - new Date(b.created_at)
+        );
+
+        const page = rows.slice(offset, limit ? offset + limit : undefined);
+        return HttpResponse.json(page);
     }),
 
     http.post(`${API_BASE_URL}/consultations`, async ({ request }) => {
         const body = await request.json();
-        const base = consultations[0];
+        const farmer = userFromRequest(request);
 
+        if (!farmer) {
+            return errorResponse(401, 'UNAUTHORIZED', 'Sesión expirada.');
+        }
+
+        // Respuesta `Consultation` del contrato (no el list item).
         return HttpResponse.json(
             {
-                ...base,
                 id: crypto.randomUUID(),
-                status: 'pending',
-                created_at: now,
                 diagnosis_id: body.diagnosis_id,
+                requester_id: farmer.id,
+                agronomist_id: DEMO_USERS.agronomist.id,
+                status: 'assigned',
+                image_path: 'diagnoses/demo.jpg',
+                model_label: 'maize_leaf_spot',
+                model_confidence: 0.928,
+                verified_label: null,
+                model_was_correct: null,
+                created_at: now,
             },
             { status: 201 }
         );
+    }),
+
+    http.get(`${API_BASE_URL}/consultations/:id`, ({ params }) => {
+        const consultation = consultations.find((row) => row.id === params.id);
+
+        if (!consultation) {
+            return errorResponse(404, 'NOT_FOUND', 'Consulta no encontrada.');
+        }
+
+        // `ConsultationDetail`: consulta base + cultivo + diagnóstico anidado.
+        return HttpResponse.json({
+            ...consultation,
+            image_path: consultation.image_url,
+            requester_name: DEMO_USERS.farmer.full_name,
+            diagnosis: {
+                id: crypto.randomUUID(),
+                user_id: consultation.requester_id,
+                crop_id: null,
+                image_path: consultation.image_url,
+                model_version: 'v1.0.0',
+                predicted_label: consultation.model_label,
+                pest_id: null,
+                confidence: consultation.model_confidence,
+                threshold_used: 0.5,
+                low_confidence: consultation.model_confidence < 0.5,
+                top_k: [
+                    {
+                        label: consultation.model_label,
+                        confidence: consultation.model_confidence,
+                    },
+                ],
+                consultation_id: consultation.id,
+                created_at: consultation.created_at,
+                treatments: [],
+            },
+        });
+    }),
+
+    http.patch(`${API_BASE_URL}/consultations/:id`, async ({ params, request }) => {
+        const body = await request.json();
+        const consultation = consultations.find((row) => row.id === params.id);
+
+        if (!consultation) {
+            return errorResponse(404, 'NOT_FOUND', 'Consulta no encontrada.');
+        }
+
+        consultation.status = body.status;
+        consultation.verified_label = body.verified_label;
+        consultation.model_was_correct = body.model_was_correct;
+
+        return HttpResponse.json({
+            ...consultation,
+            image_path: consultation.image_url,
+        });
+    }),
+
+    http.get(`${API_BASE_URL}/consultations/:id/messages`, ({ params }) => {
+        return HttpResponse.json(
+            consultationMessages.filter(
+                (message) => message.consultation_id === params.id
+            )
+        );
+    }),
+
+    http.post(`${API_BASE_URL}/consultations/:id/messages`, async ({ params, request }) => {
+        const body = await request.json();
+        const user = userFromRequest(request);
+
+        if (!user) {
+            return errorResponse(401, 'UNAUTHORIZED', 'Sesión expirada.');
+        }
+
+        const message = {
+            id: crypto.randomUUID(),
+            consultation_id: params.id,
+            author_id: user.id,
+            author_role: user.role === 'farmer' ? 'farmer' : 'agronomist',
+            body: body.body,
+            created_at: now,
+        };
+        consultationMessages.push(message);
+
+        return HttpResponse.json(message, { status: 201 });
+    }),
+
+    http.get(`${API_BASE_URL}/pests`, () => {
+        // Lista sin tratamientos, como `Pest` del contrato.
+        return HttpResponse.json(
+            pests.map(({ treatments: _treatments, ...pest }) => pest)
+        );
+    }),
+
+    http.get(`${API_BASE_URL}/pests/:id`, ({ params }) => {
+        const pest = pests.find((row) => String(row.id) === params.id);
+
+        if (!pest) {
+            return errorResponse(404, 'NOT_FOUND', 'Plaga no encontrada.');
+        }
+
+        return HttpResponse.json(pest);
+    }),
+
+    http.get(`${API_BASE_URL}/crops/:id`, ({ params }) => {
+        return HttpResponse.json({
+            id: params.id,
+            owner_id: DEMO_USERS.farmer.id,
+            farm_id: null,
+            crop_type_id: 1,
+            name: 'Lote Norte',
+            planted_on: '2026-01-01',
+            growth_stage: 'vegetativo',
+            status: 'active',
+            latitude: 14.0723,
+            longitude: -87.1921,
+        });
     }),
 
     http.get(`${API_BASE_URL}/subscriptions/me`, ({ request }) => {

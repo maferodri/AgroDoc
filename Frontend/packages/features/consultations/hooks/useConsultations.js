@@ -1,7 +1,8 @@
 /**
  * Documento: hooks del feature de consultas (agrónomo).
- * Encapsulan React Query para que la bandeja y el detalle solo manejen estado
- * visual. Responder o resolver invalida la lista y el detalle.
+ * Encapsulan React Query para que la bandeja, el detalle y el historial solo
+ * manejen estado visual. Responder, resolver o crear invalida la familia de
+ * consultas para refrescar lista, detalle y conversación.
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '../../auth/store/authStore.js';
@@ -17,19 +18,27 @@ import {
 } from '../api/consultationsApi.js';
 import { consultationKeys } from './queryKeys.js';
 
-/** Consultas abiertas o asignadas al agrónomo consultado. */
-export function useConsultations({ status, assignedToMe, enabled = true } = {}) {
+/** Consultas del agrónomo, filtrables por estado, asignación y orden (con paginación). */
+export function useConsultations(
+    { status, assignedToMe, sort, limit, offset, enabled = true } = {}
+) {
     const accessToken = useAuthStore((state) => state.accessToken);
 
     return useQuery({
-        queryKey: [...consultationKeys.list, { status, assignedToMe }],
+        queryKey: [
+            ...consultationKeys.list,
+            { status, assignedToMe, sort, limit, offset },
+        ],
         queryFn: ({ signal }) =>
-            listConsultations({ status, assignedToMe }, { accessToken, signal }),
+            listConsultations(
+                { status, assignedToMe, sort, limit, offset },
+                { accessToken, signal }
+            ),
         enabled: enabled && Boolean(accessToken),
     });
 }
 
-/** Detalle fresco de una consulta (incluye la respuesta guardada). */
+/** Detalle fresco de una consulta (incluye diagnóstico completo y respuesta guardada). */
 export function useConsultationDetail({ id, initialData, enabled = true } = {}) {
     const accessToken = useAuthStore((state) => state.accessToken);
 
@@ -82,7 +91,6 @@ export function useCrop({ id, enabled = true } = {}) {
     });
 }
 
-/** Detalle del cultivo asociado a la consulta (lote, etapa, estado). */
 /** Invalida lista, detalle y conversación de una consulta. */
 function useInvalidateConsultation() {
     const queryClient = useQueryClient();
@@ -107,9 +115,8 @@ export function useSendMessage() {
 }
 
 /**
- * Responde y/o resuelve la consulta (`PATCH /consultations/{id}`).
- * La respuesta guarda `verified_label` y `model_was_correct`; resolver solo
- * envía `status: 'closed'`.
+ * Resuelve la consulta (`PATCH /consultations/{id}`).
+ * Envía `verified_label` y `model_was_correct`; el estado queda en `closed`.
  */
 export function useUpdateConsultation() {
     const accessToken = useAuthStore((state) => state.accessToken);

@@ -3,14 +3,27 @@
  * Agrupa esquemas, servicios, hooks y utilidades del lado del agrónomo.
  */
 export {
+    consultationDetailSchema,
+    consultationListItemSchema,
+    consultationListItemsSchema,
+    consultationListSchema,
+    consultationMessageListSchema,
+    consultationMessageSchema,
+    consultationSchema,
+    consultationStatusSchema,
     cropDetailSchema,
+    cropRefSchema,
+    diagnosisSchema,
     imageSource,
     pestDetailSchema,
     pestListSchema,
     pestSchema,
+    sendMessageSchema,
     treatmentSchema,
+    updateConsultationSchema,
 } from './schemas/consultationSchemas.js';
 export {
+    getConsultation,
     getCrop,
     getPest,
     listConsultationMessages,

@@ -76,12 +76,39 @@ export function ConsultationDetail({
     const [draft, setDraft] = useState('');
     const trimmedDraft = draft.trim();
 
-    const verifiedLabel = consultation.verified_label;
-    const modelWasCorrect = consultation.model_was_correct;
-    // El botón se habilita en cuanto hay una respuesta guardada: el contrato dice
-    // que `verified_label`/`model_was_correct` solo existen cuando el agrónomo
-    // respondió. Si el caso vino con respuesta (historial), también se habilita.
+    // La selección vive en el componente: el backend solo guarda `verified_label`
+    // y `model_was_correct` al resolver, así que no llegan con el detalle abierto.
+    const [verifiedLabel, setVerifiedLabel] = useState(
+        consultation.verified_label ?? null
+    );
+    const [modelWasCorrect, setModelWasCorrect] = useState(
+        consultation.model_was_correct ?? null
+    );
+    // El agrónomo puede resolver en cuanto eligió la etiqueta del modelo.
     const canResolve = verifiedLabel != null || modelWasCorrect != null;
+    // El detalle ya trae los tratamientos ordenados por prioridad dentro del
+    // diagnóstico; la plaga (`pest`) queda como respaldo para el catálogo.
+    const treatments =
+        consultation.diagnosis?.treatments?.length
+            ? consultation.diagnosis.treatments
+            : pest?.treatments ?? [];
+    // `crop` del detalle es `CropRef` (tipo + lote); el crop completo llega por props.
+    const cropRef = consultation.crop;
+    const cropRows = crop
+        ? [
+              ['Lote', crop.name],
+              ['Etapa', crop.growth_stage ?? '—'],
+              ['Estado', crop.status],
+              ['Sembrado', crop.planted_on ?? '—'],
+              ['Latitud', crop.latitude ?? '—'],
+              ['Longitud', crop.longitude ?? '—'],
+          ]
+        : cropRef
+          ? [
+                ['Tipo de cultivo', cropRef.crop_type],
+                ['Lote', cropRef.lot],
+            ]
+          : null;
 
     /** Envía el borrador; no toca el estado si está vacío. */
     const handleSend = () => {
@@ -151,14 +178,14 @@ export function ConsultationDetail({
                     <Text color="notselected">Cargando tratamientos…</Text>
                 ) : null}
 
-                {!loading && !pest?.treatments?.length ? (
+                {!loading && !treatments.length ? (
                     <Text color="notselected">
                         El catálogo no tiene tratamientos para esta etiqueta.
                     </Text>
                 ) : null}
 
-                {pest?.treatments?.map((treatment) => (
-                    <View key={treatment.id} style={styles.treatment}>
+                {treatments.map((treatment) => (
+                    <View key={treatment.id ?? treatment.title} style={styles.treatment}>
                         <View style={styles.treatmentHeader}>
                             <Text variant="body">{treatment.title}</Text>
                             <Text
@@ -186,20 +213,13 @@ export function ConsultationDetail({
             <View style={styles.section}>
                 <Text variant="subtitle">Datos del cultivo</Text>
 
-                {!crop ? (
+                {!cropRows ? (
                     <Text color="notselected">
                         {loading ? 'Cargando cultivo…' : 'Sin datos del cultivo.'}
                     </Text>
                 ) : (
                     <View style={styles.dataGrid}>
-                        {[
-                            ['Lote', crop.name],
-                            ['Etapa', crop.growth_stage ?? '—'],
-                            ['Estado', crop.status],
-                            ['Sembrado', crop.planted_on ?? '—'],
-                            ['Latitud', crop.latitude ?? '—'],
-                            ['Longitud', crop.longitude ?? '—'],
-                        ].map(([label, value]) => (
+                        {cropRows.map(([label, value]) => (
                             <View key={label} style={styles.dataItem}>
                                 <Text variant="caption" color="notselected">
                                     {label}
@@ -254,9 +274,11 @@ export function ConsultationDetail({
                         aria-label="Etiqueta verificada"
                         data-testid="verified-label-select"
                         value={verifiedLabel ?? ''}
-                        onChange={(event) =>
-                            onVerifiedLabelChange?.(event.target.value || null)
-                        }
+                        onChange={(event) => {
+                            const value = event.target.value || null;
+                            setVerifiedLabel(value);
+                            onVerifiedLabelChange?.(value);
+                        }}
                         style={styles.select}
                     >
                         <option value="">Sin verificar</option>
@@ -290,7 +312,10 @@ export function ConsultationDetail({
                                 key={label}
                                 variant="caption"
                                 color={modelWasCorrect === value ? 'primary' : 'notselected'}
-                                onPress={() => onModelCorrectChange?.(value)}
+                                onPress={() => {
+                                    setModelWasCorrect(value);
+                                    onModelCorrectChange?.(value);
+                                }}
                                 accessibilityRole="button"
                                 style={styles.choice}
                             >

@@ -2,10 +2,13 @@
  * Documento: servicios del feature de consultas (agrónomo).
  * Solo llama endpoints del contrato `docs/openapi.yaml`: `/consultations`,
  * `/consultations/{id}`, `/consultations/{id}/messages`, `/pests` y `/crops/{id}`.
+ * La bandeja usa `ConsultationListItem` (con `crop` y `confidence_percent`); el
+ * detalle usa `ConsultationDetail` (con el diagnóstico completo ya anidado).
  */
 import { request } from '@agrodoc/api';
 import {
-    consultationListSchema,
+    consultationDetailSchema,
+    consultationListItemsSchema,
     consultationMessageListSchema,
     consultationMessageSchema,
     consultationSchema,
@@ -16,14 +19,21 @@ import {
     updateConsultationSchema,
 } from '../schemas/consultationSchemas.js';
 
-/** Lista las consultas del agrónomo, filtrables por estado o por asignación. */
+/**
+ * Bandeja e historial del agrónomo (`GET /consultations`).
+ * Devuelve `ConsultationListItem[]`; `sort` es `oldest` o `urgency` y
+ * `limit`/`offset` paginan el historial (el backend ya lo soporta).
+ */
 export async function listConsultations(
-    { status, assignedToMe } = {},
+    { status, assignedToMe, sort, limit, offset } = {},
     { accessToken, signal } = {}
 ) {
     const query = new URLSearchParams();
     if (status) query.set('status', status);
     if (assignedToMe) query.set('assigned_to_me', 'true');
+    if (sort) query.set('sort', sort);
+    if (limit != null) query.set('limit', String(limit));
+    if (offset != null) query.set('offset', String(offset));
 
     const suffix = query.toString() ? `?${query}` : '';
     const response = await request(`/consultations${suffix}`, {
@@ -31,7 +41,7 @@ export async function listConsultations(
         signal,
     });
 
-    return consultationListSchema.parse(response);
+    return consultationListItemsSchema.parse(response);
 }
 
 /** Detalle de una consulta (`GET /consultations/{id}`): fuente fresca del panel. */
@@ -41,19 +51,22 @@ export async function getConsultation({ id }, { accessToken, signal } = {}) {
         signal,
     });
 
-    return consultationSchema.parse(response);
+    return consultationDetailSchema.parse(response);
 }
 
-/** Cuerpo de la respuesta a una consulta: etiqueta verificada y acierto del modelo. */
+/**
+ * Resuelve la consulta (`PATCH /consultations/{id}` → `ResolveConsultationRequest`).
+ * Exige `verified_label` y `model_was_correct`; el estado siempre pasa a `closed`.
+ */
 export async function updateConsultation(
-    { id, verifiedLabel, modelWasCorrect, status, verified_label, model_was_correct },
+    { id, verifiedLabel, modelWasCorrect, verified_label, model_was_correct },
     { accessToken } = {}
 ) {
     // La UI puede usar camelCase o el snake_case del contrato.
     const body = updateConsultationSchema.parse({
+        status: 'closed',
         verified_label: verifiedLabel ?? verified_label,
         model_was_correct: modelWasCorrect ?? model_was_correct,
-        status,
     });
     const response = await request(`/consultations/${id}`, {
         method: 'PATCH',
