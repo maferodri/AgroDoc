@@ -648,6 +648,7 @@ def test_me_returns_authenticated_user(client, make_user, monkeypatch) -> None:
         "email": "farmer@example.com",
         "full_name": user.full_name,
         "role": "farmer",
+        "plan": "basic",
         "is_active": True,
         "created_at": body["created_at"],
     }

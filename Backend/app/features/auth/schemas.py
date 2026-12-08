@@ -27,6 +27,7 @@ from . import validators
 
 # Restringe un String a un conjunto fijo de valores
 UserRole = Literal["farmer", "agronomist", "admin"]
+UserPlan = Literal["basic", "premium"]
 
 # Roles que un administrador puede asignar al editar una cuenta
 AssignableRole = Literal["farmer", "agronomist", "admin"]
@@ -45,8 +46,16 @@ class User(BaseModel):
     email: EmailStr
     full_name: str
     role: UserRole
+    plan: UserPlan = "basic"
     is_active: bool
     created_at: datetime
+
+    @field_validator("plan", mode="before")
+    @classmethod
+    def _default_plan(cls, value: str | None) -> str:
+        # Las cuentas creadas antes de la migración o en pruebas pueden no
+        # traer `plan`; la respuesta siempre debe exponer uno válido.
+        return value or "basic"
 
 
 class AgronomistProfile(BaseModel):
@@ -93,6 +102,14 @@ class UpdateUserStatusRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     is_active: bool
+
+
+class UpdateUserPlanRequest(BaseModel):
+    """Body de `PATCH /admin/users/{user_id}/plan` (solo administradores)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    plan: UserPlan
 
 
 class CreateUserRequest(BaseModel):

@@ -505,12 +505,35 @@ def get_user(db: Session, *, actor: User, user_id: uuid.UUID) -> User:
     return user
 
 
-def list_users(db: Session, *, actor: User) -> list[User]:
-    """Lista todas las cuentas. Solo administradores."""
+def list_users(
+    db: Session,
+    *,
+    actor: User,
+    role: str | None = None,
+    is_active: bool | None = None,
+    plan: str | None = None,
+    search: str | None = None,
+    limit: int | None = None,
+    offset: int = 0,
+) -> list[User]:
+    """Lista cuentas con filtros opcionales. Solo administradores."""
     if actor.role != "admin":
         raise ForbiddenError("No tienes permisos para realizar esta acción")
 
-    return repository.list_users(db)
+    has_filters = any(value is not None for value in (role, is_active, plan, search, limit))
+    if not has_filters and not offset:
+        # Mantiene compatible el caso sin filtros y facilita los dobles de prueba.
+        return repository.list_users(db)
+
+    return repository.list_users(
+        db,
+        role=role,
+        is_active=is_active,
+        plan=plan,
+        search=search,
+        limit=limit,
+        offset=offset,
+    )
 
 
 def set_user_active(
@@ -540,6 +563,26 @@ def set_user_active(
             revoked_at=datetime.now(UTC),
         )
 
+    db.commit()
+    return updated
+
+
+def set_user_plan(
+    db: Session,
+    *,
+    actor: User,
+    target_id: uuid.UUID,
+    plan: str,
+) -> User:
+    """Cambia el plan de una cuenta. Solo administradores."""
+    if actor.role != "admin":
+        raise ForbiddenError("No tienes permisos para realizar esta acción")
+
+    target = repository.get_user_by_id(db, target_id)
+    if target is None:
+        raise NotFoundError("Usuario no encontrado")
+
+    updated = repository.set_user_plan(db, user=target, plan=plan)
     db.commit()
     return updated
 
