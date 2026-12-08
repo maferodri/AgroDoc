@@ -69,9 +69,24 @@ VALID_TRANSITIONS: dict[str, frozenset[str]] = {
     "cancelled": frozenset(),
 }
 
+# Orden estable para las gráficas del panel de administración.
+CONSULTATION_STATUS_ORDER = ("open", "assigned", "answered", "closed", "cancelled")
+
 
 def health() -> ModuleHealth:
     return ModuleHealth(module=MODULE)
+
+
+def consultation_status_counts(db: Session) -> list[tuple[str, int]]:
+    """Conteo de consultas por estado, incluyendo los estados en cero."""
+    counts = repository.count_by_status(db)
+    return [(status, counts.get(status, 0)) for status in CONSULTATION_STATUS_ORDER]
+
+
+def model_accuracy(db: Session) -> float | None:
+    """Precisión del modelo según `model_was_correct`; `None` sin resueltas."""
+    correct, resolved = repository.count_model_correctness(db)
+    return correct / resolved if resolved else None
 
 
 def validate_transition(current: str, new: str) -> None:
