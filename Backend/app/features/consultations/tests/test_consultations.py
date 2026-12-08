@@ -27,7 +27,9 @@ from app.features.auth import service as auth_service
 from app.features.auth.models import User
 from app.features.consultations import repository, service
 from app.features.consultations.models import Consultation
+from app.features.crops import service as crops_service
 from app.features.diagnosis import service as diagnosis_service
+from app.features.diagnosis.schemas import DiagnosisResponse, TreatmentResponse
 
 API = "/api/v1"
 CONSULTATIONS_URL = f"{API}/consultations"
@@ -645,6 +647,569 @@ def test_post_consultations_body_invalido_400(client, monkeypatch, body) -> None
         CONSULTATIONS_URL,
         json=body,
         headers=_bearer(create_access_token(str(user.id), role=user.role)),
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"] == "validation_error"
+
+
+# ---------------------------------------------------------------------------
+# HU1: bandeja, detalle y conversación
+# ---------------------------------------------------------------------------
+
+
+def _consultation_obj(
+    *,
+    consultation_id: uuid.UUID | None = None,
+    requester_id: uuid.UUID | None = None,
+    agronomist_id: uuid.UUID | None = None,
+    diagnosis_id: uuid.UUID | None = None,
+    status: str = "assigned",
+    image_path: str = "diagnoses/leaf.jpg",
+    model_label: str = "rust",
+    model_confidence: Decimal = Decimal("0.4200"),
+) -> SimpleNamespace:
+    now = datetime.now(UTC)
+    return SimpleNamespace(
+        id=consultation_id or uuid.uuid4(),
+        diagnosis_id=diagnosis_id or uuid.uuid4(),
+        requester_id=requester_id or uuid.uuid4(),
+        agronomist_id=agronomist_id,
+        status=status,
+        image_path=image_path,
+        model_label=model_label,
+        model_confidence=model_confidence,
+        verified_label=None,
+        model_was_correct=None,
+        created_at=now,
+        updated_at=now,
+    )
+
+
+def _message_obj(
+    *,
+    consultation_id: uuid.UUID,
+    author_id: uuid.UUID,
+    author_role: str,
+    body: str,
+) -> SimpleNamespace:
+    return SimpleNamespace(
+        id=uuid.uuid4(),
+        consultation_id=consultation_id,
+        author_id=author_id,
+        author_role=author_role,
+        body=body,
+        created_at=datetime.now(UTC),
+    )
+
+
+def _diagnosis_response(*, crop_id: uuid.UUID | None = None) -> DiagnosisResponse:
+    return DiagnosisResponse(
+        id=uuid.uuid4(),
+        user_id=uuid.uuid4(),
+        crop_id=crop_id,
+        image_path="diagnoses/leaf.jpg",
+        model_version="v1.0.0",
+        predicted_label="rust",
+        pest_id=None,
+        confidence=0.42,
+        threshold_used=0.7,
+        low_confidence=True,
+        top_k=[{"label": "rust", "confidence": 0.42}],
+        consultation_id=None,
+        created_at=datetime.now(UTC),
+        treatments=[
+            TreatmentResponse(
+                id=uuid.uuid4(),
+                treatment_type="Fungicida",
+                title="Cobre",
+                description=None,
+                recommendation="Aplicar en el follaje.",
+                dose=None,
+                priority="alta",
+            )
+        ],
+    )
+
+
+@pytest.fixture
+def detail_diagnosis(monkeypatch):
+    state = SimpleNamespace(response=_diagnosis_response(crop_id=uuid.uuid4()))
+
+    def _get(db, *, diagnosis_id):
+        return state.response
+
+    monkeypatch.setattr(diagnosis_service, "get_diagnosis_by_id", _get, raising=False)
+    return state
+
+
+@pytest.fixture
+def crop_summary(monkeypatch):
+    state = SimpleNamespace(value=SimpleNamespace(crop_type="Café", lot="Lote Norte"))
+
+    def _get(db, *, crop_id):
+        return state.value
+
+    monkeypatch.setattr(crops_service, "get_crop_summary", _get, raising=False)
+    return state
+
+
+def test_list_consultations_farmer_solo_las_suyas(
+    fake_db, monkeypatch, detail_diagnosis, crop_summary
+) -> None:
+    farmer = _user("farmer")
+    consulting = _consultation_obj(requester_id=farmer.id)
+    seen: dict = {}
+
+    def _list(db, **kwargs):
+        seen.update(kwargs)
+        return [consulting]
+
+    monkeypatch.setattr(repository, "list_consultations", _list)
+
+    result = service.list_consultations(
+        fake_db,
+        actor=farmer,
+        status="assigned",
+        assigned_to_me=True,
+        sort="urgency",
+    )
+
+    assert seen == {
+        "requester_id": farmer.id,
+        "agronomist_id": None,
+        "status": "assigned",
+        "sort": "urgency",
+    }
+    assert len(result) == 1
+    assert result[0].id == consulting.id
+
+
+def test_list_consultations_agronomist_solo_asignadas(
+    fake_db, monkeypatch, detail_diagnosis, crop_summary
+) -> None:
+    agronomist = _user("agronomist")
+    seen: dict = {}
+
+    def _list(db, **kwargs):
+        seen.update(kwargs)
+        return []
+
+    monkeypatch.setattr(repository, "list_consultations", _list)
+
+    service.list_consultations(fake_db, actor=agronomist)
+
+    assert seen["requester_id"] is None
+    assert seen["agronomist_id"] == agronomist.id
+
+
+def test_list_consultations_admin_ve_todas(
+    fake_db, monkeypatch, detail_diagnosis, crop_summary
+) -> None:
+    admin = _user("admin")
+    seen: dict = {}
+
+    def _list(db, **kwargs):
+        seen.update(kwargs)
+        return []
+
+    monkeypatch.setattr(repository, "list_consultations", _list)
+
+    service.list_consultations(fake_db, actor=admin)
+    assert seen["requester_id"] is None
+    assert seen["agronomist_id"] is None
+
+    service.list_consultations(fake_db, actor=admin, assigned_to_me=True)
+    assert seen["agronomist_id"] == admin.id
+
+
+def test_list_consultations_item_incluye_imagen_porcentaje_y_cultivo(
+    fake_db, monkeypatch, detail_diagnosis, crop_summary
+) -> None:
+    farmer = _user("farmer")
+    consulting = _consultation_obj(
+        requester_id=farmer.id,
+        image_path="diagnoses/mancha.jpg",
+        model_confidence=Decimal("0.4210"),
+    )
+    monkeypatch.setattr(repository, "list_consultations", lambda db, **kwargs: [consulting])
+
+    item = service.list_consultations(fake_db, actor=farmer)[0]
+
+    assert item.image_url == "diagnoses/mancha.jpg"
+    assert item.model_confidence == 0.421
+    assert item.confidence_percent == 42
+    assert item.crop is not None
+    assert item.crop.crop_type == "Café"
+    assert item.crop.lot == "Lote Norte"
+
+
+def test_list_consultations_sin_crop_summary_deja_crop_none(
+    fake_db, monkeypatch, detail_diagnosis
+) -> None:
+    farmer = _user("farmer")
+    consulting = _consultation_obj(requester_id=farmer.id)
+    monkeypatch.setattr(repository, "list_consultations", lambda db, **kwargs: [consulting])
+    monkeypatch.delattr(crops_service, "get_crop_summary", raising=False)
+
+    item = service.list_consultations(fake_db, actor=farmer)[0]
+
+    assert item.crop is None
+
+
+def test_get_consultation_detail_incluye_diagnostico_y_cultivo(
+    fake_db, monkeypatch, detail_diagnosis, crop_summary
+) -> None:
+    farmer = _user("farmer")
+    consulting = _consultation_obj(requester_id=farmer.id)
+    monkeypatch.setattr(repository, "get_consultation_by_id", lambda db, **kwargs: consulting)
+
+    detail = service.get_consultation_detail(fake_db, actor=farmer, consultation_id=consulting.id)
+
+    assert detail.id == consulting.id
+    assert detail.confidence_percent == 42
+    assert detail.crop is not None
+    assert detail.crop.crop_type == "Café"
+    assert detail.diagnosis is not None
+    assert detail.diagnosis.top_k == [{"label": "rust", "confidence": 0.42}]
+    assert detail.diagnosis.treatments[0].title == "Cobre"
+
+
+def test_get_consultation_detail_otro_usuario_403(fake_db, monkeypatch) -> None:
+    other = _user("farmer")
+    consulting = _consultation_obj(requester_id=uuid.uuid4(), agronomist_id=uuid.uuid4())
+    monkeypatch.setattr(repository, "get_consultation_by_id", lambda db, **kwargs: consulting)
+
+    with pytest.raises(ForbiddenError) as exc_info:
+        service.get_consultation_detail(fake_db, actor=other, consultation_id=consulting.id)
+
+    assert exc_info.value.message == service.NOT_PARTICIPANT_MESSAGE
+
+
+def test_get_consultation_detail_inexistente_404(fake_db, monkeypatch) -> None:
+    monkeypatch.setattr(repository, "get_consultation_by_id", lambda db, **kwargs: None)
+
+    with pytest.raises(NotFoundError) as exc_info:
+        service.get_consultation_detail(
+            fake_db, actor=_user("farmer"), consultation_id=uuid.uuid4()
+        )
+
+    assert exc_info.value.message == service.CONSULTATION_NOT_FOUND_MESSAGE
+
+
+def test_list_messages_requiere_participante(fake_db, monkeypatch) -> None:
+    farmer = _user("farmer")
+    consulting = _consultation_obj(requester_id=farmer.id)
+    message = _message_obj(
+        consultation_id=consulting.id,
+        author_id=farmer.id,
+        author_role="farmer",
+        body="Hola",
+    )
+    monkeypatch.setattr(repository, "get_consultation_by_id", lambda db, **kwargs: consulting)
+    monkeypatch.setattr(
+        repository,
+        "list_messages",
+        lambda db, *, consultation_id: [message],
+    )
+
+    assert service.list_messages(fake_db, actor=farmer, consultation_id=consulting.id) == [message]
+
+
+def test_list_messages_otro_usuario_403(fake_db, monkeypatch) -> None:
+    other = _user("farmer")
+    consulting = _consultation_obj(requester_id=uuid.uuid4())
+    monkeypatch.setattr(repository, "get_consultation_by_id", lambda db, **kwargs: consulting)
+
+    with pytest.raises(ForbiddenError):
+        service.list_messages(fake_db, actor=other, consultation_id=consulting.id)
+
+
+def test_post_message_farmer_guarda_como_farmer_sin_cambiar_estado(fake_db, monkeypatch) -> None:
+    farmer = _user("farmer")
+    consulting = _consultation_obj(requester_id=farmer.id, status="assigned")
+    recorded: list[dict] = []
+
+    def _add(db, **kwargs):
+        recorded.append(kwargs)
+        return _message_obj(**kwargs)
+
+    monkeypatch.setattr(repository, "get_consultation_by_id", lambda db, **kwargs: consulting)
+    monkeypatch.setattr(repository, "add_message", _add)
+
+    message = service.post_message(
+        fake_db,
+        actor=farmer,
+        consultation_id=consulting.id,
+        body="  Hola  ",
+    )
+
+    assert recorded == [
+        {
+            "consultation_id": consulting.id,
+            "author_id": farmer.id,
+            "author_role": "farmer",
+            "body": "Hola",
+        }
+    ]
+    assert message.body == "Hola"
+    assert consulting.status == "assigned"
+    assert fake_db.flushes == 0
+    assert fake_db.commits == 1
+
+
+def test_post_message_agronomo_pasa_a_answered(fake_db, monkeypatch) -> None:
+    agronomist = _user("agronomist")
+    consulting = _consultation_obj(
+        requester_id=uuid.uuid4(), agronomist_id=agronomist.id, status="assigned"
+    )
+    recorded: list[dict] = []
+
+    def _add(db, **kwargs):
+        recorded.append(kwargs)
+        return _message_obj(**kwargs)
+
+    monkeypatch.setattr(repository, "get_consultation_by_id", lambda db, **kwargs: consulting)
+    monkeypatch.setattr(repository, "add_message", _add)
+
+    service.post_message(
+        fake_db,
+        actor=agronomist,
+        consultation_id=consulting.id,
+        body="Aplicar cobre",
+    )
+
+    assert recorded[0]["author_role"] == "agronomist"
+    assert consulting.status == "answered"
+    assert fake_db.flushes == 1
+    assert fake_db.commits == 1
+
+
+def test_post_message_admin_responde_como_agronomo(fake_db, monkeypatch) -> None:
+    admin = _user("admin")
+    consulting = _consultation_obj(
+        requester_id=uuid.uuid4(), agronomist_id=uuid.uuid4(), status="assigned"
+    )
+    recorded: list[dict] = []
+
+    def _add(db, **kwargs):
+        recorded.append(kwargs)
+        return _message_obj(**kwargs)
+
+    monkeypatch.setattr(repository, "get_consultation_by_id", lambda db, **kwargs: consulting)
+    monkeypatch.setattr(repository, "add_message", _add)
+
+    service.post_message(
+        fake_db,
+        actor=admin,
+        consultation_id=consulting.id,
+        body="Revisado",
+    )
+
+    assert recorded[0]["author_role"] == "agronomist"
+    assert consulting.status == "answered"
+
+
+@pytest.mark.parametrize("status", ["closed", "cancelled"])
+def test_post_message_consulta_cerrada_400(fake_db, monkeypatch, status: str) -> None:
+    farmer = _user("farmer")
+    consulting = _consultation_obj(requester_id=farmer.id, status=status)
+    monkeypatch.setattr(repository, "get_consultation_by_id", lambda db, **kwargs: consulting)
+
+    with pytest.raises(BadRequestError) as exc_info:
+        service.post_message(
+            fake_db,
+            actor=farmer,
+            consultation_id=consulting.id,
+            body="Hola",
+        )
+
+    assert exc_info.value.message == service.CLOSED_CONSULTATION_MESSAGE
+
+
+@pytest.mark.parametrize("body", ["", "   "])
+def test_post_message_vacio_400(fake_db, monkeypatch, body: str) -> None:
+    farmer = _user("farmer")
+    consulting = _consultation_obj(requester_id=farmer.id)
+    monkeypatch.setattr(repository, "get_consultation_by_id", lambda db, **kwargs: consulting)
+
+    with pytest.raises(BadRequestError) as exc_info:
+        service.post_message(
+            fake_db,
+            actor=farmer,
+            consultation_id=consulting.id,
+            body=body,
+        )
+
+    assert exc_info.value.message == service.EMPTY_MESSAGE_MESSAGE
+
+
+def test_post_message_otro_usuario_403(fake_db, monkeypatch) -> None:
+    other = _user("farmer")
+    consulting = _consultation_obj(requester_id=uuid.uuid4())
+    monkeypatch.setattr(repository, "get_consultation_by_id", lambda db, **kwargs: consulting)
+
+    with pytest.raises(ForbiddenError):
+        service.post_message(
+            fake_db,
+            actor=other,
+            consultation_id=consulting.id,
+            body="Hola",
+        )
+
+
+# ---------------------------------------------------------------------------
+# Endpoints de HU1
+# ---------------------------------------------------------------------------
+
+
+def test_get_consultations_200_para_agricultor(
+    client, monkeypatch, detail_diagnosis, crop_summary
+) -> None:
+    farmer = _user("farmer")
+    _patch_current_user(monkeypatch, farmer)
+    consulting = _consultation_obj(requester_id=farmer.id)
+    monkeypatch.setattr(repository, "list_consultations", lambda db, **kwargs: [consulting])
+
+    response = client.get(
+        CONSULTATIONS_URL,
+        headers=_bearer(create_access_token(str(farmer.id), role=farmer.role)),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body[0]["id"] == str(consulting.id)
+    assert body[0]["image_url"] == "diagnoses/leaf.jpg"
+    assert body[0]["confidence_percent"] == 42
+    assert body[0]["crop"] == {"crop_type": "Café", "lot": "Lote Norte"}
+
+
+def test_get_consultations_requiere_token(client) -> None:
+    assert client.get(CONSULTATIONS_URL).status_code == 401
+
+
+def test_get_consultation_detail_200(client, monkeypatch, detail_diagnosis, crop_summary) -> None:
+    farmer = _user("farmer")
+    _patch_current_user(monkeypatch, farmer)
+    consulting = _consultation_obj(requester_id=farmer.id)
+    monkeypatch.setattr(repository, "get_consultation_by_id", lambda db, **kwargs: consulting)
+
+    response = client.get(
+        f"{CONSULTATIONS_URL}/{consulting.id}",
+        headers=_bearer(create_access_token(str(farmer.id), role=farmer.role)),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["confidence_percent"] == 42
+    assert body["crop"] == {"crop_type": "Café", "lot": "Lote Norte"}
+    assert body["diagnosis"]["top_k"] == [{"label": "rust", "confidence": 0.42}]
+    assert body["diagnosis"]["treatments"][0]["title"] == "Cobre"
+
+
+def test_get_consultation_detail_403(client, monkeypatch) -> None:
+    user = _user("farmer")
+    _patch_current_user(monkeypatch, user)
+    consulting = _consultation_obj(requester_id=uuid.uuid4(), agronomist_id=uuid.uuid4())
+    monkeypatch.setattr(repository, "get_consultation_by_id", lambda db, **kwargs: consulting)
+
+    response = client.get(
+        f"{CONSULTATIONS_URL}/{consulting.id}",
+        headers=_bearer(create_access_token(str(user.id), role=user.role)),
+    )
+
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "forbidden"
+
+
+def test_get_consultation_detail_404(client, monkeypatch) -> None:
+    user = _user("farmer")
+    _patch_current_user(monkeypatch, user)
+    monkeypatch.setattr(repository, "get_consultation_by_id", lambda db, **kwargs: None)
+
+    response = client.get(
+        f"{CONSULTATIONS_URL}/{uuid.uuid4()}",
+        headers=_bearer(create_access_token(str(user.id), role=user.role)),
+    )
+
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "not_found"
+
+
+def test_get_messages_200(client, monkeypatch) -> None:
+    farmer = _user("farmer")
+    _patch_current_user(monkeypatch, farmer)
+    consulting = _consultation_obj(requester_id=farmer.id)
+    message = _message_obj(
+        consultation_id=consulting.id,
+        author_id=farmer.id,
+        author_role="farmer",
+        body="Hola",
+    )
+    monkeypatch.setattr(repository, "get_consultation_by_id", lambda db, **kwargs: consulting)
+    monkeypatch.setattr(repository, "list_messages", lambda db, *, consultation_id: [message])
+
+    response = client.get(
+        f"{CONSULTATIONS_URL}/{consulting.id}/messages",
+        headers=_bearer(create_access_token(str(farmer.id), role=farmer.role)),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body[0]["body"] == "Hola"
+    assert body[0]["author_role"] == "farmer"
+
+
+def test_post_message_201(client, monkeypatch) -> None:
+    agronomist = _user("agronomist")
+    _patch_current_user(monkeypatch, agronomist)
+    consulting = _consultation_obj(
+        requester_id=uuid.uuid4(), agronomist_id=agronomist.id, status="assigned"
+    )
+
+    def _add(db, **kwargs):
+        return _message_obj(**kwargs)
+
+    monkeypatch.setattr(repository, "get_consultation_by_id", lambda db, **kwargs: consulting)
+    monkeypatch.setattr(repository, "add_message", _add)
+
+    response = client.post(
+        f"{CONSULTATIONS_URL}/{consulting.id}/messages",
+        json={"body": "Aplicar cobre"},
+        headers=_bearer(create_access_token(str(agronomist.id), role=agronomist.role)),
+    )
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["author_role"] == "agronomist"
+    assert body["body"] == "Aplicar cobre"
+    assert consulting.status == "answered"
+
+
+def test_post_message_consulta_cerrada_endpoint_400(client, monkeypatch) -> None:
+    farmer = _user("farmer")
+    _patch_current_user(monkeypatch, farmer)
+    consulting = _consultation_obj(requester_id=farmer.id, status="closed")
+    monkeypatch.setattr(repository, "get_consultation_by_id", lambda db, **kwargs: consulting)
+
+    response = client.post(
+        f"{CONSULTATIONS_URL}/{consulting.id}/messages",
+        json={"body": "Hola"},
+        headers=_bearer(create_access_token(str(farmer.id), role=farmer.role)),
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "bad_request"
+
+
+def test_post_message_body_vacio_400(client, monkeypatch) -> None:
+    farmer = _user("farmer")
+    _patch_current_user(monkeypatch, farmer)
+
+    response = client.post(
+        f"{CONSULTATIONS_URL}/{uuid.uuid4()}/messages",
+        json={"body": ""},
+        headers=_bearer(create_access_token(str(farmer.id), role=farmer.role)),
     )
 
     assert response.status_code == 400
