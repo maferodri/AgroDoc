@@ -345,165 +345,60 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
-  /admin/users:
+  /agronomists/me:
     get:
       tags:
         - auth
-      summary: Listar todos los usuarios (solo administradores)
+      summary: Perfil del agrónomo autenticado
+      description: |
+        Devuelve el usuario con rol `agronomist` y su perfil (especialidad,
+        colegiación y disponibilidad). Solo el propio agrónomo; si el usuario
+        no es agrónomo o no está activo se responde `404`.
       security:
         - BearerAuth: []
-      operationId: listUsers
-      parameters:
-        - name: role
-          in: query
-          required: false
-          schema:
-            type: string
-            enum: [farmer, agronomist, admin]
-        - name: is_active
-          in: query
-          required: false
-          schema:
-            type: boolean
-        - name: plan
-          in: query
-          required: false
-          schema:
-            type: string
-            enum: [free, premium]
-        - name: search
-          in: query
-          required: false
-          description: Busca por nombre o correo (contains, case-insensitive).
-          schema:
-            type: string
-        - name: limit
-          in: query
-          required: false
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 100
-            default: 20
-        - name: offset
-          in: query
-          required: false
-          schema:
-            type: integer
-            minimum: 0
-            default: 0
+      operationId: getMyAgronomistProfile
       responses:
         '200':
-          description: Lista paginada de usuarios.
+          description: Perfil del agrónomo autenticado.
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  items:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/User'
-                  total:
-                    type: integer
+                $ref: '#/components/schemas/AgronomistUser'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
-  /admin/users/{user_id}:
     patch:
       tags:
         - auth
-      summary: Activar o desactivar una cuenta (solo administradores)
+      summary: Actualizar el propio perfil del agrónomo
+      description: |
+        El agrónomo autenticado edita su especialidad, colegiación o
+        disponibilidad. Solo cambia los campos enviados. Si `is_available`
+        pasa a `true`, el backend reparte las consultas que estaban en `open`.
       security:
         - BearerAuth: []
-      operationId: setUserActive
-      parameters:
-        - name: user_id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      operationId: updateMyAgronomistProfile
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UpdateUserStatusRequest'
+              $ref: '#/components/schemas/UpdateAgronomistProfileRequest'
       responses:
         '200':
-          description: Usuario con el estado actualizado.
+          description: Perfil del agrónomo actualizado.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/User'
+                $ref: '#/components/schemas/AgronomistUser'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-
-  /admin/users/{user_id}/plan:
-    patch:
-      tags:
-        - auth
-      summary: Cambiar plan de un usuario (solo administradores)
-      security:
-        - BearerAuth: []
-      operationId: updateUserPlan
-      parameters:
-        - name: user_id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/UpdateUserPlanRequest'
-      responses:
-        '200':
-          description: Usuario con el plan actualizado.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/User'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-
-  /admin/metrics:
-    get:
-      tags:
-        - auth
-      summary: Métricas globales (solo administradores)
-      security:
-        - BearerAuth: []
-      operationId: getAdminMetrics
-      responses:
-        '200':
-          description: Métricas agregadas del sistema.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AdminMetricsResponse'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
 
   /admin/agronomists/{agronomist_id}:
     patch:
@@ -1977,6 +1872,11 @@ components:
         requester_id:
           type: string
           format: uuid
+        requester_name:
+          type: string
+          nullable: true
+          description: Nombre del agricultor solicitante.
+          example: María Agricultora
         agronomist_id:
           type: string
           format: uuid
@@ -2018,6 +1918,11 @@ components:
         - $ref: '#/components/schemas/Consultation'
         - type: object
           properties:
+            requester_name:
+              type: string
+              nullable: true
+              description: Nombre del agricultor solicitante.
+              example: María Agricultora
             confidence_percent:
               type: integer
               minimum: 0
