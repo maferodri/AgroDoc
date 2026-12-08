@@ -5,11 +5,13 @@
  */
 export {
     confirmPasswordReset,
+    deleteDeviceToken,
     getMyProfile,
     listAgronomists,
     loginUser,
     logoutUser,
     refreshSession,
+    registerDeviceToken,
     registerUser,
     requestPasswordReset,
     verifyPasswordResetCode,
@@ -32,6 +34,7 @@ export {
     passwordResetVerifySchema,
     recoverPasswordSchema,
     refreshTokenSchema,
+    registerDeviceTokenSchema,
     registerFormSchema,
     registerRequestSchema,
     userSchema,

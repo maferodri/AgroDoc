@@ -47,6 +47,12 @@ jest.mock('@agrodoc/features', () => ({
     LogoutButton: () => null,
 }));
 
+// Evita depender de los módulos nativos de notificaciones en las pruebas.
+jest.mock('../notifications', () => ({
+    usePushNotifications: () => {},
+    subscribeToNotificationTaps: () => () => {},
+}));
+
 // Evita depender del módulo nativo de la cámara en las pruebas.
 jest.mock('expo-camera', () => {
     const React = require('react');

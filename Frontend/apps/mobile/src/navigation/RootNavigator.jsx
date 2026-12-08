@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { useAuth } from '@agrodoc/features';
 import AdminNotAllowedScreen from '../screens/admin/AdminNotAllowedScreen';
-import AgronomistLobbyScreen from '../screens/agronomist/AgronomistLobbyScreen';
+import AgronomistNavigator from '../screens/agronomist/AgronomistNavigator';
 import LoginScreen from '../screens/auth/LoginScreen';
 import RecoverPasswordScreen from '../screens/auth/RecoverPasswordScreen';
 import RegisterScreen from '../screens/auth/RegisterScreen';
@@ -14,7 +14,7 @@ import FarmerLobbyScreen from '../screens/farmer/FarmerLobbyScreen';
 /** Lobby que corresponde a cada rol del backend. */
 const LOBBY_BY_ROLE = {
     farmer: FarmerLobbyScreen,
-    agronomist: AgronomistLobbyScreen,
+    agronomist: AgronomistNavigator,
 };
 
 /**

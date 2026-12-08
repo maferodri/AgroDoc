@@ -52,7 +52,12 @@ class Settings(BaseSettings):
     expo_access_token: str = ""
 
     # Orígenes permitidos para el frontend (separados por coma).
-    cors_origins: str = "http://localhost:5173,http://localhost:3000"
+    # Incluye los puertos de desarrollo móvil (Expo web y build Docker).
+    cors_origins: str = (
+        "http://localhost:5173,http://localhost:3000,"
+        "http://localhost:4000,http://localhost:8081,"
+        "http://127.0.0.1:8081"
+    )
 
     # Inferencia (la usa el módulo detection).
     model_path: str = "/models/model.onnx"
