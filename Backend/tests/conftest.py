@@ -13,13 +13,16 @@ TEST_DATABASE_URL = os.getenv(
 
 @pytest.fixture(scope="session", autouse=True)
 def setup_database():
-    """Ejecuta las migraciones de Alembic al inicio de las pruebas."""
+    """Aplica las migraciones de Alembic al inicio de las pruebas.
+
+    No se hace `downgrade base` al terminar: si `DATABASE_URL` apunta por error
+    a la base de desarrollo, ese downgrade borraría todo el esquema. El CI usa
+    una base efímera y no necesita limpieza.
+    """
     alembic_cfg = Config("alembic.ini")
     alembic_cfg.set_main_option("sqlalchemy.url", TEST_DATABASE_URL)
 
     command.upgrade(alembic_cfg, "head")
-    yield
-    command.downgrade(alembic_cfg, "base")
 
 
 @pytest.fixture(scope="function")
