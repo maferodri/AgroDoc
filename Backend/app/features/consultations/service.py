@@ -290,6 +290,7 @@ def _to_list_item(db: Session, consultation: Consultation) -> ConsultationListIt
         model_confidence=float(consultation.model_confidence),
         confidence_percent=_confidence_percent(consultation.model_confidence),
         created_at=consultation.created_at,
+        verified_label=consultation.verified_label,
         crop=crop,
     )
 
@@ -301,8 +302,10 @@ def list_consultations(
     status: ConsultationStatus | None = None,
     assigned_to_me: bool = False,
     sort: str = "oldest",
+    limit: int | None = None,
+    offset: int = 0,
 ) -> list[ConsultationListItem]:
-    """Bandeja: el agricultor ve las suyas; el agrónomo, las asignadas a él."""
+    """Bandeja e historial: el agricultor ve las suyas; el agrónomo, las asignadas."""
     if actor.role == "farmer":
         requester_id, agronomist_id = actor.id, None
     elif actor.role == "agronomist":
@@ -317,6 +320,8 @@ def list_consultations(
         agronomist_id=agronomist_id,
         status=status,
         sort=sort,
+        limit=limit,
+        offset=offset,
     )
     return [_to_list_item(db, consultation) for consultation in consultations]
 
