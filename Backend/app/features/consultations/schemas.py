@@ -13,7 +13,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Literal, Protocol
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.features.diagnosis.schemas import DiagnosisResponse
 
@@ -144,3 +144,30 @@ class ConsultationMessageResponse(BaseModel):
     author_role: Literal["farmer", "agronomist"]
     body: str
     created_at: datetime
+
+
+class ResolveConsultationRequest(BaseModel):
+    """Body de `PATCH /consultations/{id}` (HU5)."""
+
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={
+            "example": {
+                "status": "closed",
+                "verified_label": "coffee_leaf_rust",
+                "model_was_correct": True,
+            }
+        },
+    )
+
+    status: Literal["closed"]
+    verified_label: str = Field(min_length=1, max_length=255)
+    model_was_correct: bool
+
+    @field_validator("verified_label")
+    @classmethod
+    def _trim_verified_label(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("La etiqueta verificada no puede estar vacía.")
+        return value
