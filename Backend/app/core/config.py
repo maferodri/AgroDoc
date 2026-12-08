@@ -44,6 +44,13 @@ class Settings(BaseSettings):
     email_from: str = ""
     email_from_name: str = "AgroDoc"
 
+    # Notificaciones push. Por defecto se envía con Expo Push API tanto en
+    # local como en producción; "console" solo simula el envío en logs.
+    push_provider: str = "expo"
+    # Opcional: Expo puede exigir un access token si se activa la seguridad
+    # de push en el proyecto. Si está vacío, se envía sin cabecera Authorization.
+    expo_access_token: str = ""
+
     # Orígenes permitidos para el frontend (separados por coma).
     cors_origins: str = "http://localhost:5173,http://localhost:3000"
 

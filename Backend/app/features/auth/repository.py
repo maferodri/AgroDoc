@@ -12,12 +12,18 @@ Contrato con el `service`:
 import uuid
 from datetime import datetime
 
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.core.exceptions import ConflictError
-from app.features.auth.models import PasswordResetCode, RefreshToken, User
+from app.features.auth.models import (
+    AgronomistProfile,
+    DeviceToken,
+    PasswordResetCode,
+    RefreshToken,
+    User,
+)
 
 # Nombre real de la restricción UNIQUE en Postgres (naming_convention de la Base).
 _EMAIL_UNIQUE_CONSTRAINT = "uq_users_email"
@@ -59,6 +65,63 @@ def get_refresh_token_by_hash(db: Session, *, token_hash: str) -> RefreshToken |
 def list_users(db: Session) -> list[User]:
     """Todas las cuentas, de la más reciente a la más antigua."""
     return list(db.scalars(select(User).order_by(User.created_at.desc(), User.email.asc())))
+
+
+def list_agronomists(db: Session, *, available_only: bool) -> list[User]:
+    """Usuarios con rol agronomist activos, con su perfil cargado."""
+    stmt = (
+        select(User)
+        .where(User.role == "agronomist", User.is_active.is_(True))
+        .options(joinedload(User.agronomist_profile))
+        .order_by(User.full_name.asc(), User.email.asc())
+    )
+    if available_only:
+        stmt = stmt.where(User.agronomist_profile.has(AgronomistProfile.is_available.is_(True)))
+    return list(db.scalars(stmt))
+
+
+def get_agronomist_profile(db: Session, *, user_id: uuid.UUID) -> AgronomistProfile | None:
+    """Perfil de agrónomo por id de usuario. `None` si no existe."""
+    return db.get(AgronomistProfile, user_id)
+
+
+def create_agronomist_profile(
+    db: Session,
+    *,
+    user_id: uuid.UUID,
+    specialty: str | None = None,
+    license_number: str | None = None,
+    is_available: bool = True,
+) -> AgronomistProfile:
+    """Crea el perfil de agrónomo. Hace `flush`, no `commit`."""
+    profile = AgronomistProfile(
+        user_id=user_id,
+        specialty=specialty,
+        license_number=license_number,
+        is_available=is_available,
+    )
+    db.add(profile)
+    db.flush()
+    return profile
+
+
+def update_agronomist_profile(
+    db: Session,
+    *,
+    profile: AgronomistProfile,
+    changes: dict[str, object],
+) -> AgronomistProfile:
+    """Aplica solo los campos enviados. Hace `flush`, no `commit`."""
+    for field, value in changes.items():
+        setattr(profile, field, value)
+    db.flush()
+    return profile
+
+
+def delete_agronomist_profile(db: Session, *, profile: AgronomistProfile) -> None:
+    """Elimina el perfil (al retirar el rol de agrónomo). Hace `flush`."""
+    db.delete(profile)
+    db.flush()
 
 
 def set_user_active(db: Session, *, user: User, is_active: bool) -> User:
@@ -305,3 +368,58 @@ def revoke_refresh_token(
     )
     db.flush()
     return revoked_id is not None
+
+
+def get_device_token(db: Session, *, token: str) -> DeviceToken | None:
+    """Token de dispositivo por su valor. `None` si no existe."""
+    return db.scalar(select(DeviceToken).where(DeviceToken.token == token))
+
+
+def list_device_tokens(db: Session, *, user_id: uuid.UUID) -> list[DeviceToken]:
+    """Tokens de Expo Push registrados por el usuario, del más antiguo al más nuevo."""
+    return list(
+        db.scalars(
+            select(DeviceToken)
+            .where(DeviceToken.user_id == user_id)
+            .order_by(DeviceToken.created_at.asc(), DeviceToken.id.asc())
+        )
+    )
+
+
+def upsert_device_token(
+    db: Session,
+    *,
+    user_id: uuid.UUID,
+    token: str,
+    platform: str,
+) -> DeviceToken:
+    """Registra el token o lo reasigna al usuario actual. Hace `flush`, no `commit`.
+
+    Un mismo dispositivo puede iniciar sesión con otra cuenta: el token sigue
+    siendo el mismo, así que se reasigna en lugar de duplicarse.
+    """
+    row = get_device_token(db, token=token)
+    if row is None:
+        row = DeviceToken(user_id=user_id, token=token, platform=platform)
+        db.add(row)
+    else:
+        row.user_id = user_id
+        row.platform = platform
+    db.flush()
+    return row
+
+
+def delete_device_token(
+    db: Session,
+    *,
+    user_id: uuid.UUID,
+    token: str,
+) -> bool:
+    """Elimina el token del usuario. `True` si existía. Hace `flush`."""
+    deleted_id = db.scalar(
+        delete(DeviceToken)
+        .where(DeviceToken.user_id == user_id, DeviceToken.token == token)
+        .returning(DeviceToken.id)
+    )
+    db.flush()
+    return deleted_id is not None

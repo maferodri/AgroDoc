@@ -227,6 +227,61 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /users/me/device-tokens:
+    post:
+      tags:
+        - auth
+      summary: Registrar token de dispositivo para notificaciones push
+      description: |
+        Asocia un token de Expo Push al usuario autenticado. Si el token ya
+        existía en otro usuario (el mismo dispositivo cambió de cuenta), se
+        reasigna al usuario actual.
+      security:
+        - BearerAuth: []
+      operationId: registerDeviceToken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterDeviceTokenRequest'
+      responses:
+        '201':
+          description: Token registrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceToken'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /users/me/device-tokens/{token}:
+    delete:
+      tags:
+        - auth
+      summary: Eliminar token de dispositivo
+      description: |
+        Elimina el token del usuario autenticado. Es idempotente: si el token
+        no estaba registrado, también responde 204.
+      security:
+        - BearerAuth: []
+      operationId: deleteDeviceToken
+      parameters:
+        - name: token
+          in: path
+          required: true
+          description: Token de Expo Push (codificar los corchetes como %5B y %5D).
+          schema:
+            type: string
+            maxLength: 255
+      responses:
+        '204':
+          description: Token eliminado (o ya no existía).
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
   /users/{user_id}/role:
     patch:
       tags:
@@ -287,6 +342,46 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/AgronomistUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /admin/agronomists/{agronomist_id}:
+    patch:
+      tags:
+        - auth
+      summary: Actualizar perfil de agrónomo (solo administradores)
+      security:
+        - BearerAuth: []
+      operationId: updateAgronomistProfile
+      parameters:
+        - name: agronomist_id
+          in: path
+          required: true
+          description: Id del usuario con rol agronomist.
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAgronomistProfileRequest'
+      responses:
+        '200':
+          description: Perfil del agrónomo actualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgronomistUser'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   # ==========================================
   # CROPS SERVICE (/crop-types, /farms, /crops)
@@ -525,6 +620,9 @@ paths:
         Sube la foto de la planta con el `crop_id`. El módulo `diagnosis` valida la propiedad del cultivo
         llamando a `crops.service`, ejecuta la inferencia con el modelo ONNX (`detection`), calcula la
         confianza y, si es baja, escala automáticamente a `consultations.service` (todo en proceso).
+
+        El escalado llama a `create_consultation`, que crea el caso en estado `open` copiando la imagen,
+        la etiqueta y la confianza del diagnóstico. Un diagnóstico no puede tener más de una consulta.
       security:
         - BearerAuth: []
       requestBody:
@@ -556,6 +654,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '403':
           description: El cultivo no pertenece al usuario autenticado.
+        '409':
+          description: El diagnóstico ya tiene una consulta escalada.
 
     get:
       tags:
@@ -663,7 +763,17 @@ paths:
     get:
       tags:
         - consultations
-      summary: Listar consultas / casos escalados
+      summary: Listar consultas / bandeja e historial
+      description: |
+        El agricultor ve solo sus consultas. El agrónomo ve las asignadas a él.
+        El administrador ve todas (y puede filtrar por `assigned_to_me`).
+
+        `sort=oldest` ordena por fecha de creación ascendente; `sort=urgency`
+        pone primero las de menor confianza del modelo.
+
+        Para el historial del agrónomo: `assigned_to_me=true&status=closed` con
+        `limit`/`offset`. Cada fila incluye fecha, cultivo, `verified_label` y
+        estado.
       security:
         - BearerAuth: []
       parameters:
@@ -679,6 +789,30 @@ paths:
           schema:
             type: boolean
             description: Filtrar por el agrónomo autenticado
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [oldest, urgency]
+            default: oldest
+          description: oldest (por defecto) o urgency (menor confianza primero)
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+          description: Tamaño de página. Si se omite, devuelve todas.
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+          description: Desplazamiento para paginar el historial.
       responses:
         '200':
           description: Lista de consultas.
@@ -687,12 +821,21 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Consultation'
+                  $ref: '#/components/schemas/ConsultationListItem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
     post:
       tags:
         - consultations
-      summary: Escalar manualmente un diagnóstico a consulta
+      summary: Escalar manualmente un diagnóstico a consulta (HU3)
+      description: |
+        Crea una consulta a partir de un diagnóstico del usuario autenticado y
+        escribe el `consultation_id` en el diagnóstico. Se autoasigna al agrónomo
+        disponible con menos carga (`assigned`); si no hay, nace `open`.
+
+        Un diagnóstico solo puede tener una consulta: si ya fue escalado se
+        responde `409`.
       security:
         - BearerAuth: []
       requestBody:
@@ -701,12 +844,24 @@ paths:
           application/json:
             schema:
               type: object
+              additionalProperties: false
               required:
                 - diagnosis_id
               properties:
                 diagnosis_id:
                   type: string
                   format: uuid
+                  description: Diagnóstico del usuario autenticado
+                mensaje:
+                  type: string
+                  maxLength: 2000
+                  description: >-
+                    Duda inicial del agricultor. Si se envía, se guarda como el
+                    primer mensaje de la conversación.
+                  example: Las hojas tienen manchas amarillas, ¿qué puedo aplicar?
+              example:
+                diagnosis_id: 22222222-2222-2222-2222-222222222222
+                mensaje: Las hojas tienen manchas amarillas, ¿qué puedo aplicar?
       responses:
         '201':
           description: Consulta creada exitosamente.
@@ -714,12 +869,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Consultation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: El diagnóstico ya tiene una consulta.
 
   /consultations/{id}:
     get:
       tags:
         - consultations
       summary: Detalle de una consulta
+      description: |
+        Incluye el diagnóstico automático completo (`top_k` y tratamientos
+        sugeridos) y el cultivo (tipo y lote). Solo el agricultor solicitante,
+        el agrónomo asignado o un administrador pueden verlo.
       security:
         - BearerAuth: []
       parameters:
@@ -735,12 +902,20 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Consultation'
+                $ref: '#/components/schemas/ConsultationDetail'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
     patch:
       tags:
         - consultations
-      summary: Actualizar / Asignar / Resolver consulta (Agrónomo)
+      summary: Marcar consulta como resuelta (HU5)
+      description: |
+        Solo el agrónomo asignado o un administrador pueden resolverla. Exige
+        `verified_label` y `model_was_correct`, y al menos un mensaje previo del
+        agrónomo. La consulta pasa a `closed` y deja de aparecer en pendientes.
       security:
         - BearerAuth: []
       parameters:
@@ -755,14 +930,22 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UpdateConsultationRequest'
+              $ref: '#/components/schemas/ResolveConsultationRequest'
       responses:
         '200':
-          description: Consulta actualizada.
+          description: Consulta cerrada.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Consultation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /consultations/{id}/messages:
     get:
@@ -787,11 +970,21 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/ConsultationMessage'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
     post:
       tags:
         - consultations
       summary: Enviar mensaje en la consulta
+      description: |
+        El agricultor solicitante escribe como `farmer`; el agrónomo asignado o
+        un administrador escribe como `agronomist`. La primera respuesta del
+        agrónomo sobre una consulta `assigned` la pasa a `answered`.
+
+        Las consultas `closed` o `cancelled` no admiten mensajes nuevos.
       security:
         - BearerAuth: []
       parameters:
@@ -807,11 +1000,14 @@ paths:
           application/json:
             schema:
               type: object
+              additionalProperties: false
               required:
                 - body
               properties:
                 body:
                   type: string
+                  minLength: 1
+                  maxLength: 2000
                   example: "Le sugiero aplicar fungicida a base de cobre inmediatamente en el follaje."
       responses:
         '201':
@@ -820,6 +1016,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ConsultationMessage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
 
 # ==========================================
@@ -947,6 +1149,24 @@ components:
             profile:
               $ref: '#/components/schemas/AgronomistProfile'
 
+    UpdateAgronomistProfileRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        specialty:
+          type: string
+          nullable: true
+          maxLength: 255
+          example: Fitopatología en café
+        license_number:
+          type: string
+          nullable: true
+          maxLength: 100
+          example: AGR-98421
+        is_available:
+          type: boolean
+          description: Si pasa a true, se asignan las consultas pendientes.
+
     RegisterRequest:
       type: object
       additionalProperties: false
@@ -1066,6 +1286,38 @@ components:
           example: Bearer
         user:
           $ref: '#/components/schemas/User'
+
+    RegisterDeviceTokenRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - token
+        - platform
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]
+        platform:
+          type: string
+          enum: [ios, android]
+
+    DeviceToken:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        token:
+          type: string
+          example: ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]
+        platform:
+          type: string
+          enum: [ios, android]
+        created_at:
+          type: string
+          format: date-time
 
     # --- CROPS SCHEMAS ---
 
@@ -1386,6 +1638,18 @@ components:
 
     Consultation:
       type: object
+      example:
+        id: 11111111-1111-1111-1111-111111111111
+        diagnosis_id: 22222222-2222-2222-2222-222222222222
+        requester_id: 33333333-3333-3333-3333-333333333333
+        agronomist_id: 44444444-4444-4444-4444-444444444444
+        status: assigned
+        image_path: diagnoses/demo.jpg
+        model_label: coffee_leaf_rust
+        model_confidence: 0.42
+        verified_label: null
+        model_was_correct: null
+        created_at: '2026-12-08T07:00:47Z'
       properties:
         id:
           type: string
@@ -1420,19 +1684,107 @@ components:
           type: string
           format: date-time
 
-    UpdateConsultationRequest:
+    CropRef:
       type: object
+      description: Tipo de cultivo y lote para la bandeja.
       properties:
+        crop_type:
+          type: string
+          description: Tipo de cultivo (nombre legible del catálogo).
+          example: Café
+        lot:
+          type: string
+          description: Lote del cultivo.
+          example: Lote Norte
+
+    ConsultationListItem:
+      type: object
+      description: Fila de la bandeja de pendientes (HU1).
+      properties:
+        id:
+          type: string
+          format: uuid
+        requester_id:
+          type: string
+          format: uuid
         agronomist_id:
           type: string
           format: uuid
+          nullable: true
         status:
           type: string
           enum: [open, assigned, answered, closed, cancelled]
+        image_url:
+          type: string
+          description: Ruta o URL de la imagen del diagnóstico.
+          example: diagnoses/demo.jpg
+        model_label:
+          type: string
+          example: coffee_leaf_rust
+        model_confidence:
+          type: number
+          example: 0.42
+        confidence_percent:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: Confianza redondeada a porcentaje entero.
+          example: 42
+        created_at:
+          type: string
+          format: date-time
         verified_label:
           type: string
+          nullable: true
+          description: Etiqueta confirmada por el agrónomo al resolver.
+          example: coffee_leaf_rust
+        crop:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/CropRef'
+
+    ConsultationDetail:
+      allOf:
+        - $ref: '#/components/schemas/Consultation'
+        - type: object
+          properties:
+            confidence_percent:
+              type: integer
+              minimum: 0
+              maximum: 100
+              example: 42
+            updated_at:
+              type: string
+              format: date-time
+            crop:
+              nullable: true
+              allOf:
+                - $ref: '#/components/schemas/CropRef'
+            diagnosis:
+              nullable: true
+              allOf:
+                - $ref: '#/components/schemas/Diagnosis'
+
+    ResolveConsultationRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+        - verified_label
+        - model_was_correct
+      properties:
+        status:
+          type: string
+          enum: [closed]
+        verified_label:
+          type: string
+          maxLength: 255
+          description: Etiqueta corregida o confirmada por el agrónomo.
+          example: coffee_leaf_rust
         model_was_correct:
           type: boolean
+          description: Si el diagnóstico automático fue correcto.
+          example: true
 
     ConsultationMessage:
       type: object
