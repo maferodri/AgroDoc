@@ -58,7 +58,7 @@ class Consultation(Base):
     agronomist_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
 
     status: Mapped[str] = mapped_column(
-        String(20), nullable=False, default="open", server_default="open"
+        String(20), nullable=False, default="open", server_default="open", index=True
     )
 
     # Copia del diagnóstico (para que el agrónomo vea el caso sin tocar diagnosis).
