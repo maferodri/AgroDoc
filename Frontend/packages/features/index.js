@@ -15,7 +15,18 @@ export {
     useSetUserActive,
     useSetUserRole,
 } from './admin/hooks/useAdminUsers.js';
-export { cropResponseSchema, cropSchema } from './crops/schemas/cropSchemas.js';
+export {
+    cropListSchema,
+    cropSchema,
+    cropStatusSchema,
+} from './crops/schemas/cropSchemas.js';
+export { listCrops } from './crops/api/cropsApi.js';
+export { useCrops } from './crops/hooks/useCrops.js';
+export { cropKeys } from './crops/hooks/queryKeys.js';
+export {
+    CROP_STATUS_LABELS,
+    getCropSubtitle,
+} from './crops/utils/cropUtils.js';
 export {
     consultationListSchema,
     consultationSchema,

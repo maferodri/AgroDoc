@@ -19,6 +19,7 @@ import {
     ConfidenceBar,
     ConfidenceScore,
     ConfirmDialog,
+    CropCard,
     DigitInput,
     Divider,
     DynamicBar,
@@ -393,6 +394,17 @@ const ListNavigatorDemo = () => {
 const GreetingTitleDemo = () => (
     <GreetingTitle greeting="Buenos Días" name="Carlos Estévez" />
 );
+
+const CropCardDemo = () => {
+    const theme = useTheme();
+
+    return (
+        <View style={{ gap: theme.spacing.sm }}>
+            <CropCard name="Maíz Amarillo" subtitle="Etapa: Floración" />
+            <CropCard name="Tomates" subtitle="Estado: Activo" />
+        </View>
+    );
+};
 
 const SidebarNavDemo = () => {
     const theme = useTheme();
@@ -1741,6 +1753,10 @@ export default function Playground() {
                         <GreetingTitleDemo />
                     </CatalogItem>
 
+                    <CatalogItem name="CropCard">
+                        <CropCardDemo />
+                    </CatalogItem>
+
                     <CatalogItem name="SidebarNav (web)">
                         <SidebarNavDemo />
                     </CatalogItem>
@@ -1770,8 +1786,8 @@ export default function Playground() {
                     </CatalogItem>
 
                     <ComingSoon>
-                        card de cultivo y header. La barra inferior móvil vive
-                        en apps/mobile.
+                        header compartido. La barra inferior móvil vive en
+                        apps/mobile.
                     </ComingSoon>
                 </LevelSection>
 

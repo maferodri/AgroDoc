@@ -50,11 +50,13 @@ export const DEMO_USERS = {
 /** Estado mutable de las pruebas; se reinicia con `resetMockDatabase`. */
 let users = [];
 let consultations = [];
+let crops = [];
 
 /** Vuelve los datos simulados a su estado inicial. */
 export function resetMockDatabase() {
     users = Object.values(DEMO_USERS).map((user) => ({ ...user }));
     consultations = defaultConsultations();
+    crops = defaultCrops();
 }
 
 /** Sesión simulada con tokens que codifican el id del usuario. */
@@ -103,6 +105,54 @@ function defaultConsultations() {
                 confidence: 42.2,
             },
             created_at: now,
+        },
+    ];
+}
+
+function defaultCrops() {
+    // Solo los campos del contrato `GET /crops`; la ubicación va por coordenadas.
+    return [
+        {
+            id: '88888888-8888-4888-8888-888888888888',
+            owner_id: DEMO_USERS.farmer.id,
+            farm_id: null,
+            crop_type_id: 1,
+            name: 'Maíz Amarillo',
+            planted_on: '2026-01-10',
+            growth_stage: 'Floración',
+            status: 'active',
+            latitude: 14.0833,
+            longitude: -86.5833,
+            created_at: now,
+            updated_at: now,
+        },
+        {
+            id: '99999999-9999-4999-8999-999999999999',
+            owner_id: DEMO_USERS.farmer.id,
+            farm_id: null,
+            crop_type_id: 2,
+            name: 'Tomates',
+            planted_on: '2025-12-20',
+            growth_stage: null,
+            status: 'active',
+            latitude: 14.1,
+            longitude: -86.6,
+            created_at: now,
+            updated_at: now,
+        },
+        {
+            id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+            owner_id: DEMO_USERS.farmer.id,
+            farm_id: null,
+            crop_type_id: 3,
+            name: 'Trigo De Invierno',
+            planted_on: '2025-11-05',
+            growth_stage: 'Maduración',
+            status: 'active',
+            latitude: 14.05,
+            longitude: -86.55,
+            created_at: now,
+            updated_at: now,
         },
     ];
 }
@@ -279,6 +329,18 @@ export const handlers = [
         }
 
         return HttpResponse.json(user);
+    }),
+
+    http.get(`${API_BASE_URL}/crops`, ({ request }) => {
+        const user = userFromRequest(request);
+
+        if (!user) {
+            return errorResponse(401, 'UNAUTHORIZED', 'Sesión expirada.');
+        }
+
+        return HttpResponse.json(
+            crops.filter((crop) => crop.owner_id === user.id)
+        );
     }),
 
     http.get(`${API_BASE_URL}/agronomists`, ({ request }) => {

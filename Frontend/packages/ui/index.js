@@ -41,6 +41,7 @@ export { getVisiblePages } from './src/molecules/ListNavigator/ListNavigator';
 export { Alert } from './src/organisms/Alert/Alert';
 export { ALERT_VARIANTS } from './src/organisms/Alert/Alert.styles';
 export { ConfirmDialog } from './src/organisms/ConfirmDialog/ConfirmDialog';
+export { CropCard } from './src/organisms/CropCard/CropCard';
 export { GreetingTitle } from './src/organisms/GreetingTitle/GreetingTitle';
 export { LoginForm } from './src/organisms/LoginForm/LoginForm';
 export { PasswordResetForm } from './src/organisms/PasswordResetForm/PasswordResetForm';

@@ -10,6 +10,7 @@ import RecoverPassword from '../pages/auth/RecoverPassword';
 import Register from '../pages/auth/Register';
 import AdminLobby from '../pages/admin/AdminLobby';
 import AgronomistLobby from '../pages/agronomist/AgronomistLobby';
+import CropsPage from '../pages/farmer/CropsPage';
 import FarmerLobby from '../pages/farmer/FarmerLobby';
 import Landing from '../pages/landing/Landing';
 import Playground from '../pages/Playground';
@@ -77,6 +78,14 @@ export default function AppRouter() {
             <Route path="/" element={<LandingHome />} />
 
             {/* Lobbies por rol, protegidos contra acceso cruzado */}
+            <Route
+                path={ROUTES.farmerCrops}
+                element={
+                    <ProtectedRoute roles={['farmer']}>
+                        <CropsPage />
+                    </ProtectedRoute>
+                }
+            />
             <Route
                 path={`${ROUTES.farmerLobby}/*`}
                 element={

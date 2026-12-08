@@ -13,6 +13,7 @@ import { FadeView } from '../../components/FadeView/FadeView';
 import { TopBar } from '../../components/TopBar';
 import { useHistoryView } from '../../config/useHistoryView';
 import CameraScreen from './CameraScreen';
+import CropsScreen from './CropsScreen';
 import DiagnosisResultScreen from './DiagnosisResultScreen';
 import PhotoVerificationScreen from './PhotoVerificationScreen';
 import ProfileScreen from './ProfileScreen';
@@ -72,6 +73,24 @@ export default function FarmerLobbyScreen() {
         return <ProfileScreen onBack={goHome} />;
     }
 
+    if (view === 'crops') {
+        return (
+            <CropsScreen
+                onBack={goHome}
+                onCapture={() => navigate('camera')}
+                onNavigate={(key) => {
+                    if (key === 'home') {
+                        goHome();
+                    }
+
+                    if (key === 'settings') {
+                        navigate('profile');
+                    }
+                }}
+            />
+        );
+    }
+
     return (
         <View style={styles.screen}>
             <TopBar
@@ -124,6 +143,10 @@ export default function FarmerLobbyScreen() {
                 activeKey="home"
                 onCapture={() => navigate('camera')}
                 onSelect={(key) => {
+                    if (key === 'crops') {
+                        navigate('crops');
+                    }
+
                     if (key === 'settings') {
                         navigate('profile');
                     }

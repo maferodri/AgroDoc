@@ -1,18 +1,19 @@
 /**
  * Documento: lobby del agricultor (web).
  * La web es de consulta: el diagnóstico por cámara vive solo en la app móvil.
- * Incluye la barra lateral con únicamente la sección de inicio habilitada,
- * el cierre de sesión disponible y el saludo del inicio.
+ * Incluye la barra lateral con inicio y cultivos habilitados, el cierre de
+ * sesión disponible y el saludo del inicio.
  */
 import { useMemo } from 'react';
 import { View } from 'react-native';
+import { useNavigate } from 'react-router-dom';
 import { useAuth, useLogout } from '@agrodoc/features';
 import { GreetingTitle, Text, useTheme } from '@agrodoc/ui';
 import { SidebarNav } from '../../components/SidebarNav';
+import { ROUTES } from '../../router/routes';
 
 /** Secciones y acciones que todavía no tienen pantalla en la web. */
 const DISABLED_KEYS = [
-    'crops',
     'history',
     'queries',
     'payments',
@@ -22,6 +23,7 @@ const DISABLED_KEYS = [
 
 export default function FarmerLobby() {
     const theme = useTheme();
+    const navigate = useNavigate();
     const { user } = useAuth();
     const logout = useLogout();
     const styles = useMemo(
@@ -54,6 +56,11 @@ export default function FarmerLobby() {
                 <SidebarNav
                     activeKey="home"
                     disabledKeys={DISABLED_KEYS}
+                    onSelect={(key) => {
+                        if (key === 'crops') {
+                            navigate(ROUTES.farmerCrops);
+                        }
+                    }}
                     onLogout={() => logout.mutate()}
                 />
             </View>

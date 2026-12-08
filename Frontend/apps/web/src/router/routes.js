@@ -9,6 +9,7 @@ export const ROUTES = {
     recoverPassword: '/recover-password',
     playground: '/playground',
     farmerLobby: '/agricultor',
+    farmerCrops: '/agricultor/cultivos',
     agronomistLobby: '/agronomo',
     adminLobby: '/admin',
 };

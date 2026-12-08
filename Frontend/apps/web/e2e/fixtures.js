@@ -55,6 +55,37 @@ const consultations = [
     },
 ];
 
+const crops = [
+    {
+        id: '88888888-8888-4888-8888-888888888888',
+        owner_id: users.farmer.id,
+        farm_id: null,
+        crop_type_id: 1,
+        name: 'Maíz Amarillo',
+        planted_on: '2026-01-10',
+        growth_stage: 'Floración',
+        status: 'active',
+        latitude: 14.0833,
+        longitude: -86.5833,
+        created_at: '2026-01-15T10:00:00.000Z',
+        updated_at: '2026-01-15T10:00:00.000Z',
+    },
+    {
+        id: '99999999-9999-4999-8999-999999999999',
+        owner_id: users.farmer.id,
+        farm_id: null,
+        crop_type_id: 2,
+        name: 'Tomates',
+        planted_on: '2025-12-20',
+        growth_stage: null,
+        status: 'active',
+        latitude: 14.1,
+        longitude: -86.6,
+        created_at: '2026-01-15T10:00:00.000Z',
+        updated_at: '2026-01-15T10:00:00.000Z',
+    },
+];
+
 /** Guarda una sesión en localStorage antes de cargar la app. */
 export async function seedSession(page, user) {
     await page.addInitScript(
@@ -156,6 +187,10 @@ export async function mockApi(page) {
             const updated = currentUsers.find((user) => user.id === id);
 
             return json(updated);
+        }
+
+        if (path === '/crops' && method === 'GET') {
+            return json(crops);
         }
 
         if (path === '/consultations' && method === 'GET') {

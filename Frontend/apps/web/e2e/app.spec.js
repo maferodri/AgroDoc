@@ -35,6 +35,23 @@ test('un agricultor en /admin es redirigido a su ruta', async ({ page }) => {
     await expect(page.getByText('Panel de administración')).toHaveCount(0);
 });
 
+test('el agricultor ve sus cultivos y navega desde la barra lateral', async ({
+    page,
+}) => {
+    await seedSession(page, users.farmer);
+    await page.goto('/agricultor');
+
+    await page.getByRole('tab', { name: 'Cultivos' }).click();
+
+    await expect(page).toHaveURL(/\/agricultor\/cultivos$/);
+    await expect(page.getByText('Mis Cultivos')).toBeVisible();
+    await expect(page.getByText('Maíz Amarillo')).toBeVisible();
+    await expect(page.getByText('Tomates')).toBeVisible();
+    await expect(
+        page.getByRole('button', { name: 'Nuevo Lote' })
+    ).toBeDisabled();
+});
+
 test('el admin desactiva un usuario con confirmación', async ({ page }) => {
     await login(page, 'admin@agrodoc.com');
     await expect(page.getByText('Panel de administración')).toBeVisible();

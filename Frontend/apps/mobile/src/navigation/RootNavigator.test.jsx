@@ -11,6 +11,23 @@ import RootNavigator from './RootNavigator';
 
 jest.mock('@agrodoc/features', () => ({
     useAuth: jest.fn(),
+    useCrops: () => ({
+        data: [
+            {
+                id: '88888888-8888-4888-8888-888888888888',
+                name: 'Maíz Amarillo',
+                growth_stage: 'Floración',
+                status: 'active',
+            },
+        ],
+        isLoading: false,
+        isError: false,
+        isSuccess: true,
+    }),
+    getCropSubtitle: (crop) =>
+        crop.growth_stage
+            ? `Etapa: ${crop.growth_stage}`
+            : `Estado: ${crop.status}`,
     usePredictImage: () => ({ mutate: jest.fn() }),
     useLoginForm: () => ({
         email: '',
@@ -119,6 +136,28 @@ describe('RootNavigator', () => {
             screen.getByRole('button', { name: 'Fotografía' })
         );
         expect(screen.getByText('Captura')).toBeTruthy();
+
+        await fireEvent.press(
+            screen.getByRole('button', { name: 'Regresar' })
+        );
+        expect(screen.getByText('Buenos Días')).toBeTruthy();
+    });
+
+    it('abre cultivos desde la barra inferior y regresa al inicio', async () => {
+        useAuth.mockReturnValue({
+            isAuthenticated: true,
+            role: 'farmer',
+        });
+
+        await renderNavigator();
+
+        await fireEvent.press(
+            screen.getByRole('tab', { name: 'Cultivos' })
+        );
+        expect(screen.getByText('Maíz Amarillo')).toBeTruthy();
+        expect(
+            screen.getByRole('button', { name: 'Nuevo lote', disabled: true })
+        ).toBeTruthy();
 
         await fireEvent.press(
             screen.getByRole('button', { name: 'Regresar' })
