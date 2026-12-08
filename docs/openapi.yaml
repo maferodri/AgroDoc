@@ -662,12 +662,15 @@ paths:
       tags:
         - crops
       summary: Listar catálogo de tipos de cultivo
+      description: |
+        Devuelve únicamente café (`coffee`), maíz (`maize`) y frijol (`bean`),
+        que son los tipos que el modelo sabe diagnosticar.
       security:
         - BearerAuth: []
       operationId: listCropTypes
       responses:
         '200':
-          description: Catálogo de cultivos (maíz, café, frijol, etc.).
+          description: Catálogo de cultivos (café, maíz y frijol).
           content:
             application/json:
               schema:
@@ -773,6 +776,7 @@ paths:
       summary: Obtener detalle de un cultivo
       security:
         - BearerAuth: []
+      operationId: getCropById
       parameters:
         - name: id
           in: path

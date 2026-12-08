@@ -59,7 +59,7 @@ def _crop_to_response(crop) -> CropResponse:
 
 
 def list_crop_types(db: Session) -> list[CropTypeResponse]:
-    """Catálogo de variedades para poblar selectores en el cliente."""
+    """Variedades soportadas (café, maíz y frijol) para poblar selectores."""
     crop_types = repository.list_crop_types(db)
     return [CropTypeResponse.model_validate(crop_type) for crop_type in crop_types]
 
@@ -134,4 +134,21 @@ def get_crop_for_user(
     crop = repository.get_crop_for_user(db, crop_id=crop_id, owner_id=user_id)
     if crop is None:
         return None
+    return _crop_to_response(crop)
+
+
+def get_crop(
+    db: Session,
+    *,
+    crop_id: uuid.UUID,
+    user: User,
+) -> CropResponse:
+    """Detalle de un cultivo del usuario autenticado.
+
+    Lanza `NotFoundError` tanto si el cultivo no existe como si pertenece a otro
+    usuario, para no filtrar qué cultivos hay registrados.
+    """
+    crop = repository.get_crop_for_user(db, crop_id=crop_id, owner_id=user.id)
+    if crop is None:
+        raise NotFoundError("Cultivo no encontrado.")
     return _crop_to_response(crop)
