@@ -907,6 +907,11 @@ paths:
       tags:
         - diagnosis
       summary: Catálogo de plagas y enfermedades
+      description: |
+        Catálogo público de plagas. Se puede filtrar por tipo de cultivo. No
+        requiere autenticación.
+      security: []
+      operationId: listPests
       parameters:
         - name: crop_type_code
           in: query
@@ -929,6 +934,12 @@ paths:
       tags:
         - diagnosis
       summary: Detalle de plaga con sus tratamientos sugeridos
+      description: |
+        Devuelve los tratamientos curativos ordenados por prioridad
+        (alta → media → baja) y las prácticas de prevención por separado. No
+        requiere autenticación.
+      security: []
+      operationId: getPestById
       parameters:
         - name: id
           in: path
@@ -942,6 +953,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PestDetail'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /diagnoses:
     post:
