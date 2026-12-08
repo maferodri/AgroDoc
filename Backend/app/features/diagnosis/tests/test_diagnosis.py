@@ -15,6 +15,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.core.database import get_db
+from app.features.auth.dependency import get_current_user
 from app.features.diagnosis import service
 from app.features.diagnosis.models import Treatment
 from app.features.diagnosis.router import router
@@ -38,12 +39,13 @@ def make_treatment(priority: str, title: str) -> Treatment:
 def fake_diagnosis() -> SimpleNamespace:
     """Diagnóstico en memoria con plaga y tratamientos desordenados a propósito."""
     pest = SimpleNamespace(
+        common_name="Roya del café",
         treatments=[
             make_treatment("baja", "Zeta"),
             make_treatment("media", "Alfa"),
             make_treatment("alta", "Alfa"),
             make_treatment("alta", "Beta"),
-        ]
+        ],
     )
     return SimpleNamespace(
         id=uuid.uuid4(),
@@ -97,20 +99,6 @@ def test_get_diagnosis_returns_ordered_treatments(monkeypatch):
     assert [t.title for t in result.treatments] == ["Alfa", "Beta", "Alfa", "Zeta"]
 
 
-def test_get_diagnosis_by_id_without_owner(monkeypatch):
-    diagnosis = fake_diagnosis()
-    monkeypatch.setattr(
-        service.repository,
-        "get_diagnosis_by_id",
-        lambda db, *, diagnosis_id: diagnosis,
-    )
-
-    result = service.get_diagnosis_by_id(None, diagnosis_id=diagnosis.id)
-
-    assert result.predicted_label == "cafe_roya"
-    assert [t.priority for t in result.treatments] == ["alta", "alta", "media", "baja"]
-
-
 def test_get_diagnosis_not_found(monkeypatch):
     monkeypatch.setattr(
         service.repository,
@@ -128,9 +116,12 @@ def client(monkeypatch):
     api.include_router(router, prefix="/api/v1")
     api.dependency_overrides[get_db] = lambda: None
 
+    user = SimpleNamespace(id=uuid.uuid4(), role="farmer")
+    api.dependency_overrides[get_current_user] = lambda: user
+
     response = DiagnosisResponse(
         id=uuid.uuid4(),
-        user_id=uuid.uuid4(),
+        user_id=user.id,
         crop_id=None,
         image_path="/img.jpg",
         model_version="v1.0.0",
@@ -139,6 +130,7 @@ def client(monkeypatch):
         confidence=0.8734,
         threshold_used=0.70,
         low_confidence=False,
+        confidence_percent=87,
         top_k=None,
         consultation_id=None,
         created_at=datetime.now(UTC),
@@ -160,8 +152,9 @@ def client(monkeypatch):
                 priority="media",
             ),
         ],
+        preventions=[],
     )
-    monkeypatch.setattr(service, "get_diagnosis_by_id", lambda db, *, diagnosis_id: response)
+    monkeypatch.setattr(service, "get_diagnosis", lambda db, *, user_id, diagnosis_id: response)
 
     with TestClient(api) as test_client:
         yield test_client
