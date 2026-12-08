@@ -1,7 +1,8 @@
 /**
  * Documento: esquemas del feature de diagnóstico.
- * Describen el resultado del modelo y las consultas que se crean cuando la
- * confianza es baja y el agricultor necesita un agrónomo.
+ * Describen el resultado del modelo y la consulta que el agricultor escala
+ * cuando la confianza es baja y necesita un agrónomo. La bandeja y el detalle
+ * de consultas viven en el feature `consultations`.
  */
 import { z } from 'zod';
 
@@ -36,23 +37,23 @@ export const predictionSchema = z.object({
     model_version: z.string().min(1),
 });
 
-/** Consulta enviada a un agrónomo desde un diagnóstico. */
+/** Consulta que el agricultor escala a un agrónomo (`POST /consultations`). */
 export const consultationSchema = z.object({
     id: z.uuid(),
-    farmer_name: z.string(),
-    image_url: z.string(),
-    status: z.enum(['pending', 'answered', 'closed']),
-    diagnosis: z.object({
-        disease_name: z.string(),
-        confidence: z.number().min(0).max(100),
-    }),
+    diagnosis_id: z.uuid(),
+    requester_id: z.uuid(),
+    agronomist_id: z.uuid().nullable(),
+    status: z.enum(['open', 'assigned', 'answered', 'closed', 'cancelled']),
+    image_path: z.string(),
+    model_label: z.string(),
+    model_confidence: z.number(),
+    verified_label: z.string().nullable(),
+    model_was_correct: z.boolean().nullable(),
     created_at: z.string().min(1),
 });
 
-export const consultationListSchema = z.array(consultationSchema);
-
-/** Cuerpo de `POST /consultations`. */
+/** Cuerpo de `POST /consultations` (`CreateConsultationRequest`). */
 export const createConsultationSchema = z.object({
     diagnosis_id: z.uuid(),
-    message: z.string().optional(),
+    mensaje: z.string().max(2000).optional(),
 });

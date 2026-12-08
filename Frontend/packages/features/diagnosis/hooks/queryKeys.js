@@ -4,5 +4,4 @@
  */
 export const diagnosisKeys = {
     all: ['diagnosis'],
-    consultations: ['diagnosis', 'consultations'],
 };
