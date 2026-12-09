@@ -30,12 +30,4 @@ export const getStyles = ({ colors, spacing, radius }) =>
             flexBasis: 360,
             gap: spacing.lg,
         },
-        map: {
-            height: 260,
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: spacing.xs,
-            backgroundColor: colors.neutralSoft,
-            borderRadius: radius.md,
-        },
     });

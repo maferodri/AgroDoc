@@ -55,6 +55,7 @@ import { ConsultationInbox } from '../components/ConsultationInbox';
 import { ConsultationDetail } from '../components/ConsultationDetail';
 import { ConsultationsHistory } from '../components/ConsultationsHistory';
 import { FarmerConsultation } from '../components/FarmerConsultation';
+import { CropLocationMap } from '../components/CropLocationMap';
 import { CropSavedDialog } from '../components/CropSavedDialog';
 
 /** Cabecera grande que separa cada nivel de composición. */
@@ -1709,6 +1710,14 @@ const ConfirmDialogDemo = () => {
     );
 };
 
+const CropLocationMapDemo = () => {
+    const [coordinates, setCoordinates] = useState(null);
+
+    return (
+        <CropLocationMap coordinates={coordinates} onChange={setCoordinates} />
+    );
+};
+
 const CropSavedDialogDemo = () => {
     const [visible, setVisible] = useState(false);
 
@@ -1991,6 +2000,10 @@ export default function Playground() {
 
                     <CatalogItem name="CropCard">
                         <CropCardDemo />
+                    </CatalogItem>
+
+                    <CatalogItem name="CropLocationMap (web)">
+                        <CropLocationMapDemo />
                     </CatalogItem>
 
                     <CatalogItem name="SidebarNav (web)">

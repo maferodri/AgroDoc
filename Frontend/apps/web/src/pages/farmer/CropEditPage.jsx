@@ -9,7 +9,6 @@ import { View } from 'react-native';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
     CROP_STATUS_LABELS,
-    formatCoordinates,
     formatCropDate,
     updateCropSchema,
     useCropTypes,
@@ -26,6 +25,7 @@ import {
     Text,
     useTheme,
 } from '@agrodoc/ui';
+import { CropLocationMap } from '../../components/CropLocationMap';
 import { CropSavedDialog } from '../../components/CropSavedDialog';
 import { FarmerLayout } from '../../layouts/FarmerLayout';
 import { ROUTES } from '../../router/routes';
@@ -156,16 +156,7 @@ function CropEditForm({ crop, cropTypes }) {
                     <Text variant="subtitle">Ubicación</Text>
 
                     {/* Solo lectura: el backend no permite editar coordenadas. */}
-                    <View style={styles.map}>
-                        <Icon
-                            name="geoAlt"
-                            size={theme.typography.fontSize.xxxl}
-                            color={theme.colors.primary}
-                        />
-                        <Text variant="caption" color="notselected">
-                            {formatCoordinates(crop)}
-                        </Text>
-                    </View>
+                    <CropLocationMap coordinates={crop} readOnly />
 
                     <View style={styles.locationNote}>
                         <Icon

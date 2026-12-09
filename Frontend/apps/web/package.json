@@ -17,6 +17,7 @@
     "@agrodoc/tokens": "workspace:*",
     "@agrodoc/ui": "workspace:*",
     "@tanstack/react-query": "^5.104.1",
+    "leaflet": "^1.9.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native-svg": "15.16.0",

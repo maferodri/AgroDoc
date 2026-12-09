@@ -15,6 +15,7 @@ import {
     useCropTypes,
 } from '@agrodoc/features';
 import { Badge, Button, CropCard, Text, useTheme } from '@agrodoc/ui';
+import { CropLocationMap } from '../../components/CropLocationMap';
 import { TopBar } from '../../components/TopBar';
 import { getStyles } from './CropDetailScreen.styles';
 
@@ -89,6 +90,8 @@ export default function CropDetailScreen({
                 <Badge variant={BADGE_BY_STATUS[crop.status] ?? 'healthy'}>
                     {CROP_STATUS_LABELS[crop.status] ?? crop.status}
                 </Badge>
+
+                <CropLocationMap coordinates={crop} readOnly />
 
                 <Text variant="subtitle" color="primary">
                     Especificaciones Técnicas

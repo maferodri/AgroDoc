@@ -16,6 +16,7 @@ import {
     useCropTypes,
 } from '@agrodoc/features';
 import { Badge, Button, Icon, Text, useTheme } from '@agrodoc/ui';
+import { CropLocationMap } from '../../components/CropLocationMap';
 import { FarmerLayout } from '../../layouts/FarmerLayout';
 import { ROUTES } from '../../router/routes';
 import { getStyles } from './CropDetailPage.styles';
@@ -91,22 +92,17 @@ export default function CropDetailPage() {
             {crop ? (
                 <View style={styles.grid}>
                     <View style={styles.main}>
-                        <View style={styles.map}>
+                        <CropLocationMap coordinates={crop} readOnly />
+
+                        <View style={styles.coordinates}>
                             <Icon
                                 name="geoAlt"
-                                size={theme.typography.fontSize.xxxl}
+                                size={theme.typography.fontSize.sm}
                                 color={theme.colors.primary}
                             />
-                            <View style={styles.coordinates}>
-                                <Icon
-                                    name="geoAlt"
-                                    size={theme.typography.fontSize.sm}
-                                    color={theme.colors.primary}
-                                />
-                                <Text variant="caption">
-                                    {formatCoordinates(crop)}
-                                </Text>
-                            </View>
+                            <Text variant="caption">
+                                {formatCoordinates(crop)}
+                            </Text>
                         </View>
 
                         <View style={styles.statusCard}>

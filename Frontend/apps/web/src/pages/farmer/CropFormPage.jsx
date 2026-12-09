@@ -23,6 +23,7 @@ import {
     Text,
     useTheme,
 } from '@agrodoc/ui';
+import { CropLocationMap } from '../../components/CropLocationMap';
 import { CropSavedDialog } from '../../components/CropSavedDialog';
 import { getCurrentCoordinates } from '../../config/location';
 import { FarmerLayout } from '../../layouts/FarmerLayout';
@@ -151,19 +152,16 @@ export default function CropFormPage() {
                     <View style={styles.card}>
                         <Text variant="subtitle">Ubicación</Text>
 
-                        {/* Sin mapa: las coordenadas son la única fuente del backend. */}
-                        <View style={styles.map}>
-                            <Icon
-                                name="geoAlt"
-                                size={theme.typography.fontSize.xxxl}
-                                color={theme.colors.primary}
-                            />
-                            <Text variant="caption" color="notselected">
-                                {coordinates
-                                    ? formatCoordinates(coordinates)
-                                    : 'Sin ubicación seleccionada'}
-                            </Text>
-                        </View>
+                        <CropLocationMap
+                            coordinates={coordinates}
+                            onChange={setCoordinates}
+                        />
+
+                        <Text variant="caption" color="notselected">
+                            {coordinates
+                                ? `${formatCoordinates(coordinates)} · toca el mapa para ajustar`
+                                : 'Toca el mapa para ubicar el lote.'}
+                        </Text>
 
                         <Button
                             title="Obtener Ubicación Actual"

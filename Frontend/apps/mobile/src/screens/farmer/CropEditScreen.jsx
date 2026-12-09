@@ -8,7 +8,6 @@ import { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import {
     CROP_STATUS_LABELS,
-    formatCoordinates,
     formatCropDate,
     updateCropSchema,
     useCropTypes,
@@ -24,6 +23,7 @@ import {
     Text,
     useTheme,
 } from '@agrodoc/ui';
+import { CropLocationMap } from '../../components/CropLocationMap';
 import { CropSavedSheet } from '../../components/CropSavedSheet';
 import { TopBar } from '../../components/TopBar';
 import { safeAreaBottom } from '../../config/webLayout';
@@ -181,16 +181,7 @@ export default function CropEditScreen({
                     </Text>
                     <View style={styles.locationCard}>
                         {/* Solo lectura: el backend no permite editar coordenadas. */}
-                        <View style={styles.map}>
-                            <Icon
-                                name="geoAlt"
-                                size={theme.typography.fontSize.xxxl}
-                                color={theme.colors.primary}
-                            />
-                            <Text variant="caption" color="notselected">
-                                {formatCoordinates(crop)}
-                            </Text>
-                        </View>
+                        <CropLocationMap coordinates={crop} readOnly />
                         <View style={styles.locationNote}>
                             <Icon
                                 name="info"

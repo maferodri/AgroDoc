@@ -24,14 +24,6 @@ export const getStyles = ({ colors, spacing, radius }) =>
             borderRadius: radius.card,
             backgroundColor: colors.surface,
         },
-        map: {
-            height: spacing.xxl * 4,
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: spacing.xs,
-            borderRadius: radius.md,
-            backgroundColor: colors.track,
-        },
         footer: {
             gap: spacing.sm,
             paddingTop: spacing.md,

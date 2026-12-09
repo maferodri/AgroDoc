@@ -33,14 +33,6 @@ export const getStyles = ({ colors, spacing, radius }) =>
         readonlyRow: {
             gap: spacing.xs,
         },
-        map: {
-            height: spacing.xxl * 4,
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: spacing.xs,
-            borderRadius: radius.md,
-            backgroundColor: colors.track,
-        },
         locationNote: {
             flexDirection: 'row',
             alignItems: 'center',

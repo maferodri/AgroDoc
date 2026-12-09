@@ -28,14 +28,6 @@ export const getStyles = ({ colors, spacing, radius, shadow }) =>
             backgroundColor: colors.neutralSoft,
             borderRadius: radius.card,
         },
-        map: {
-            height: 260,
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: spacing.sm,
-            backgroundColor: colors.neutralSoft,
-            borderRadius: radius.card,
-        },
         coordinates: {
             flexDirection: 'row',
             alignItems: 'center',
