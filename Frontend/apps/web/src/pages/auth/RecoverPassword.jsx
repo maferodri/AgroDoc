@@ -46,7 +46,7 @@ export default function RecoverPassword() {
                 resizeMode="cover"
                 accessible={false}
             />
-            <View style={styles.content}>
+            <View style={styles.content} dataSet={{ authEnter: true }}>
                 {message ? (
                     <PasswordResetConfirmForm
                         variant="web"

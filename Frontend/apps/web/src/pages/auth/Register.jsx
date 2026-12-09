@@ -42,7 +42,7 @@ export default function Register() {
                 resizeMode="cover"
                 accessible={false}
             />
-            <View style={styles.content}>
+            <View style={styles.content} dataSet={{ authEnter: true }}>
                 <RegisterForm
                     variant="web"
                     fullName={fullName}

@@ -28,7 +28,7 @@ export default function Login() {
                 resizeMode="cover"
                 accessible={false}
             />
-            <View style={styles.content}>
+            <View style={styles.content} dataSet={{ authEnter: true }}>
                 <LoginForm
                     variant="web"
                     email={email}
