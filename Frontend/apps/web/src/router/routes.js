@@ -4,6 +4,7 @@
  */
 
 export const ROUTES = {
+    landing: '/',
     login: '/login',
     register: '/register',
     recoverPassword: '/recover-password',
