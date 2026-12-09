@@ -8,7 +8,7 @@ export const getStyles = ({ colors, spacing, radius, size }) =>
     StyleSheet.create({
         screen: {
             flex: 1,
-            backgroundColor: colors.text,
+            backgroundColor: colors.special,
             justifyContent: 'center'
         },
         permission: {

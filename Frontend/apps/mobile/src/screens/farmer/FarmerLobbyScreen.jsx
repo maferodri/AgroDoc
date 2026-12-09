@@ -63,7 +63,10 @@ export default function FarmerLobbyScreen() {
         [goHome, navigate]
     );
 
-    if (view === 'camera') {
+    // Cada vista se monta con la misma transición de entrada. La `key` fuerza
+    // el remontaje del wrapper cuando cambia la pantalla.
+    const renderView = () => {
+        if (view === 'camera') {
         return (
             <CameraScreen
                 onBack={goHome}
@@ -218,7 +221,7 @@ export default function FarmerLobbyScreen() {
                 ]}
             />
 
-            <FadeView style={styles.content}>
+            <View style={styles.content}>
                 <GreetingTitle
                     greeting="Buenos Días"
                     name={user?.full_name ?? 'Agricultor'}
@@ -257,13 +260,24 @@ export default function FarmerLobbyScreen() {
                         navigate('history');
                     }}
                 />
-            </FadeView>
+            </View>
 
             <BottomNav
                 activeKey="home"
                 onCapture={() => navigate('camera')}
                 onSelect={goToSection}
             />
+        </View>
+    );
+    };
+
+    // La cámara usa fondo oscuro; el resto de vistas, el fondo del tema.
+    const transitionBackground =
+        view === 'camera' ? theme.colors.special : theme.colors.background;
+
+    return (
+        <View style={{ flex: 1, backgroundColor: transitionBackground }}>
+            <FadeView key={view}>{renderView()}</FadeView>
         </View>
     );
 }

@@ -1,22 +1,29 @@
 {
     "colors": {
         "primary": { "value": "{color.green.500}" },
+        "primarySoft": { "value": "{color.green.100}" },
         "textOnPrimary": { "value": "{color.white}" },
         "secondary": { "value": "{color.green.50}" },
         "special": { "value": "{color.green.800}" },
+        "earth": { "value": "{color.earth.500}" },
+        "earthSoft": { "value": "{color.earth.100}" },
         "text": { "value": "{color.green.800}" },
-        "danger": { "value": "{color.red.500}" }, 
+        "textMuted": { "value": "{color.gray.700}" },
+        "danger": { "value": "{color.red.500}" },
+        "dangerSoft": { "value": "{color.red.100}" },
         "success": { "value": "{color.green.600}" },
+        "successSoft": { "value": "{color.green.100}" },
         "warning": { "value": "{color.yellow.500}" },
+        "infoSoft": { "value": "{color.teal.100}" },
         "background": { "value": "{color.gray.50}" },
         "surface": { "value": "{color.white}" },
-        "border": { "value": "{color.gray.500}" },
+        "surfaceAlt": { "value": "{color.gray.200}" },
+        "border": { "value": "{color.gray.400}" },
+        "borderSoft": { "value": "{color.gray.150}" },
         "track": { "value": "{color.gray.300}" },
         "notselected": { "value": "{color.gray.700}" },
-        "successSoft": { "value": "{color.green.100}" },
-        "infoSoft": { "value": "{color.teal.100}" },
-        "dangerSoft": { "value": "{color.red.100}" },
-        "neutralSoft": { "value": "{color.gray.200}" }
+        "neutralSoft": { "value": "{color.gray.200}" },
+        "overlay": { "value": "rgba(7, 35, 27, 0.55)" }
     },
     "spacing": {
         "screenPadding": { "value": "{spacing.md}" },
@@ -37,6 +44,7 @@
     "radius": {
         "button": { "value": "{radius.full}" },
         "card": { "value": "{radius.xl}" },
+        "sheet": { "value": "{radius.xxl}" },
         "input": { "value": "{radius.full}" },
         "avatar": { "value": "{radius.full}" },
         "badge": { "value": "{radius.full}" },
@@ -44,6 +52,7 @@
     },
     "shadow": {
         "card": { "value": "{shadow.sm}" },
+        "raised": { "value": "{shadow.md}" },
         "modal": { "value": "{shadow.lg}" }
     },
     "typography": {

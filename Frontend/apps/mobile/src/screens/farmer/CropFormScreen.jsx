@@ -6,7 +6,7 @@
  * coordenadas son obligatorias e inmutables.
  */
 import { useMemo, useState } from 'react';
-import { Modal, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import {
     createCropSchema,
     formatCoordinates,
@@ -24,37 +24,13 @@ import {
     Text,
     useTheme,
 } from '@agrodoc/ui';
+import { BottomSheet } from '../../components/BottomSheet';
 import { CropLocationMap } from '../../components/CropLocationMap';
 import { CropSavedSheet } from '../../components/CropSavedSheet';
 import { TopBar } from '../../components/TopBar';
 import { getCurrentCoordinates } from '../../config/location';
 import { safeAreaBottom } from '../../config/webLayout';
 import { getStyles } from './CropFormScreen.styles';
-
-/**
- * Hoja inferior del permiso de ubicación.
- *
- * @param {boolean} visible Controla la apertura.
- * @param {() => void} onClose Cierra la hoja.
- * @param {React.ReactNode} children Contenido de la hoja.
- */
-function Sheet({ visible, onClose, children }) {
-    const theme = useTheme();
-    const styles = useMemo(() => getStyles(theme), [theme]);
-
-    return (
-        <Modal
-            visible={visible}
-            transparent
-            animationType="slide"
-            onRequestClose={onClose}
-        >
-            <View style={styles.backdrop}>
-                <View style={styles.sheet}>{children}</View>
-            </View>
-        </Modal>
-    );
-}
 
 /**
  * @param {() => void} onBack Vuelve a la lista de cultivos.
@@ -260,7 +236,7 @@ export default function CropFormScreen({ onBack, onOpenCrops, onOpenDetail }) {
                 />
             </View>
 
-            <Sheet
+            <BottomSheet
                 visible={permissionVisible}
                 onClose={() => setPermissionVisible(false)}
             >
@@ -289,7 +265,7 @@ export default function CropFormScreen({ onBack, onOpenCrops, onOpenDetail }) {
                     fullWidth
                     onPress={() => setPermissionVisible(false)}
                 />
-            </Sheet>
+            </BottomSheet>
 
             <CropSavedSheet
                 visible={Boolean(savedCrop)}

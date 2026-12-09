@@ -9,7 +9,6 @@ import { ScrollView, View } from 'react-native';
 import { useAuth, useCurrentUser, LogoutButton } from '@agrodoc/features';
 import { Avatar, Divider, Text, useTheme } from '@agrodoc/ui';
 import { BottomNav } from '../../components/BottomNav';
-import { FadeView } from '../../components/FadeView/FadeView';
 import { TopBar } from '../../components/TopBar';
 import { getStyles } from './ProfileScreen.styles';
 
@@ -43,7 +42,7 @@ export default function ProfileScreen({ onBack, onNavigate, onCapture }) {
                 }}
             />
 
-            <FadeView>
+            <View style={styles.body}>
                 <ScrollView contentContainerStyle={styles.content}>
                     <View style={styles.header}>
                         <Avatar name={user?.full_name} size="xl" variant="ring" />
@@ -82,7 +81,7 @@ export default function ProfileScreen({ onBack, onNavigate, onCapture }) {
 
                     <LogoutButton label="Cerrar sesión" variant="danger" />
                 </ScrollView>
-            </FadeView>
+            </View>
 
             <BottomNav
                 activeKey="settings"

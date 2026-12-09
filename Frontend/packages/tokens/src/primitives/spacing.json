@@ -1,10 +1,12 @@
 {
     "spacing": {
+        "xxs": { "value": "4" },
         "xs": { "value": "8" },
         "sm": { "value": "16" },
         "md": { "value": "20" },
         "lg": { "value": "24" },
         "xl": { "value": "32" },
-        "xxl": { "value": "48" }
+        "xxl": { "value": "48" },
+        "xxxl": { "value": "64" }
     }
 }

@@ -4,7 +4,7 @@
  */
 import { StyleSheet } from 'react-native';
 
-export const getStyles = ({ colors, spacing, size }) =>
+export const getStyles = ({ colors, spacing, size, shadow }) =>
     StyleSheet.create({
         container: {
             flexDirection: 'row',
@@ -14,8 +14,9 @@ export const getStyles = ({ colors, spacing, size }) =>
             paddingHorizontal: spacing.sm,
             backgroundColor: colors.surface,
             borderTopWidth: 1,
-            borderTopColor: colors.background,
+            borderTopColor: colors.borderSoft,
             position: 'relative',
+            boxShadow: `${shadow.card.offsetX}px -${shadow.card.offsetY}px ${shadow.card.blur}px ${shadow.card.spread}px ${shadow.card.color}`,
         },
         item: {
             flex: 1,
