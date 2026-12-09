@@ -94,7 +94,15 @@ export function PanelLayout({ variant = 'admin' }) {
                     style={styles.scroll}
                     contentContainerStyle={styles.content}
                 >
-                    <Outlet />
+                    {/* La `key` por ruta reinicia la entrada al navegar entre
+                        secciones del panel (agrónomo y admin). */}
+                    <View
+                        key={location.pathname}
+                        testID="page-transition"
+                        style={styles.transition}
+                    >
+                        <Outlet />
+                    </View>
                 </ScrollView>
             </View>
 

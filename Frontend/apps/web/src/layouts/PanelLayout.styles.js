@@ -31,4 +31,15 @@ export const getStyles = ({ colors, spacing }) =>
             padding: spacing.lg,
             gap: spacing.lg,
         },
+        // Contenido de cada sección del panel: entra desde abajo al montarse
+        // (la `key` con la ruta reinicia la animación al navegar).
+        transition: {
+            gap: spacing.lg,
+            animationKeyframes: {
+                '0%': { opacity: 0, transform: [{ translateY: 12 }] },
+                '100%': { opacity: 1, transform: [{ translateY: 0 }] },
+            },
+            animationDuration: '240ms',
+            animationTimingFunction: 'ease-out',
+        },
     });
