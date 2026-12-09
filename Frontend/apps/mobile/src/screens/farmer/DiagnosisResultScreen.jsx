@@ -26,6 +26,7 @@ import { requiresAgronomist } from '@agrodoc/utils';
 import { BottomNav } from '../../components/BottomNav';
 import { DiagnosisDetail } from '../../components/DiagnosisDetail';
 import { DiagnosisInfo } from '../../components/DiagnosisInfo';
+import { FarmerConsultation } from '../../components/FarmerConsultation';
 import { SendToAgronomist } from '../../components/SendToAgronomist';
 import { TopBar } from '../../components/TopBar';
 import { safeAreaBottom } from '../../config/webLayout';
@@ -108,15 +109,24 @@ export default function DiagnosisResultScreen({
                             diagnosis={savedDiagnosis}
                             photo={photo}
                             action={
-                                <SendToAgronomist
-                                    diagnosis={savedDiagnosis}
-                                    onSent={(consultation) =>
-                                        setSavedDiagnosis((current) => ({
-                                            ...current,
-                                            consultation_id: consultation.id,
-                                        }))
-                                    }
-                                />
+                                savedDiagnosis.consultation_id ? (
+                                    <FarmerConsultation
+                                        consultationId={
+                                            savedDiagnosis.consultation_id
+                                        }
+                                    />
+                                ) : (
+                                    <SendToAgronomist
+                                        diagnosis={savedDiagnosis}
+                                        onSent={(consultation) =>
+                                            setSavedDiagnosis((current) => ({
+                                                ...current,
+                                                consultation_id:
+                                                    consultation.id,
+                                            }))
+                                        }
+                                    />
+                                )
                             }
                         />
                         <Button

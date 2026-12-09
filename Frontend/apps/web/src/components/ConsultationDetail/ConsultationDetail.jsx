@@ -6,9 +6,10 @@
  * `@agrodoc/features`.
  */
 import { useMemo, useState } from 'react';
-import { Image, ScrollView, View } from 'react-native';
-import { Button, ConfidenceBar, Text, useTheme } from '@agrodoc/ui';
+import { Image, Pressable, ScrollView, View } from 'react-native';
+import { Badge, Button, ConfidenceBar, Text, useTheme } from '@agrodoc/ui';
 import {
+    CONSULTATION_STATUS,
     confidencePercent,
     humanizeLabel,
     imageSource,
@@ -84,8 +85,20 @@ export function ConsultationDetail({
     const [modelWasCorrect, setModelWasCorrect] = useState(
         consultation.model_was_correct ?? null
     );
-    // El agrónomo puede resolver en cuanto eligió la etiqueta del modelo.
-    const canResolve = verifiedLabel != null || modelWasCorrect != null;
+    const status = CONSULTATION_STATUS[consultation.status] ?? {
+        label: consultation.status,
+        variant: 'inactive',
+    };
+    const isClosed =
+        consultation.status === 'closed' ||
+        consultation.status === 'cancelled';
+    // El backend exige al menos una respuesta del agrónomo antes de cerrar.
+    const hasReply =
+        consultation.status === 'answered' ||
+        consultation.status === 'closed' ||
+        messages.some((message) => message.author_role === 'agronomist');
+    const canResolve =
+        !isClosed && hasReply && (verifiedLabel != null || modelWasCorrect != null);
     // El detalle ya trae los tratamientos ordenados por prioridad dentro del
     // diagnóstico; la plaga (`pest`) queda como respaldo para el catálogo.
     const treatments =
@@ -148,9 +161,12 @@ export function ConsultationDetail({
                         Diagnóstico automático · {formatDate(consultation.created_at)}
                     </Text>
                 </View>
-                <Text variant="subtitle" color="primary">
-                    {confidencePercent(consultation.model_confidence)}
-                </Text>
+                <View style={styles.headerSide}>
+                    <Badge variant={status.variant}>{status.label}</Badge>
+                    <Text variant="subtitle" color="primary">
+                        {confidencePercent(consultation.model_confidence)}
+                    </Text>
+                </View>
             </View>
 
             <View style={styles.imageBlock}>
@@ -261,6 +277,35 @@ export function ConsultationDetail({
                 })}
             </View>
 
+            {isClosed ? (
+                <View style={styles.section}>
+                    <Text variant="subtitle">
+                        {consultation.status === 'cancelled'
+                            ? 'Consulta cancelada'
+                            : 'Consulta resuelta'}
+                    </Text>
+                    {consultation.status === 'closed' ? (
+                        <>
+                            <Text variant="body">
+                                Diagnóstico confirmado:{' '}
+                                {humanizeLabel(
+                                    consultation.verified_label ??
+                                        consultation.model_label
+                                )}
+                            </Text>
+                            <Text variant="caption" color="notselected">
+                                {consultation.model_was_correct
+                                    ? 'El agrónomo confirmó el diagnóstico automático.'
+                                    : 'El agrónomo corrigió el diagnóstico automático.'}
+                            </Text>
+                        </>
+                    ) : (
+                        <Text variant="caption" color="notselected">
+                            Esta consulta fue cancelada.
+                        </Text>
+                    )}
+                </View>
+            ) : (
             <View style={styles.section}>
                 <Text variant="subtitle">Responder</Text>
 
@@ -307,21 +352,32 @@ export function ConsultationDetail({
                         {[
                             [true, 'Sí acertó'],
                             [false, 'No acertó'],
-                        ].map(([value, label]) => (
-                            <Text
-                                key={label}
-                                variant="caption"
-                                color={modelWasCorrect === value ? 'primary' : 'notselected'}
-                                onPress={() => {
-                                    setModelWasCorrect(value);
-                                    onModelCorrectChange?.(value);
-                                }}
-                                accessibilityRole="button"
-                                style={styles.choice}
-                            >
-                                {label}
-                            </Text>
-                        ))}
+                        ].map(([value, label]) => {
+                            const active = modelWasCorrect === value;
+
+                            return (
+                                <Pressable
+                                    key={label}
+                                    accessibilityRole="radio"
+                                    accessibilityState={{ selected: active }}
+                                    onPress={() => {
+                                        setModelWasCorrect(value);
+                                        onModelCorrectChange?.(value);
+                                    }}
+                                    style={[
+                                        styles.choice,
+                                        active && styles.choiceActive,
+                                    ]}
+                                >
+                                    <Text
+                                        variant="caption"
+                                        color={active ? 'textOnPrimary' : 'text'}
+                                    >
+                                        {label}
+                                    </Text>
+                                </Pressable>
+                            );
+                        })}
                     </View>
                 </View>
 
@@ -356,11 +412,13 @@ export function ConsultationDetail({
 
                 {!canResolve ? (
                     <Text variant="caption" color="notselected">
-                        Para resolver, guarda primero una respuesta con la etiqueta
-                        verificada.
+                        {hasReply
+                            ? 'Elige la etiqueta verificada o indica si el modelo acertó para resolver.'
+                            : 'Envía tu respuesta al agricultor para poder marcar la consulta como resuelta.'}
                     </Text>
                 ) : null}
             </View>
+            )}
         </ScrollView>
     );
 }

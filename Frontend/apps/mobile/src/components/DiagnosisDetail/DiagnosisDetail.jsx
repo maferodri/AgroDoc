@@ -8,7 +8,6 @@ import { useMemo } from 'react';
 import { View } from 'react-native';
 import {
     Badge,
-    Callout,
     ConfidenceBar,
     Divider,
     Text,
@@ -104,11 +103,7 @@ export function DiagnosisDetail({ diagnosis, photo, action, style, ...rest }) {
                 {`Diagnosticado el ${formatDiagnosisDate(diagnosis.created_at)}`}
             </Text>
 
-            {diagnosis.consultation_id ? (
-                <Callout message="Un agrónomo revisará este caso y te responderá en la sección de consultas." />
-            ) : (
-                action ?? null
-            )}
+            {action ?? null}
 
             <Divider />
 

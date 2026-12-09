@@ -7,8 +7,11 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { ThemeProvider } from '@agrodoc/ui';
 import { light } from '@agrodoc/tokens';
 import {
+    useConsultationDetail,
+    useConsultationMessages,
     useCreateConsultation,
     useCreateDiagnosis,
+    useSendMessage,
 } from '@agrodoc/features';
 import DiagnosisResultScreen from './DiagnosisResultScreen';
 
@@ -34,6 +37,16 @@ jest.mock('@agrodoc/features', () => ({
     }),
     useCreateDiagnosis: jest.fn(),
     useCreateConsultation: jest.fn(),
+    useConsultationDetail: jest.fn(),
+    useConsultationMessages: jest.fn(),
+    useSendMessage: jest.fn(),
+    CONSULTATION_STATUS: {
+        open: { label: 'En espera', variant: 'warning' },
+        assigned: { label: 'En revisión', variant: 'warning' },
+        answered: { label: 'Respondida', variant: 'active' },
+        closed: { label: 'Resuelta', variant: 'healthy' },
+        cancelled: { label: 'Cancelada', variant: 'inactive' },
+    },
     diagnosisPercent: (confidence) => Math.round(confidence * 100),
     formatDiagnosisDate: () => '8 Dic 2026',
     getCropSubtitle: (crop) =>
@@ -86,6 +99,24 @@ const renderScreen = (prediction = PREDICTION) =>
 describe('DiagnosisResultScreen', () => {
     beforeEach(() => {
         useCreateConsultation.mockReturnValue({
+            mutate: jest.fn(),
+            isPending: false,
+            error: null,
+        });
+        useConsultationDetail.mockReturnValue({
+            data: {
+                status: 'assigned',
+                model_label: 'cafe_roya',
+                verified_label: null,
+                model_was_correct: null,
+            },
+            isLoading: false,
+        });
+        useConsultationMessages.mockReturnValue({
+            data: [],
+            isLoading: false,
+        });
+        useSendMessage.mockReturnValue({
             mutate: jest.fn(),
             isPending: false,
             error: null,
@@ -162,10 +193,9 @@ describe('DiagnosisResultScreen', () => {
         );
 
         expect(
-            await screen.findByText(
-                /Un agrónomo revisará este caso y te responderá/
-            )
+            await screen.findByText('Seguimiento con el agrónomo')
         ).toBeTruthy();
+        expect(screen.getByText('En revisión')).toBeTruthy();
         expect(
             screen.queryByRole('button', { name: 'Enviar a un agrónomo' })
         ).toBeNull();

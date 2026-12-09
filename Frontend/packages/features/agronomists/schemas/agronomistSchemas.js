@@ -20,6 +20,7 @@ export const agronomistSchema = z.object({
     email: z.email(),
     full_name: z.string().min(1),
     role: z.literal('agronomist'),
+    plan: z.enum(['basic', 'premium']).default('basic'),
     is_active: z.boolean(),
     created_at: z.string().min(1),
     profile: agronomistProfileSchema.nullable().optional(),

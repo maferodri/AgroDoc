@@ -13,21 +13,24 @@ import {
     humanizeLabel,
     diagnosisImageUrl,
     useAuth,
+    useConsultationDetail,
+    useConsultationMessages,
     useCrops,
     useDiagnosis,
     useDiagnoses,
     useLogout,
+    useSendMessage,
 } from '@agrodoc/features';
 import {
     Avatar,
     Badge,
-    Callout,
     ConfidenceBar,
     Divider,
     Icon,
     Text,
     useTheme,
 } from '@agrodoc/ui';
+import { FarmerConsultation } from '../../components/FarmerConsultation';
 import { SidebarNav } from '../../components/SidebarNav';
 import { ROUTES } from '../../router/routes';
 import { getStyles } from './FarmerHistoryPage.styles';
@@ -77,6 +80,37 @@ function TreatmentSection({ title, items }) {
                 </View>
             ))}
         </View>
+    );
+}
+
+/**
+ * Seguimiento de la consulta conectado al backend: trae el estado, la
+ * conversación y permite responder al agrónomo.
+ */
+function FarmerConsultationPanel({ consultationId }) {
+    const detailQuery = useConsultationDetail({ id: consultationId });
+    const messagesQuery = useConsultationMessages({ id: consultationId });
+    const sendMessage = useSendMessage();
+
+    if (detailQuery.isLoading || !detailQuery.data) {
+        return (
+            <Text color="notselected">
+                Cargando seguimiento con el agrónomo…
+            </Text>
+        );
+    }
+
+    return (
+        <FarmerConsultation
+            consultation={detailQuery.data}
+            messages={messagesQuery.data ?? []}
+            loading={messagesQuery.isLoading}
+            sending={sendMessage.isPending}
+            error={sendMessage.error?.message}
+            onSend={(body) =>
+                sendMessage.mutate({ id: consultationId, body })
+            }
+        />
     );
 }
 
@@ -144,7 +178,9 @@ function DiagnosisDetailView({ diagnosis, cropName, onBack }) {
             />
 
             {diagnosis.consultation_id ? (
-                <Callout message="Un agrónomo revisará este caso y responderá en la sección de consultas." />
+                <FarmerConsultationPanel
+                    consultationId={diagnosis.consultation_id}
+                />
             ) : null}
 
             <Divider />

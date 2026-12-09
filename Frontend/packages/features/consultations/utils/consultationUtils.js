@@ -6,6 +6,19 @@
  */
 import { formatConfidence } from '@agrodoc/utils';
 
+/**
+ * Etiqueta y variante de Badge para cada estado del contrato. Se comparte
+ * entre el panel del agrónomo y el seguimiento del agricultor para que un
+ * mismo estado se lea igual en toda la app.
+ */
+export const CONSULTATION_STATUS = {
+    open: { label: 'En espera', variant: 'warning' },
+    assigned: { label: 'En revisión', variant: 'warning' },
+    answered: { label: 'Respondida', variant: 'active' },
+    closed: { label: 'Resuelta', variant: 'healthy' },
+    cancelled: { label: 'Cancelada', variant: 'inactive' },
+};
+
 /** Orden de la bandeja: la más antigua primero. */
 export function byOldest(consultations) {
     return [...consultations].sort(

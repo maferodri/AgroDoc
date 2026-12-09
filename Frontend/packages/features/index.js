@@ -88,6 +88,7 @@ export {
 export { DiagnosisResult } from './diagnosis/components/DiagnosisResult.jsx';
 // Consultas del agrónomo (bandeja, detalle, historial y conversación).
 export {
+    CONSULTATION_STATUS,
     byOldest,
     byUrgency,
     confidenceLevel,

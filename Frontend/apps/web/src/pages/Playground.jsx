@@ -52,6 +52,7 @@ import { AgronomistProfile } from '../components/AgronomistProfile';
 import { ConsultationInbox } from '../components/ConsultationInbox';
 import { ConsultationDetail } from '../components/ConsultationDetail';
 import { ConsultationsHistory } from '../components/ConsultationsHistory';
+import { FarmerConsultation } from '../components/FarmerConsultation';
 
 /** Cabecera grande que separa cada nivel de composición. */
 const LevelSection = ({ title, description, children }) => {
@@ -1362,6 +1363,34 @@ const ConsultationDetailDemo = () => {
     );
 };
 
+/** Ejemplo del seguimiento de la consulta en el portal del agricultor. */
+const FarmerConsultationDemo = () => (
+    <View style={{ height: 460 }}>
+        <FarmerConsultation
+            consultation={{ ...DEMO_CONSULTATIONS[0], status: 'answered' }}
+            messages={[
+                {
+                    id: 'm1',
+                    consultation_id: DEMO_CONSULTATIONS[0].id,
+                    author_id: '22222222-2222-4222-8222-222222222222',
+                    author_role: 'farmer',
+                    body: 'Las hojas tienen manchas amarillas, ¿qué puedo aplicar?',
+                    created_at: '2026-01-12T09:20:00.000Z',
+                },
+                {
+                    id: 'm2',
+                    consultation_id: DEMO_CONSULTATIONS[0].id,
+                    author_id: '33333333-3333-4333-8333-333333333333',
+                    author_role: 'agronomist',
+                    body: 'Aplica fungicida a base de cobre en el follaje cada 8 días.',
+                    created_at: '2026-01-12T11:05:00.000Z',
+                },
+            ]}
+            onSend={() => {}}
+        />
+    </View>
+);
+
 /** Ejemplo del historial de consultas resueltas. */
 const ConsultationsHistoryDemo = () => (
     <ConsultationsHistory
@@ -1928,6 +1957,10 @@ export default function Playground() {
 
                     <CatalogItem name="ConsultationsHistory (web)">
                         <ConsultationsHistoryDemo />
+                    </CatalogItem>
+
+                    <CatalogItem name="FarmerConsultation (web)">
+                        <FarmerConsultationDemo />
                     </CatalogItem>
 
                     <CatalogItem name="AgronomistProfile (web)">
