@@ -14,6 +14,7 @@ import { TopBar } from '../../components/TopBar';
 import { useHistoryView } from '../../config/useHistoryView';
 import CameraScreen from './CameraScreen';
 import CropDetailScreen from './CropDetailScreen';
+import CropEditScreen from './CropEditScreen';
 import CropFormScreen from './CropFormScreen';
 import CropsScreen from './CropsScreen';
 import DiagnosisDetailScreen from './DiagnosisDetailScreen';
@@ -173,9 +174,27 @@ export default function FarmerLobbyScreen() {
             <CropDetailScreen
                 crop={crop}
                 onBack={() => navigate('crops')}
+                onEdit={() => navigate('editCrop')}
                 onOpenHistory={() => {
                     setHistoryCrop(crop);
                     navigate('history');
+                }}
+            />
+        );
+    }
+
+    if (view === 'editCrop' && crop) {
+        return (
+            <CropEditScreen
+                crop={crop}
+                onBack={() => navigate('cropDetail')}
+                onOpenCrops={() => {
+                    setCrop(null);
+                    navigate('crops');
+                }}
+                onOpenDetail={(updated) => {
+                    setCrop(updated);
+                    navigate('cropDetail');
                 }}
             />
         );

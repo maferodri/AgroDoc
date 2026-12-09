@@ -42,6 +42,44 @@ export const webContentStyle =
 export const safeAreaBottom = Platform.OS === 'web' ? 'env(safe-area-inset-bottom)' : 0;
 
 /**
+ * En web, los `Modal` de react-native-web se montan en un portal hijo de
+ * `<body>`, fuera del contenedor de ancho de teléfono. Este estilo centra ese
+ * portal con el mismo ancho para que los modales no ocupen todo el escritorio.
+ * El `transform` es necesario para que los `position: fixed` internos tomen el
+ * portal como referencia.
+ * shortcut: usa `:has()`, disponible en navegadores modernos; sin soporte el
+ * modal vuelve a ocupar todo el ancho, no se rompe.
+ */
+const MODAL_FRAME_CSS = `body > div:has([aria-modal="true"]) {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 100%;
+    max-width: ${WEB_MAX_WIDTH}px;
+    transform: translateX(-50%);
+}`;
+
+/**
+ * Inyecta una sola vez el ancho de teléfono en los portales de los modales.
+ * No-op fuera de web o sin DOM.
+ */
+export function ensureModalFrame() {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') {
+        return;
+    }
+
+    if (document.getElementById('agrodoc-modal-frame')) {
+        return;
+    }
+
+    const style = document.createElement('style');
+    style.id = 'agrodoc-modal-frame';
+    style.textContent = MODAL_FRAME_CSS;
+    document.head.appendChild(style);
+}
+
+/**
  * Añade `viewport-fit=cover` al viewport para que `env(safe-area-inset-*)`
  * funcione en iOS. Es no-op fuera de web o sin DOM.
  */

@@ -14,6 +14,7 @@ import {
     cropListSchema,
     cropSchema,
     cropTypeListSchema,
+    updateCropSchema,
 } from './schemas/cropSchemas.js';
 import {
     formatCoordinates,
@@ -21,7 +22,9 @@ import {
     formatPlantingDateInput,
     getCropSubtitle,
     getCropTypeName,
+    isFuturePlantingDate,
     parsePlantingDate,
+    updatePlantingDateInput,
 } from './utils/cropUtils.js';
 
 const crop = {
@@ -110,6 +113,28 @@ describe('catálogo y alta de cultivos', () => {
         ).toBe('Lote Norte 05');
     });
 
+    it('acepta el cuerpo de POST /crops con etapa y sin fecha futura', () => {
+        const parsed = createCropSchema.parse({
+            name: 'Lote Norte 05',
+            crop_type_id: 3,
+            latitude: 14.0833,
+            longitude: -86.5833,
+            growth_stage: '  Floración ',
+        });
+
+        expect(parsed.growth_stage).toBe('Floración');
+
+        expect(() =>
+            createCropSchema.parse({
+                name: 'Lote Norte 05',
+                crop_type_id: 3,
+                latitude: 14.0833,
+                longitude: -86.5833,
+                planted_on: '2999-01-01',
+            })
+        ).toThrow();
+    });
+
     it('rechaza lotes vacíos y coordenadas fuera de rango', () => {
         expect(() =>
             createCropSchema.parse({
@@ -128,6 +153,27 @@ describe('catálogo y alta de cultivos', () => {
                 longitude: -86.5833,
             })
         ).toThrow();
+    });
+
+    it('acepta solo los campos editables de PATCH /crops', () => {
+        expect(
+            updateCropSchema.parse({
+                crop_type_id: 3,
+                status: 'harvested',
+                growth_stage: '  Maduración ',
+            })
+        ).toEqual({
+            crop_type_id: 3,
+            status: 'harvested',
+            growth_stage: 'Maduración',
+        });
+
+        expect(() => updateCropSchema.parse({})).toThrow();
+
+        // Lote, fecha y ubicación no son editables en el contrato.
+        expect(() => updateCropSchema.parse({ name: 'Lote' })).toThrow();
+        expect(() => updateCropSchema.parse({ planted_on: null })).toThrow();
+        expect(() => updateCropSchema.parse({ latitude: 14.0833 })).toThrow();
     });
 });
 
@@ -163,8 +209,22 @@ describe('formato de la ficha del cultivo', () => {
         expect(formatPlantingDateInput('10122023')).toBe('10/12/2023');
         expect(formatPlantingDateInput('10/12/2023')).toBe('10/12/2023');
         expect(formatPlantingDateInput('10120')).toBe('10/12/0');
-        expect(formatPlantingDateInput('10')).toBe('10');
-        expect(formatPlantingDateInput('1a0b1c2')).toBe('10/12');
+        expect(formatPlantingDateInput('1012')).toBe('10/12/');
+        expect(formatPlantingDateInput('10')).toBe('10/');
+        expect(formatPlantingDateInput('1')).toBe('1');
+        expect(formatPlantingDateInput('1a0b1c2')).toBe('10/12/');
         expect(formatPlantingDateInput('123456789')).toBe('12/34/5678');
+    });
+
+    it('respeta el borrado de una barra para no dejarla pegada', () => {
+        expect(updatePlantingDateInput('10/', '10')).toBe('10');
+        expect(updatePlantingDateInput('10/', '101')).toBe('10/1');
+        expect(updatePlantingDateInput('10/12', '10/1')).toBe('10/1');
+    });
+
+    it('detecta fechas de siembra futuras', () => {
+        expect(isFuturePlantingDate('2999-01-01')).toBe(true);
+        expect(isFuturePlantingDate('2000-01-01')).toBe(false);
+        expect(isFuturePlantingDate(null)).toBe(false);
     });
 });

@@ -13,6 +13,9 @@ import SubscriptionsPage from '../pages/admin/SubscriptionsPage';
 import UsersPage from '../pages/admin/UsersPage';
 import AgronomistLobby from '../pages/agronomist/AgronomistLobby';
 import CropsPage from '../pages/farmer/CropsPage';
+import CropDetailPage from '../pages/farmer/CropDetailPage';
+import CropEditPage from '../pages/farmer/CropEditPage';
+import CropFormPage from '../pages/farmer/CropFormPage';
 import FarmerHistoryPage from '../pages/farmer/FarmerHistoryPage';
 import FarmerLobby from '../pages/farmer/FarmerLobby';
 import Landing from '../pages/landing/Landing';
@@ -87,6 +90,46 @@ export default function AppRouter() {
                 element={
                     <ProtectedRoute roles={['farmer']}>
                         <CropsPage />
+                    </ProtectedRoute>
+                }
+            />
+            <Route
+                path={ROUTES.farmerCropsNew}
+                element={
+                    <ProtectedRoute roles={['farmer']}>
+                        <CropFormPage />
+                    </ProtectedRoute>
+                }
+            />
+            <Route
+                path={ROUTES.farmerCropDetail}
+                element={
+                    <ProtectedRoute roles={['farmer']}>
+                        <CropDetailPage />
+                    </ProtectedRoute>
+                }
+            />
+            <Route
+                path={ROUTES.farmerCropEdit}
+                element={
+                    <ProtectedRoute roles={['farmer']}>
+                        <CropEditPage />
+                    </ProtectedRoute>
+                }
+            />
+            <Route
+                path={ROUTES.farmerCropHistory}
+                element={
+                    <ProtectedRoute roles={['farmer']}>
+                        <FarmerHistoryPage />
+                    </ProtectedRoute>
+                }
+            />
+            <Route
+                path={`${ROUTES.farmerCropHistory}/:id`}
+                element={
+                    <ProtectedRoute roles={['farmer']}>
+                        <FarmerHistoryPage />
                     </ProtectedRoute>
                 }
             />

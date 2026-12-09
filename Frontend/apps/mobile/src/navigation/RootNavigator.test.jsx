@@ -34,8 +34,27 @@ jest.mock('@agrodoc/features', () => ({
         isPending: false,
         error: null,
     }),
+    useUpdateCrop: () => ({
+        mutate: jest.fn(),
+        isPending: false,
+        error: null,
+    }),
+    useDeleteCrop: () => ({
+        mutate: jest.fn(),
+        isPending: false,
+        error: null,
+    }),
+    updateCropSchema: {
+        safeParse: (value) => ({ success: true, data: value }),
+    },
+    CROP_STATUS_LABELS: {
+        active: 'Activo',
+        harvested: 'Cosechado',
+        discarded: 'Descartado',
+    },
     formatCoordinates: ({ latitude, longitude }) =>
         `${latitude}, ${longitude}`,
+    formatCropDate: () => '10 Ene 2026',
     formatPlantingDateInput: (text) => text,
     parsePlantingDate: () => null,
     usePredictImage: () => ({ mutate: jest.fn() }),

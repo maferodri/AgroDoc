@@ -25,6 +25,7 @@ export { OptionsButton } from './src/atoms/OptionsButton/OptionsButton';
 export { Text } from './src/atoms/Text/Text';
 export { TEXT_ALIGNS, TEXT_COLORS, TEXT_VARIANTS } from './src/atoms/Text/Text.styles';
 export { FormField } from './src/molecules/FormField/FormField';
+export { SelectField } from './src/molecules/SelectField/SelectField';
 export { Callout } from './src/molecules/Callout/Callout';
 export { CodeInput } from './src/molecules/CodeInput/CodeInput';
 export { ConfidenceBar } from './src/molecules/ConfidenceBar/ConfidenceBar';

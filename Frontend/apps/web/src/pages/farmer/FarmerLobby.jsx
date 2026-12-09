@@ -10,6 +10,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth, useLogout } from '@agrodoc/features';
 import { GreetingTitle, Text, useTheme } from '@agrodoc/ui';
 import { SidebarNav } from '../../components/SidebarNav';
+import { TopBar } from '../../components/TopBar';
 import { ROUTES } from '../../router/routes';
 
 /** Secciones y acciones que todavía no tienen pantalla en la web. */
@@ -32,6 +33,9 @@ export default function FarmerLobby() {
                 width: 320,
                 borderRightWidth: 1,
                 borderRightColor: theme.colors.border,
+            },
+            main: {
+                flex: 1,
             },
             content: {
                 flex: 1,
@@ -63,15 +67,22 @@ export default function FarmerLobby() {
                 />
             </View>
 
-            <View style={styles.content}>
-                <GreetingTitle
-                    greeting="Buenos Días"
-                    name={user?.full_name ?? 'Agricultor'}
+            <View style={styles.main}>
+                <TopBar
+                    userName={user?.full_name}
+                    onBack={() => navigate(-1)}
                 />
-                <Text variant="body" color="notselected" align="center">
-                    Para tomar fotos y diagnosticar tus cultivos usa la app
-                    móvil de AgroDoc.
-                </Text>
+
+                <View style={styles.content}>
+                    <GreetingTitle
+                        greeting="Buenos Días"
+                        name={user?.full_name ?? 'Agricultor'}
+                    />
+                    <Text variant="body" color="notselected" align="center">
+                        Para tomar fotos y diagnosticar tus cultivos usa la app
+                        móvil de AgroDoc.
+                    </Text>
+                </View>
             </View>
         </View>
     );

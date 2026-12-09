@@ -540,6 +540,87 @@ export const handlers = [
         return HttpResponse.json(crop, { status: 201 });
     }),
 
+    // Edición de solo los campos del contrato: tipo, estado y etapa.
+    http.patch(`${API_BASE_URL}/crops/:id`, async ({ request, params }) => {
+        const user = userFromRequest(request);
+
+        if (!user) {
+            return errorResponse(401, 'UNAUTHORIZED', 'Sesión expirada.');
+        }
+
+        const body = await request.json();
+        const editable = ['crop_type_id', 'status', 'growth_stage'];
+
+        if (
+            !body ||
+            Object.keys(body).length === 0 ||
+            Object.keys(body).some((key) => !editable.includes(key))
+        ) {
+            return errorResponse(
+                422,
+                'VALIDATION_ERROR',
+                'Solo se pueden editar tipo, estado y etapa.'
+            );
+        }
+
+        const crop = crops.find(
+            (item) => item.id === params.id && item.owner_id === user.id
+        );
+
+        if (!crop) {
+            return errorResponse(404, 'NOT_FOUND', 'Cultivo no encontrado.');
+        }
+
+        if (body?.crop_type_id !== undefined) {
+            const type = DEMO_CROP_TYPES.find(
+                (item) => item.id === body.crop_type_id
+            );
+
+            if (!type) {
+                return errorResponse(
+                    422,
+                    'VALIDATION_ERROR',
+                    'Tipo de cultivo inválido.'
+                );
+            }
+        }
+
+        Object.assign(crop, {
+            ...(body?.crop_type_id !== undefined
+                ? { crop_type_id: body.crop_type_id }
+                : {}),
+            ...(body?.growth_stage !== undefined
+                ? { growth_stage: body.growth_stage }
+                : {}),
+            ...(body?.status !== undefined ? { status: body.status } : {}),
+            updated_at: now,
+        });
+
+        return HttpResponse.json(crop);
+    }),
+
+    // Borrado lógico: el contrato responde 204 y marca el cultivo descartado.
+    http.delete(`${API_BASE_URL}/crops/:id`, ({ request, params }) => {
+        const user = userFromRequest(request);
+
+        if (!user) {
+            return errorResponse(401, 'UNAUTHORIZED', 'Sesión expirada.');
+        }
+
+        const crop = crops.find(
+            (item) => item.id === params.id && item.owner_id === user.id
+        );
+
+        if (!crop) {
+            return errorResponse(404, 'NOT_FOUND', 'Cultivo no encontrado.');
+        }
+
+        crop.status = 'discarded';
+        crop.updated_at = now;
+
+        return new HttpResponse(null, { status: 204 });
+    }),
+
     http.get(`${API_BASE_URL}/agronomists/me`, ({ request }) => {
         const user = userFromRequest(request);
 

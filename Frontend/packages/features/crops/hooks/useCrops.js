@@ -4,7 +4,13 @@
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '../../auth/store/authStore.js';
-import { createCrop, listCrops, listCropTypes } from '../api/cropsApi.js';
+import {
+    createCrop,
+    deleteCrop,
+    listCrops,
+    listCropTypes,
+    updateCrop,
+} from '../api/cropsApi.js';
 import { cropKeys } from './queryKeys.js';
 
 /** Lista los cultivos del agricultor autenticado. */
@@ -38,6 +44,33 @@ export function useCreateCrop() {
 
     return useMutation({
         mutationFn: (payload) => createCrop({ payload, accessToken }),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: cropKeys.list });
+        },
+    });
+}
+
+/** Edita un cultivo y refresca la lista. */
+export function useUpdateCrop() {
+    const accessToken = useAuthStore((state) => state.accessToken);
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: ({ id, payload }) =>
+            updateCrop({ id, payload, accessToken }),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: cropKeys.list });
+        },
+    });
+}
+
+/** Elimina un cultivo (borrado lógico) y refresca la lista. */
+export function useDeleteCrop() {
+    const accessToken = useAuthStore((state) => state.accessToken);
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: (id) => deleteCrop({ id, accessToken }),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: cropKeys.list });
         },

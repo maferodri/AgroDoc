@@ -9,15 +9,8 @@ import { light } from '@agrodoc/tokens';
 import { useCreateCrop, useCropTypes } from '@agrodoc/features';
 import CropFormScreen from './CropFormScreen';
 
-jest.mock('@agrodoc/features', () => ({
-    useCropTypes: jest.fn(),
-    useCreateCrop: jest.fn(),
-    createCropSchema: {
-        safeParse: (value) => ({ success: true, data: value }),
-    },
-    formatCoordinates: ({ latitude, longitude }) =>
-        `${latitude}° N, ${longitude}° W`,
-    formatPlantingDateInput: (text) => {
+jest.mock('@agrodoc/features', () => {
+    const formatDate = (text) => {
         const digits = text.replace(/\D/g, '').slice(0, 8);
 
         return [
@@ -27,10 +20,22 @@ jest.mock('@agrodoc/features', () => ({
         ]
             .filter(Boolean)
             .join('/');
-    },
-    parsePlantingDate: (text) =>
-        text === '10/12/2023' ? '2023-10-12' : null,
-}));
+    };
+
+    return {
+        useCropTypes: jest.fn(),
+        useCreateCrop: jest.fn(),
+        createCropSchema: {
+            safeParse: (value) => ({ success: true, data: value }),
+        },
+        formatCoordinates: ({ latitude, longitude }) =>
+            `${latitude}° N, ${longitude}° W`,
+        updatePlantingDateInput: (_current, next) => formatDate(next),
+        isFuturePlantingDate: () => false,
+        parsePlantingDate: (text) =>
+            text === '10/12/2023' ? '2023-10-12' : null,
+    };
+});
 
 jest.mock('../../config/location', () => ({
     getCurrentCoordinates: async () => ({

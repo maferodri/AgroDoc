@@ -58,6 +58,12 @@ const consultations = [
     },
 ];
 
+const cropTypes = [
+    { id: 1, code: 'coffee', name_es: 'Café', scientific_name: 'Coffea arabica' },
+    { id: 2, code: 'bean', name_es: 'Frijol', scientific_name: 'Phaseolus vulgaris' },
+    { id: 3, code: 'maize', name_es: 'Maíz', scientific_name: 'Zea mays' },
+];
+
 const crops = [
     {
         id: '88888888-8888-4888-8888-888888888888',
@@ -286,10 +292,50 @@ export async function mockApi(page) {
             return json(crops);
         }
 
+        if (path === '/crop-types' && method === 'GET') {
+            return json(cropTypes);
+        }
+
+        if (path === '/crops' && method === 'POST') {
+            const body = request.postDataJSON();
+            const type = cropTypes.find((item) => item.id === body.crop_type_id);
+
+            if (!type) {
+                return json(
+                    { error: 'VALIDATION_ERROR', message: 'Tipo inválido.' },
+                    422
+                );
+            }
+
+            const crop = {
+                id: '77777777-7777-4777-8777-777777777777',
+                owner_id: users.farmer.id,
+                farm_id: null,
+                crop_type_id: type.id,
+                name: body.name,
+                planted_on: body.planted_on ?? null,
+                growth_stage: body.growth_stage ?? null,
+                status: 'active',
+                latitude: body.latitude,
+                longitude: body.longitude,
+                created_at: '2026-01-15T10:00:00.000Z',
+                updated_at: '2026-01-15T10:00:00.000Z',
+            };
+
+            crops.push(crop);
+
+            return json(crop, 201);
+        }
+
         if (path === '/diagnoses' && method === 'GET') {
             // `GET /diagnoses` devuelve `DiagnosisListItem`, no el detalle.
+            const cropId = url.searchParams.get('crop_id');
+            const rows = cropId
+                ? diagnoses.filter((diagnosis) => diagnosis.crop_id === cropId)
+                : diagnoses;
+
             return json(
-                diagnoses.map((diagnosis) => ({
+                rows.map((diagnosis) => ({
                     id: diagnosis.id,
                     crop_id: diagnosis.crop_id,
                     pest_common_name: diagnosis.pest_common_name,
@@ -307,6 +353,55 @@ export async function mockApi(page) {
             return diagnosis
                 ? json(diagnosis)
                 : json({ error: 'NOT_FOUND', message: 'Diagnóstico' }, 404);
+        }
+
+        if (/^\/crops\/[^/]+$/.test(path) && method === 'PATCH') {
+            const id = path.split('/')[2];
+            const body = request.postDataJSON();
+            const index = crops.findIndex((crop) => crop.id === id);
+
+            if (index === -1) {
+                return json(
+                    { error: 'NOT_FOUND', message: 'Cultivo no encontrado.' },
+                    404
+                );
+            }
+
+            const editable = ['crop_type_id', 'status', 'growth_stage'];
+
+            if (
+                !body ||
+                Object.keys(body).length === 0 ||
+                Object.keys(body).some((key) => !editable.includes(key))
+            ) {
+                return json(
+                    {
+                        error: 'VALIDATION_ERROR',
+                        message: 'Solo se pueden editar tipo, estado y etapa.',
+                    },
+                    422
+                );
+            }
+
+            crops[index] = { ...crops[index], ...body };
+
+            return json(crops[index]);
+        }
+
+        if (/^\/crops\/[^/]+$/.test(path) && method === 'DELETE') {
+            const id = path.split('/')[2];
+            const index = crops.findIndex((crop) => crop.id === id);
+
+            if (index === -1) {
+                return json(
+                    { error: 'NOT_FOUND', message: 'Cultivo no encontrado.' },
+                    404
+                );
+            }
+
+            crops[index] = { ...crops[index], status: 'discarded' };
+
+            return route.fulfill({ status: 204 });
         }
 
         if (path === '/consultations' && method === 'GET') {

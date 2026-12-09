@@ -55,7 +55,50 @@ test('el agricultor ve sus cultivos y navega desde la barra lateral', async ({
     await expect(page.getByText('Tomates')).toBeVisible();
     await expect(
         page.getByRole('button', { name: 'Nuevo Lote' })
+    ).toBeEnabled();
+});
+
+test('el agricultor registra un cultivo y abre su detalle', async ({
+    page,
+}) => {
+    await seedSession(page, users.farmer);
+    await page.context().grantPermissions(['geolocation']);
+    await page.context().setGeolocation({
+        latitude: 14.0833,
+        longitude: -86.5833,
+    });
+    await page.goto('/agricultor/cultivos');
+
+    await page.getByRole('button', { name: 'Nuevo Lote' }).click();
+    await expect(page).toHaveURL(/\/agricultor\/cultivos\/nuevo$/);
+
+    await page.getByPlaceholder('Ej. Lote Norte 05').fill('Lote Sur 12');
+    await page.getByRole('button', { name: 'Tipo De Cultivo' }).click();
+    await page.getByRole('button', { name: 'Café' }).click();
+    await page.getByRole('button', { name: 'Obtener Ubicación Actual' }).click();
+    await expect(page.getByText('14.0833° N, 86.5833° W')).toBeVisible();
+
+    // La fecha futura bloquea el guardado y muestra el motivo.
+    await page.getByPlaceholder('MM/DD/YYYY').fill('12312999');
+    await expect(page.getByText('La fecha no puede ser futura.')).toBeVisible();
+    await expect(
+        page.getByRole('button', { name: 'Guardar Cultivo' })
     ).toBeDisabled();
+    await page.getByPlaceholder('MM/DD/YYYY').fill('');
+
+    await page.getByPlaceholder('Ej. Floración').fill('Floración');
+    await page.getByRole('button', { name: 'Guardar Cultivo' }).click();
+
+    await expect(page.getByTestId('crop-saved-dialog')).toBeVisible();
+    await expect(page.getByText('Cultivo Guardado')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Ver Detalles Del Cultivo' }).click();
+
+    await expect(page).toHaveURL(/\/agricultor\/cultivos\/7777/);
+    await expect(page.getByText('Detalles de Cultivo')).toBeVisible();
+    await expect(page.getByText('Lote Sur 12')).toBeVisible();
+    await expect(page.getByText('Café')).toBeVisible();
+    await expect(page.getByText('Etapa: Floración')).toBeVisible();
 });
 
 test('el agricultor consulta su historial de diagnósticos sin cámara', async ({
@@ -80,6 +123,71 @@ test('el agricultor consulta su historial de diagnósticos sin cámara', async (
         page.getByAltText('Foto del cultivo diagnosticado')
     ).toBeVisible();
     await expect(page.getByText('Aplicación de fungicida')).toBeVisible();
+});
+
+test('el agricultor abre el historial de un cultivo y su diagnóstico', async ({
+    page,
+}) => {
+    await seedSession(page, users.farmer);
+    await page.goto('/agricultor/cultivos');
+
+    await page.getByRole('button', { name: 'Ver Maíz Amarillo' }).click();
+    await expect(page.getByText('Detalles de Cultivo')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Historial de diagnósticos' }).click();
+    await expect(page).toHaveURL(
+        /\/agricultor\/cultivos\/88888888-8888-4888-8888-888888888888\/historial$/
+    );
+    await expect(page.getByText('Diagnósticos · Maíz Amarillo')).toBeVisible();
+    await expect(page.getByText('Mancha Foliar Del Maíz')).toBeVisible();
+    await expect(page.getByText('Roya Del Café')).toHaveCount(0);
+
+    await page.getByText('Mancha Foliar Del Maíz').click();
+    await expect(page).toHaveURL(
+        /\/agricultor\/cultivos\/88888888-8888-4888-8888-888888888888\/historial\/dddddddd/
+    );
+    await expect(
+        page.getByAltText('Foto del cultivo diagnosticado')
+    ).toBeVisible();
+    await expect(page.getByText('Aplicación de fungicida')).toBeVisible();
+});
+
+test('el agricultor edita un cultivo y confirma los cambios', async ({
+    page,
+}) => {
+    await seedSession(page, users.farmer);
+    await page.goto('/agricultor/cultivos');
+
+    await page.getByRole('button', { name: 'Ver Maíz Amarillo' }).click();
+    await expect(page.getByText('Detalles de Cultivo')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Editar Información' }).click();
+    await expect(page).toHaveURL(/\/agricultor\/cultivos\/8888.*\/editar$/);
+    await expect(page.getByText('Editar Cultivo')).toBeVisible();
+    await expect(
+        page.getByText('La Ubicación No Se Puede Editar')
+    ).toBeVisible();
+
+    await page.getByRole('button', { name: 'Tipo De Cultivo' }).click();
+    await page.getByRole('button', { name: 'Frijol' }).click();
+    await page.getByPlaceholder('Ej. Floración').fill('Maduración');
+    await page.getByRole('button', { name: 'Guardar Cambios' }).click();
+
+    await expect(page.getByTestId('crop-saved-dialog')).toBeVisible();
+    await expect(page.getByText('Cultivo Actualizado')).toBeVisible();
+    await expect(
+        page.getByTestId('crop-saved-dialog').getByText('Maíz Amarillo')
+    ).toBeVisible();
+
+    await page.getByRole('button', { name: 'Ver Detalles Del Cultivo' }).click();
+
+    await expect(page).toHaveURL(
+        /\/agricultor\/cultivos\/88888888-8888-4888-8888-888888888888$/
+    );
+    await expect(page.getByTestId('crop-saved-dialog')).toHaveCount(0);
+    await expect(page.getByText('Maíz Amarillo')).toBeVisible();
+    await expect(page.getByText('Frijol')).toBeVisible();
+    await expect(page.getByText('Etapa: Maduración')).toBeVisible();
 });
 
 test('el admin desactiva un usuario con confirmación', async ({ page }) => {
