@@ -11,7 +11,7 @@ import {
     formatCoordinates,
     formatCropDate,
     getCropSubtitle,
-    getCropTypeName,
+    getCropType,
     useCropTypes,
 } from '@agrodoc/features';
 import { Badge, Button, CropCard, Text, useTheme } from '@agrodoc/ui';
@@ -41,7 +41,8 @@ export default function CropDetailScreen({
     const theme = useTheme();
     const styles = useMemo(() => getStyles(theme), [theme]);
     const cropTypes = useCropTypes();
-    const typeName = getCropTypeName(crop, cropTypes.data ?? []);
+    const cropType = getCropType(crop, cropTypes.data ?? []);
+    const typeName = cropType?.name_es ?? null;
 
     // Solo se listan campos con dato real; el contrato no tiene área ni lugar.
     const specs = [
@@ -72,19 +73,14 @@ export default function CropDetailScreen({
                     label: 'Regresar',
                     onPress: onBack,
                 }}
-                rightActions={[
-                    {
-                        icon: 'bell',
-                        label: 'Notificaciones',
-                        disabled: true,
-                    },
-                ]}
             />
 
             <ScrollView contentContainerStyle={styles.content}>
                 <CropCard
                     name={crop.name}
                     subtitle={getCropSubtitle(crop)}
+                    typeName={typeName}
+                    typeCode={cropType?.code}
                 />
 
                 <Badge variant={BADGE_BY_STATUS[crop.status] ?? 'healthy'}>

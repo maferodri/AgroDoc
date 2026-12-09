@@ -7,7 +7,7 @@
 import { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 import { useNavigate } from 'react-router-dom';
-import { getCropSubtitle, useCrops } from '@agrodoc/features';
+import { getCropSubtitle, getCropType, useCrops, useCropTypes } from '@agrodoc/features';
 import { Button, CropCard, Text, useTheme } from '@agrodoc/ui';
 import { FarmerLayout } from '../../layouts/FarmerLayout';
 import { ROUTES } from '../../router/routes';
@@ -18,6 +18,7 @@ export default function CropsPage() {
     const styles = useMemo(() => getStyles(theme), [theme]);
     const navigate = useNavigate();
     const cropsQuery = useCrops();
+    const cropTypes = useCropTypes();
     const crops = cropsQuery.data ?? [];
 
     return (
@@ -54,22 +55,28 @@ export default function CropsPage() {
             ) : null}
 
             <View style={styles.list} testID="crops-list">
-                {crops.map((crop) => (
-                    <Pressable
-                        key={crop.id}
-                        onPress={() =>
-                            navigate(`${ROUTES.farmerCrops}/${crop.id}`)
-                        }
-                        accessibilityRole="button"
-                        accessibilityLabel={`Ver ${crop.name}`}
-                        style={({ pressed }) => pressed && styles.pressed}
-                    >
-                        <CropCard
-                            name={crop.name}
-                            subtitle={getCropSubtitle(crop)}
-                        />
-                    </Pressable>
-                ))}
+                {crops.map((crop) => {
+                    const cropType = getCropType(crop, cropTypes.data ?? []);
+
+                    return (
+                        <Pressable
+                            key={crop.id}
+                            onPress={() =>
+                                navigate(`${ROUTES.farmerCrops}/${crop.id}`)
+                            }
+                            accessibilityRole="button"
+                            accessibilityLabel={`Ver ${crop.name}`}
+                            style={({ pressed }) => pressed && styles.pressed}
+                        >
+                            <CropCard
+                                name={crop.name}
+                                subtitle={getCropSubtitle(crop)}
+                                typeName={cropType?.name_es}
+                                typeCode={cropType?.code}
+                            />
+                        </Pressable>
+                    );
+                })}
             </View>
         </FarmerLayout>
     );

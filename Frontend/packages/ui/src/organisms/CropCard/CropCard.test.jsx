@@ -27,4 +27,13 @@ describe('CropCard', () => {
         expect(screen.getByText('Tomates')).toBeInTheDocument();
         expect(screen.queryByText(/Etapa:/)).not.toBeInTheDocument();
     });
+
+    it('muestra el tipo de cultivo cuando llega por props', () => {
+        renderWithTheme(
+            <CropCard name="Lote Norte" typeName="Café" typeCode="coffee" />
+        );
+
+        expect(screen.getByText('Lote Norte')).toBeInTheDocument();
+        expect(screen.getByText('Café')).toBeInTheDocument();
+    });
 });

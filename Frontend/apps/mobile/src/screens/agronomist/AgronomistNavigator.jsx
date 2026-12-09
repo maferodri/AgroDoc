@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
-import { useLogout } from '@agrodoc/features';
+import { useAuth, useLogout } from '@agrodoc/features';
 import { ConfirmDialog, useTheme } from '@agrodoc/ui';
 import { BottomNav } from '../../components/BottomNav';
 import { TopBar } from '../../components/TopBar';
@@ -30,6 +30,7 @@ export default function AgronomistNavigator() {
     const theme = useTheme();
     const styles = useMemo(() => getStyles(theme), [theme]);
     const logout = useLogout();
+    const { user } = useAuth();
     const [view, setView] = useState('inbox');
     // Sección desde la que se abrió el perfil, para regresar a ella.
     const [profileReturn, setProfileReturn] = useState('inbox');
@@ -57,11 +58,14 @@ export default function AgronomistNavigator() {
 
     const isProfile = view === 'profile';
     const section = SECTIONS.find((item) => item.key === view);
+    const firstName = user?.full_name?.trim().split(' ')[0];
+    const context = firstName ? `Hola, ${firstName} · Agrónomo` : 'Agrónomo';
 
     return (
         <View style={styles.screen}>
             <TopBar
                 title={isProfile ? 'Perfil' : section.title}
+                subtitle={isProfile ? undefined : context}
                 leftAction={
                     isProfile
                         ? {
@@ -69,16 +73,21 @@ export default function AgronomistNavigator() {
                               label: 'Regresar',
                               onPress: () => setView(profileReturn),
                           }
-                        : {
-                              icon: 'person',
-                              label: 'Mi perfil',
-                              onPress: () => {
-                                  setProfileReturn(view);
-                                  setView('profile');
-                              },
-                          }
+                        : undefined
                 }
                 rightActions={[
+                    ...(isProfile
+                        ? []
+                        : [
+                              {
+                                  icon: 'person',
+                                  label: 'Mi perfil',
+                                  onPress: () => {
+                                      setProfileReturn(view);
+                                      setView('profile');
+                                  },
+                              },
+                          ]),
                     {
                         icon: 'door',
                         label: 'Cerrar sesión',

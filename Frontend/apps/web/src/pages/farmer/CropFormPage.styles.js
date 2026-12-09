@@ -6,6 +6,23 @@ import { StyleSheet } from 'react-native';
 
 export const getStyles = ({ colors, spacing, radius }) =>
     StyleSheet.create({
+        page: {
+            flex: 1,
+            minHeight: 0,
+            width: '100%',
+            maxWidth: 1180,
+            alignSelf: 'center',
+            gap: spacing.lg,
+            padding: spacing.xl,
+        },
+        scroll: {
+            flex: 1,
+            minHeight: 0,
+        },
+        scrollContent: {
+            gap: spacing.lg,
+            paddingBottom: spacing.md,
+        },
         heading: {
             gap: spacing.xs,
         },
@@ -29,5 +46,11 @@ export const getStyles = ({ colors, spacing, radius }) =>
             flexGrow: 1,
             flexBasis: 360,
             gap: spacing.lg,
+        },
+        actions: {
+            paddingVertical: spacing.md,
+            backgroundColor: colors.background,
+            borderTopWidth: 1,
+            borderTopColor: colors.border,
         },
     });

@@ -94,11 +94,25 @@ export function FarmerConsultation({ consultationId }) {
                 <Text variant="caption" color="notselected">
                     Esta consulta fue cancelada.
                 </Text>
+            ) : consultation.status === 'answered' ? (
+                <Text variant="caption" color="notselected">
+                    El agrónomo respondió. Revisa su mensaje abajo.
+                </Text>
+            ) : consultation.status === 'open' ? (
+                <Text variant="caption" color="notselected">
+                    Tu consulta espera a que un agrónomo la tome.
+                </Text>
             ) : (
                 <Text variant="caption" color="notselected">
                     Un agrónomo revisa tu caso. Aquí verás sus respuestas.
                 </Text>
             )}
+
+            {messagesQuery.isError ? (
+                <Text color="danger">
+                    No se pudo cargar la conversación.
+                </Text>
+            ) : null}
 
             <View style={styles.messages}>
                 {messages.length === 0 ? (

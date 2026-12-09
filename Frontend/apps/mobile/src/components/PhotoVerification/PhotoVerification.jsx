@@ -1,12 +1,12 @@
 /**
  * Documento: organismo de verificación de la foto.
- * Reúne el título de la vista previa, la foto con su distintivo, las acciones
- * de repetir o subir una imagen, el consejo de iluminación y el botón para
- * continuar. Solo existe en móvil.
+ * La foto ocupa todo el espacio disponible y las acciones quedan fijas en la
+ * parte inferior: repetir la captura, subir una imagen (solo web) y usar la foto.
+ * Solo existe en móvil.
  */
 import { useMemo } from 'react';
-import { View } from 'react-native';
-import { Button, Icon, Text, useTheme } from '@agrodoc/ui';
+import { Pressable, View } from 'react-native';
+import { Icon, Text, useTheme } from '@agrodoc/ui';
 import { PhotoActionButton } from '../PhotoActionButton/PhotoActionButton';
 import { PhotoPreview } from '../PhotoPreview/PhotoPreview';
 import { getStyles } from './PhotoVerification.styles';
@@ -32,49 +32,60 @@ export function PhotoVerification({
 
     return (
         <View {...rest} style={[styles.container, style]}>
-            <View style={styles.header}>
-                <Text variant="subtitle" color="primary">
-                    Vista Previa
-                </Text>
-                <Text variant="body" color="notselected">
-                    Confirme su foto
-                </Text>
-            </View>
+            <PhotoPreview source={photo} style={styles.preview} />
 
-            <PhotoPreview source={photo} />
+            <View style={styles.footer}>
+                <View style={styles.tip}>
+                    <Icon
+                        name="bulb"
+                        size={theme.typography.fontSize.lg}
+                        color={theme.colors.primary}
+                    />
+                    <View style={styles.tipContent}>
+                        <Text variant="label" style={styles.tipTitle}>
+                            Buena Iluminación
+                        </Text>
+                        <Text variant="caption" color="notselected">
+                            Evite sombras fuertes y luz solar directa sobre la
+                            muestra.
+                        </Text>
+                    </View>
+                </View>
 
-            <View style={styles.actions}>
-                <PhotoActionButton
-                    icon="cameraRotate"
-                    label="Volver a Tomar Foto"
-                    onPress={onRetake}
-                />
-                <PhotoActionButton
-                    icon="imagePlus"
-                    label="Subir Desde Galería"
-                    disabled={galleryDisabled}
-                    onPress={onGallery}
-                />
-            </View>
+                {/* La galería solo está disponible en web. */}
+                {galleryDisabled ? null : (
+                    <Pressable
+                        onPress={onGallery}
+                        accessibilityRole="button"
+                        accessibilityLabel="Subir desde galería"
+                        style={({ pressed }) => [
+                            styles.gallery,
+                            pressed && styles.pressed,
+                        ]}
+                    >
+                        <Icon
+                            name="imagePlus"
+                            size={theme.typography.fontSize.lg}
+                            color={theme.colors.primary}
+                        />
+                        <Text variant="link">Subir desde galería</Text>
+                    </Pressable>
+                )}
 
-            <View style={styles.tip}>
-                <Icon
-                    name="bulb"
-                    size={theme.typography.fontSize.lg}
-                    color={theme.colors.primary}
-                />
-                <View style={styles.tipContent}>
-                    <Text variant="label" style={styles.tipTitle}>
-                        Buena Iluminación
-                    </Text>
-                    <Text variant="caption" color="notselected">
-                        Evite sombras fuertes y luz solar directa sobre la
-                        muestra.
-                    </Text>
+                <View style={styles.actions}>
+                    <PhotoActionButton
+                        icon="cameraRotate"
+                        label="Repetir"
+                        onPress={onRetake}
+                    />
+                    <PhotoActionButton
+                        icon="check"
+                        label="Usar foto"
+                        variant="primary"
+                        onPress={onContinue}
+                    />
                 </View>
             </View>
-
-            <Button title="Continuar" fullWidth onPress={onContinue} />
         </View>
     );
 }

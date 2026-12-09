@@ -99,7 +99,7 @@ export default function PhotoVerificationScreen({
     return (
         <View style={styles.screen}>
             <TopBar
-                title="Análisis"
+                title="Vista previa"
                 leftAction={{
                     icon: 'chevronLeft',
                     label: 'Regresar',

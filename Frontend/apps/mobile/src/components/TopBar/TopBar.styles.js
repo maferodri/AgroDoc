@@ -31,6 +31,12 @@ export const getStyles = ({ colors, spacing, size, typography }) =>
         title: {
             paddingHorizontal: spacing.sm,
         },
+        // Bloque de título alineado a la izquierda cuando hay subtítulo.
+        textBlock: {
+            flex: 1,
+            gap: 2,
+            paddingHorizontal: spacing.sm,
+        },
         transparentTitle: {
             fontWeight: typography.fontWeight.regular,
         },

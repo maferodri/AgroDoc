@@ -121,7 +121,15 @@ export default function UsersPage() {
         setPage(1);
     };
 
-    const closeDialog = () => setAction(null);
+    const closeDialog = () => {
+        setUserActive.reset();
+        setAction(null);
+    };
+
+    const openToggle = (user) => {
+        setUserActive.reset();
+        setAction({ type: 'toggle', user });
+    };
 
     const confirmAction = () => {
         if (!pendingUser) {
@@ -130,7 +138,7 @@ export default function UsersPage() {
 
         setUserActive.mutate(
             { userId: pendingUser.id, isActive: !pendingUser.is_active },
-            { onSettled: closeDialog }
+            { onSuccess: closeDialog }
         );
     };
 
@@ -251,9 +259,7 @@ export default function UsersPage() {
                     setRoleDraft(user.role);
                     setAction({ type: 'role', user });
                 }}
-                onToggleActive={(user) =>
-                    setAction({ type: 'toggle', user })
-                }
+                onToggleActive={openToggle}
             />
 
             <ChangeRoleDialog
@@ -296,6 +302,12 @@ export default function UsersPage() {
                 confirmLabel="Confirmar"
                 destructive={Boolean(pendingUser?.is_active)}
                 loading={setUserActive.isPending}
+                error={
+                    setUserActive.isError
+                        ? (setUserActive.error?.message ??
+                          'No se pudo actualizar el acceso. Inténtalo de nuevo.')
+                        : null
+                }
                 onConfirm={confirmAction}
                 onCancel={closeDialog}
             />
