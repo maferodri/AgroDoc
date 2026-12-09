@@ -4,7 +4,7 @@
  */
 import { StyleSheet } from 'react-native';
 
-export const getStyles = ({ colors, spacing, size, typography }) =>
+export const getStyles = ({ colors, spacing, size, typography, shadow }) =>
     StyleSheet.create({
         container: {
             flexDirection: 'row',
@@ -12,6 +12,9 @@ export const getStyles = ({ colors, spacing, size, typography }) =>
             paddingVertical: spacing.sm,
             paddingHorizontal: spacing.lg,
             backgroundColor: colors.surface,
+            borderBottomWidth: 1,
+            borderBottomColor: colors.borderSoft,
+            boxShadow: `${shadow.card.offsetX}px ${shadow.card.offsetY}px ${shadow.card.blur}px ${shadow.card.spread}px ${shadow.card.color}`,
         },
         transparent: {
             backgroundColor: 'transparent',
@@ -29,6 +32,12 @@ export const getStyles = ({ colors, spacing, size, typography }) =>
             justifyContent: 'flex-end',
         },
         title: {
+            paddingHorizontal: spacing.sm,
+        },
+        // Bloque de título alineado a la izquierda cuando hay subtítulo.
+        textBlock: {
+            flex: 1,
+            gap: 2,
             paddingHorizontal: spacing.sm,
         },
         transparentTitle: {

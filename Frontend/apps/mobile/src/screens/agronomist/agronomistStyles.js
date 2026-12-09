@@ -14,6 +14,9 @@ export const getStyles = ({ colors, spacing, radius, typography }) =>
         body: {
             flex: 1,
         },
+        flex: {
+            flex: 1,
+        },
         content: {
             gap: spacing.md,
             padding: spacing.md,
@@ -135,8 +138,8 @@ export const getStyles = ({ colors, spacing, radius, typography }) =>
             gap: spacing.xs,
         },
         textarea: {
-            minHeight: 96,
-            padding: spacing.sm,
+            minHeight: 120,
+            padding: spacing.md,
             borderRadius: radius.md,
             borderWidth: 1,
             borderColor: colors.border,
@@ -144,7 +147,25 @@ export const getStyles = ({ colors, spacing, radius, typography }) =>
             color: colors.text,
             fontFamily: typography.fontFamily?.primary,
             fontSize: typography.body.fontSize,
+            lineHeight: typography.body.fontSize * typography.body.lineHeight,
             textAlignVertical: 'top',
+        },
+        footer: {
+            gap: spacing.sm,
+            padding: spacing.md,
+            borderTopWidth: 1,
+            borderTopColor: colors.border,
+            backgroundColor: colors.surface,
+        },
+        feedbackError: {
+            padding: spacing.sm,
+            borderRadius: radius.md,
+            backgroundColor: colors.dangerSoft,
+        },
+        feedbackSuccess: {
+            padding: spacing.sm,
+            borderRadius: radius.md,
+            backgroundColor: colors.successSoft,
         },
         actions: {
             gap: spacing.sm,

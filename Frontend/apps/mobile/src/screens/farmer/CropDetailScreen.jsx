@@ -11,11 +11,10 @@ import {
     formatCoordinates,
     formatCropDate,
     getCropSubtitle,
-    getCropTypeName,
+    getCropType,
     useCropTypes,
 } from '@agrodoc/features';
 import { Badge, Button, CropCard, Text, useTheme } from '@agrodoc/ui';
-import { FadeView } from '../../components/FadeView/FadeView';
 import { CropLocationMap } from '../../components/CropLocationMap';
 import { TopBar } from '../../components/TopBar';
 import { getStyles } from './CropDetailScreen.styles';
@@ -42,7 +41,8 @@ export default function CropDetailScreen({
     const theme = useTheme();
     const styles = useMemo(() => getStyles(theme), [theme]);
     const cropTypes = useCropTypes();
-    const typeName = getCropTypeName(crop, cropTypes.data ?? []);
+    const cropType = getCropType(crop, cropTypes.data ?? []);
+    const typeName = cropType?.name_es ?? null;
 
     // Solo se listan campos con dato real; el contrato no tiene área ni lugar.
     const specs = [
@@ -73,59 +73,52 @@ export default function CropDetailScreen({
                     label: 'Regresar',
                     onPress: onBack,
                 }}
-                rightActions={[
-                    {
-                        icon: 'bell',
-                        label: 'Notificaciones',
-                        disabled: true,
-                    },
-                ]}
             />
 
-            <FadeView>
-                <ScrollView contentContainerStyle={styles.content}>
-                    <CropCard
-                        name={crop.name}
-                        subtitle={getCropSubtitle(crop)}
-                    />
+            <ScrollView contentContainerStyle={styles.content}>
+                <CropCard
+                    name={crop.name}
+                    subtitle={getCropSubtitle(crop)}
+                    typeName={typeName}
+                    typeCode={cropType?.code}
+                />
 
-                    <Badge variant={BADGE_BY_STATUS[crop.status] ?? 'healthy'}>
-                        {CROP_STATUS_LABELS[crop.status] ?? crop.status}
-                    </Badge>
+                <Badge variant={BADGE_BY_STATUS[crop.status] ?? 'healthy'}>
+                    {CROP_STATUS_LABELS[crop.status] ?? crop.status}
+                </Badge>
 
-                    <CropLocationMap coordinates={crop} readOnly />
+                <CropLocationMap coordinates={crop} readOnly />
 
-                    <Text variant="subtitle" color="primary">
-                        Especificaciones Técnicas
-                    </Text>
+                <Text variant="subtitle" color="primary">
+                    Especificaciones Técnicas
+                </Text>
 
-                    <View style={styles.grid}>
-                        {specs.map((spec) => (
-                            <View key={spec.label} style={styles.spec}>
-                                <Text variant="label" color="text">
-                                    {spec.label}
-                                </Text>
-                                <Text variant="caption" color="notselected">
-                                    {spec.value}
-                                </Text>
-                            </View>
-                        ))}
-                    </View>
+                <View style={styles.grid}>
+                    {specs.map((spec) => (
+                        <View key={spec.label} style={styles.spec}>
+                            <Text variant="label" color="text">
+                                {spec.label}
+                            </Text>
+                            <Text variant="caption" color="notselected">
+                                {spec.value}
+                            </Text>
+                        </View>
+                    ))}
+                </View>
 
-                    {/* Edición limitada a tipo, estado y etapa; lote, fecha y ubicación son inmutables. */}
-                    <Button
-                        title="Editar Información"
-                        onPress={onEdit}
-                        fullWidth
-                    />
-                    <Button
-                        title="Historial de diagnósticos"
-                        variant="outline"
-                        fullWidth
-                        onPress={onOpenHistory}
-                    />
-                </ScrollView>
-            </FadeView>
+                {/* Edición limitada a tipo, estado y etapa; lote, fecha y ubicación son inmutables. */}
+                <Button
+                    title="Editar Información"
+                    onPress={onEdit}
+                    fullWidth
+                />
+                <Button
+                    title="Historial de diagnósticos"
+                    variant="outline"
+                    fullWidth
+                    onPress={onOpenHistory}
+                />
+            </ScrollView>
         </View>
     );
 }

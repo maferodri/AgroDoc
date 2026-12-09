@@ -3,7 +3,10 @@
  * Decide entre el login y el lobby del rol con la sesión del feature auth.
  */
 import { useState } from 'react';
+import { View } from 'react-native';
 import { useAuth } from '@agrodoc/features';
+import { useTheme } from '@agrodoc/ui';
+import { FadeView } from '../components/FadeView/FadeView';
 import AdminNotAllowedScreen from '../screens/admin/AdminNotAllowedScreen';
 import AgronomistNavigator from '../screens/agronomist/AgronomistNavigator';
 import LoginScreen from '../screens/auth/LoginScreen';
@@ -23,27 +26,37 @@ const LOBBY_BY_ROLE = {
  */
 function PublicAuth() {
     const [screen, setScreen] = useState('login');
+    const theme = useTheme();
+
+    let content;
 
     if (screen === 'register') {
-        return <RegisterScreen onLogin={() => setScreen('login')} />;
-    }
-
-    if (screen === 'recoverPassword') {
-        return (
+        content = <RegisterScreen onLogin={() => setScreen('login')} />;
+    } else if (screen === 'recoverPassword') {
+        content = (
             <RecoverPasswordScreen onLogin={() => setScreen('login')} />
+        );
+    } else {
+        content = (
+            <LoginScreen
+                onRegister={() => setScreen('register')}
+                onForgotPassword={() => setScreen('recoverPassword')}
+            />
         );
     }
 
+    // La `key` remonta la transición al cambiar de pantalla pública. El fondo
+    // fica fuera de la animación para que el fade no parpadee.
     return (
-        <LoginScreen
-            onRegister={() => setScreen('register')}
-            onForgotPassword={() => setScreen('recoverPassword')}
-        />
+        <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
+            <FadeView key={screen}>{content}</FadeView>
+        </View>
     );
 }
 
 export default function RootNavigator() {
     const { isAuthenticated, role } = useAuth();
+    const theme = useTheme();
 
     if (!isAuthenticated || !role) {
         return <PublicAuth />;
@@ -51,9 +64,16 @@ export default function RootNavigator() {
 
     // El panel de administración es exclusivamente web.
     if (role === 'admin') {
-        return <AdminNotAllowedScreen />;
+        return (
+            <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
+                <FadeView>
+                    <AdminNotAllowedScreen />
+                </FadeView>
+            </View>
+        );
     }
 
+    // Cada lobby monta su propia transición de entrada.
     const Lobby = LOBBY_BY_ROLE[role] ?? FarmerLobbyScreen;
 
     return <Lobby />;

@@ -4,7 +4,7 @@
  */
 import { StyleSheet } from 'react-native';
 
-export const getStyles = ({ colors, spacing, radius }) =>
+export const getStyles = ({ colors, spacing, radius, shadow }) =>
     StyleSheet.create({
         screen: {
             flex: 1,
@@ -22,27 +22,18 @@ export const getStyles = ({ colors, spacing, radius }) =>
             gap: spacing.sm,
             padding: spacing.sm,
             borderRadius: radius.card,
+            borderWidth: 1,
+            borderColor: colors.borderSoft,
             backgroundColor: colors.surface,
+            boxShadow: `${shadow.card.offsetX}px ${shadow.card.offsetY}px ${shadow.card.blur}px ${shadow.card.spread}px ${shadow.card.color}`,
         },
         footer: {
             gap: spacing.sm,
             paddingTop: spacing.md,
             paddingHorizontal: spacing.lg,
             borderTopWidth: 1,
-            borderTopColor: colors.border,
-            backgroundColor: colors.background,
-        },
-        backdrop: {
-            flex: 1,
-            justifyContent: 'flex-end',
-            backgroundColor: 'rgba(0, 0, 0, 0.45)',
-        },
-        sheet: {
-            gap: spacing.md,
-            padding: spacing.lg,
-            borderTopLeftRadius: radius.xl,
-            borderTopRightRadius: radius.xl,
-            backgroundColor: colors.background,
+            borderTopColor: colors.borderSoft,
+            backgroundColor: colors.surface,
         },
         sheetIcon: {
             alignSelf: 'center',

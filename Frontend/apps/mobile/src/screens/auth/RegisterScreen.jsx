@@ -15,7 +15,6 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { useRegisterForm } from '@agrodoc/features';
 import { REGISTER_BACKGROUND, RegisterForm, useTheme } from '@agrodoc/ui';
-import { FadeView } from '../../components/FadeView/FadeView';
 import { getStyles } from './RegisterScreen.styles';
 
 /**
@@ -47,50 +46,48 @@ export default function RegisterScreen({ onLogin }) {
     } = useRegisterForm();
 
     return (
-        <FadeView>
-            <ImageBackground
-                source={REGISTER_BACKGROUND}
-                style={styles.root}
-                resizeMode="cover"
-                accessible={false}
+        <ImageBackground
+            source={REGISTER_BACKGROUND}
+            style={styles.root}
+            resizeMode="cover"
+            accessible={false}
+        >
+            <StatusBar style="light" />
+            <KeyboardAvoidingView
+                style={styles.keyboard}
+                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
             >
-                <StatusBar style="light" />
-                <KeyboardAvoidingView
-                    style={styles.keyboard}
-                    behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                <ScrollView
+                    contentContainerStyle={styles.scroll}
+                    keyboardShouldPersistTaps="handled"
+                    showsVerticalScrollIndicator={false}
                 >
-                    <ScrollView
-                        contentContainerStyle={styles.scroll}
-                        keyboardShouldPersistTaps="handled"
-                        showsVerticalScrollIndicator={false}
-                    >
-                        <View style={[styles.sheet, { marginTop: sheetTop }]}>
-                            <RegisterForm
-                                variant="mobile"
-                                fullName={fullName}
-                                email={email}
-                                password={password}
-                                confirmPassword={confirmPassword}
-                                consentAccepted={consentAccepted}
-                                onChangeFullName={setFullName}
-                                onChangeEmail={setEmail}
-                                onChangePassword={setPassword}
-                                onChangeConfirmPassword={setConfirmPassword}
-                                onChangeConsent={setConsentAccepted}
-                                onSubmit={submit}
-                                onLogin={onLogin}
-                                fullNameError={errors.fullName}
-                                emailError={errors.email}
-                                passwordError={errors.password}
-                                confirmPasswordError={errors.confirmPassword}
-                                error={error}
-                                loading={loading}
-                                showFooter={false}
-                            />
-                        </View>
-                    </ScrollView>
-                </KeyboardAvoidingView>
-            </ImageBackground>
-        </FadeView>
+                    <View style={[styles.sheet, { marginTop: sheetTop }]}>
+                        <RegisterForm
+                            variant="mobile"
+                            fullName={fullName}
+                            email={email}
+                            password={password}
+                            confirmPassword={confirmPassword}
+                            consentAccepted={consentAccepted}
+                            onChangeFullName={setFullName}
+                            onChangeEmail={setEmail}
+                            onChangePassword={setPassword}
+                            onChangeConfirmPassword={setConfirmPassword}
+                            onChangeConsent={setConsentAccepted}
+                            onSubmit={submit}
+                            onLogin={onLogin}
+                            fullNameError={errors.fullName}
+                            emailError={errors.email}
+                            passwordError={errors.password}
+                            confirmPasswordError={errors.confirmPassword}
+                            error={error}
+                            loading={loading}
+                            showFooter={false}
+                        />
+                    </View>
+                </ScrollView>
+            </KeyboardAvoidingView>
+        </ImageBackground>
     );
 }

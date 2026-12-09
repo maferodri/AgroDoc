@@ -23,7 +23,6 @@ import {
     REGISTER_BACKGROUND,
     useTheme,
 } from '@agrodoc/ui';
-import { FadeView } from '../../components/FadeView/FadeView';
 import { getStyles } from './RecoverPasswordScreen.styles';
 
 /**
@@ -52,62 +51,60 @@ export default function RecoverPasswordScreen({ onLogin }) {
     };
 
     return (
-        <FadeView>
-            <ImageBackground
-                source={REGISTER_BACKGROUND}
-                style={styles.root}
-                resizeMode="cover"
-                accessible={false}
+        <ImageBackground
+            source={REGISTER_BACKGROUND}
+            style={styles.root}
+            resizeMode="cover"
+            accessible={false}
+        >
+            <StatusBar style="light" />
+            <KeyboardAvoidingView
+                style={styles.keyboard}
+                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
             >
-                <StatusBar style="light" />
-                <KeyboardAvoidingView
-                    style={styles.keyboard}
-                    behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                <ScrollView
+                    contentContainerStyle={styles.scroll}
+                    keyboardShouldPersistTaps="handled"
+                    showsVerticalScrollIndicator={false}
                 >
-                    <ScrollView
-                        contentContainerStyle={styles.scroll}
-                        keyboardShouldPersistTaps="handled"
-                        showsVerticalScrollIndicator={false}
-                    >
-                        <View style={[styles.sheet, { marginTop: sheetTop }]}>
-                            {message ? (
-                                <PasswordResetConfirmForm
-                                    variant="mobile"
-                                    code={confirm.code}
-                                    onChangeCode={confirm.setCode}
-                                    newPassword={confirm.newPassword}
-                                    confirmPassword={confirm.confirmPassword}
-                                    onChangeNewPassword={confirm.setNewPassword}
-                                    onChangeConfirmPassword={confirm.setConfirmPassword}
-                                    onSubmit={confirm.submit}
-                                    onCancel={onLogin}
-                                    onResend={handleResend}
-                                    codeError={confirm.errors.code}
-                                    newPasswordError={confirm.errors.newPassword}
-                                    confirmPasswordError={
-                                        confirm.errors.confirmPassword
-                                    }
-                                    error={confirm.error}
-                                    loading={confirm.loading}
-                                    email={email}
-                                />
-                            ) : (
-                                <PasswordResetForm
-                                    variant="mobile"
-                                    email={email}
-                                    onChangeEmail={setEmail}
-                                    onSubmit={submit}
-                                    onLogin={onLogin}
-                                    emailError={errors.email}
-                                    error={error}
-                                    message={message}
-                                    loading={loading}
-                                />
-                            )}
-                        </View>
-                    </ScrollView>
-                </KeyboardAvoidingView>
-            </ImageBackground>
-        </FadeView>
+                    <View style={[styles.sheet, { marginTop: sheetTop }]}>
+                        {message ? (
+                            <PasswordResetConfirmForm
+                                variant="mobile"
+                                code={confirm.code}
+                                onChangeCode={confirm.setCode}
+                                newPassword={confirm.newPassword}
+                                confirmPassword={confirm.confirmPassword}
+                                onChangeNewPassword={confirm.setNewPassword}
+                                onChangeConfirmPassword={confirm.setConfirmPassword}
+                                onSubmit={confirm.submit}
+                                onCancel={onLogin}
+                                onResend={handleResend}
+                                codeError={confirm.errors.code}
+                                newPasswordError={confirm.errors.newPassword}
+                                confirmPasswordError={
+                                    confirm.errors.confirmPassword
+                                }
+                                error={confirm.error}
+                                loading={confirm.loading}
+                                email={email}
+                            />
+                        ) : (
+                            <PasswordResetForm
+                                variant="mobile"
+                                email={email}
+                                onChangeEmail={setEmail}
+                                onSubmit={submit}
+                                onLogin={onLogin}
+                                emailError={errors.email}
+                                error={error}
+                                message={message}
+                                loading={loading}
+                            />
+                        )}
+                    </View>
+                </ScrollView>
+            </KeyboardAvoidingView>
+        </ImageBackground>
     );
 }

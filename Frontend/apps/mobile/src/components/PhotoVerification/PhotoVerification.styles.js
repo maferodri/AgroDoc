@@ -1,6 +1,6 @@
 /**
  * Documento: estilos del organismo de verificación de la foto.
- * Columna con el encabezado, la foto, las acciones y el consejo.
+ * La imagen ocupa el alto disponible y el pie con acciones queda fijo abajo.
  */
 import { StyleSheet } from 'react-native';
 
@@ -8,14 +8,33 @@ export const getStyles = ({ colors, spacing, radius, typography }) =>
     StyleSheet.create({
         container: {
             flex: 1,
-            gap: spacing.md,
+            minHeight: 0,
+            gap: spacing.sm,
         },
-        header: {
-            gap: spacing.xs,
+        preview: {
+            flex: 1,
+            minHeight: 0,
+            marginHorizontal: spacing.sm,
+            marginTop: spacing.sm,
+        },
+        footer: {
+            gap: spacing.sm,
+            paddingHorizontal: spacing.md,
         },
         actions: {
             flexDirection: 'row',
             gap: spacing.sm,
+        },
+        gallery: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            alignSelf: 'center',
+            gap: spacing.xs,
+            paddingVertical: spacing.xs,
+        },
+        pressed: {
+            opacity: 0.85,
         },
         tip: {
             flexDirection: 'row',

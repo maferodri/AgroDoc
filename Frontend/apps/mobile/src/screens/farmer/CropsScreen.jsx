@@ -5,9 +5,8 @@
  */
 import { useMemo } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { getCropSubtitle, useCrops } from '@agrodoc/features';
+import { getCropSubtitle, getCropType, useCrops, useCropTypes } from '@agrodoc/features';
 import { CropCard, Icon, Text, useTheme } from '@agrodoc/ui';
-import { FadeView } from '../../components/FadeView/FadeView';
 import { BottomNav } from '../../components/BottomNav';
 import { TopBar } from '../../components/TopBar';
 import { getStyles } from './CropsScreen.styles';
@@ -29,6 +28,7 @@ export default function CropsScreen({
     const theme = useTheme();
     const styles = useMemo(() => getStyles(theme), [theme]);
     const cropsQuery = useCrops();
+    const cropTypes = useCropTypes();
     const crops = cropsQuery.data ?? [];
     const hasCrops = crops.length > 0;
 
@@ -41,28 +41,23 @@ export default function CropsScreen({
                     label: 'Regresar',
                     onPress: onBack,
                 }}
-                rightActions={[
-                    {
-                        icon: 'bell',
-                        label: 'Notificaciones',
-                        disabled: true,
-                    },
-                ]}
             />
 
-            <FadeView>
-                <ScrollView contentContainerStyle={styles.content}>
-                    {cropsQuery.isLoading ? (
-                        <Text color="notselected">Cargando cultivos…</Text>
-                    ) : null}
+            <ScrollView contentContainerStyle={styles.content}>
+                {cropsQuery.isLoading ? (
+                    <Text color="notselected">Cargando cultivos…</Text>
+                ) : null}
 
-                    {cropsQuery.isError ? (
-                        <Text color="danger">
-                            No se pudieron cargar tus cultivos.
-                        </Text>
-                    ) : null}
+                {cropsQuery.isError ? (
+                    <Text color="danger">
+                        No se pudieron cargar tus cultivos.
+                    </Text>
+                ) : null}
 
-                    {crops.map((crop) => (
+                {crops.map((crop) => {
+                    const cropType = getCropType(crop, cropTypes.data ?? []);
+
+                    return (
                         <Pressable
                             key={crop.id}
                             onPress={() => onOpenCrop?.(crop)}
@@ -73,21 +68,23 @@ export default function CropsScreen({
                             <CropCard
                                 name={crop.name}
                                 subtitle={getCropSubtitle(crop)}
+                                typeName={cropType?.name_es}
+                                typeCode={cropType?.code}
                             />
                         </Pressable>
-                    ))}
+                    );
+                })}
 
-                    {cropsQuery.isSuccess ? (
-                        <View style={styles.notice}>
-                            <Text variant="body" color="primary">
-                                {hasCrops
-                                    ? 'No hay más cultivos registrados. Utiliza el botón posterior para agregar un nuevo registro a tu gestión.'
-                                    : 'Aún no tienes cultivos registrados. Utiliza el botón + para agregar el primero.'}
-                            </Text>
-                        </View>
-                    ) : null}
-                </ScrollView>
-            </FadeView>
+                {cropsQuery.isSuccess ? (
+                    <View style={styles.notice}>
+                        <Text variant="body" color="primary">
+                            {hasCrops
+                                ? 'No hay más cultivos registrados. Utiliza el botón posterior para agregar un nuevo registro a tu gestión.'
+                                : 'Aún no tienes cultivos registrados. Utiliza el botón + para agregar el primero.'}
+                        </Text>
+                    </View>
+                ) : null}
+            </ScrollView>
 
             {/* Alta de lote: abre el formulario de registro. */}
             <Pressable

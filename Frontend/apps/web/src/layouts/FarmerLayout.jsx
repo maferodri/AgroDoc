@@ -21,8 +21,14 @@ const DISABLED_KEYS = ['queries', 'payments', 'settings', 'premium'];
  * @param {React.ReactNode} children Contenido de la página.
  * @param {() => void} onBack Acción del botón de regreso.
  * @param {string} [activeKey] Sección activa de la barra lateral.
+ * @param {boolean} [scroll] Si el layout envuelve el contenido en un scroll.
  */
-export function FarmerLayout({ children, onBack, activeKey = 'crops' }) {
+export function FarmerLayout({
+    children,
+    onBack,
+    activeKey = 'crops',
+    scroll = true,
+}) {
     const theme = useTheme();
     const styles = useMemo(() => getStyles(theme), [theme]);
     const navigate = useNavigate();
@@ -69,19 +75,23 @@ export function FarmerLayout({ children, onBack, activeKey = 'crops' }) {
                     onProfile={() => navigate(ROUTES.farmerProfile)}
                 />
 
-                <ScrollView
-                    ref={scrollRef}
-                    style={styles.scroll}
-                    contentContainerStyle={styles.content}
-                >
-                    <View
-                        key={pathname}
-                        testID="page-transition"
-                        style={styles.transition}
+                {scroll ? (
+                    <ScrollView
+                        ref={scrollRef}
+                        style={styles.scroll}
+                        contentContainerStyle={styles.content}
                     >
-                        {children}
-                    </View>
-                </ScrollView>
+                        <View
+                            key={pathname}
+                            testID="page-transition"
+                            style={styles.transition}
+                        >
+                            {children}
+                        </View>
+                    </ScrollView>
+                ) : (
+                    <View style={styles.fill}>{children}</View>
+                )}
             </View>
 
             {/* Confirma el cierre de sesión antes de revocar la sesión. */}

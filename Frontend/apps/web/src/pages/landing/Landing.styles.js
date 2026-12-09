@@ -1,8 +1,8 @@
 /**
  * Documento: estilos de la landing web.
- * Una sección por pantalla, un solo ancho de lectura (1120) y bordes iguales.
- * Los titulares usan la familia display del tema; espaciados y colores salen
- * de tokens. `isMobile` ajusta tamaño y apilado porque la página es solo web.
+ * Un solo ancho de lectura (1120) y bordes iguales en todas las secciones.
+ * Los titulares usan la familia display del tema; espaciados, colores y radios
+ * salen de tokens. `isMobile` ajusta tamaño y apilado porque la página es solo web.
  */
 import { StyleSheet } from 'react-native';
 
@@ -63,7 +63,7 @@ export const getStyles = (
         },
         navLinks: {
             flexDirection: 'row',
-            gap: spacing.xl,
+            gap: spacing.lg,
         },
         navActions: {
             flexDirection: 'row',
@@ -104,22 +104,29 @@ export const getStyles = (
             backgroundImage: `radial-gradient(circle, ${colors.primary}1f 0%, ${colors.surface}00 65%)`,
         },
 
-        // Héroe: titular centrado y la ventana del producto al pie del primer screen.
+        // Héroe en dos columnas: mensaje a la izquierda, producto a la derecha.
         hero: {
             minHeight: '100vh',
             width: '100%',
-            alignItems: 'center',
-            paddingTop: isMobile ? 96 : 124,
-            paddingBottom: spacing.lg,
+            justifyContent: 'center',
+            paddingTop: isMobile ? 112 : 132,
+            paddingBottom: isMobile ? 64 : 88,
             overflow: 'hidden',
             backgroundColor: colors.surface,
         },
-        heroText: {
+        heroWrap: {
             width: '100%',
-            maxWidth: 880,
-            alignItems: 'center',
+            maxWidth: CONTENT_WIDTH,
+            alignSelf: 'center',
+            flexDirection: isMobile ? 'column' : 'row',
+            alignItems: isMobile ? 'stretch' : 'center',
+            gap: isMobile ? spacing.xxl : spacing.xxl,
+            paddingHorizontal: isMobile ? spacing.screenPadding : spacing.xl,
+        },
+        heroText: {
+            flex: 1,
+            alignItems: 'flex-start',
             gap: spacing.md,
-            paddingHorizontal: spacing.screenPadding,
         },
         pill: {
             paddingVertical: 6,
@@ -129,52 +136,54 @@ export const getStyles = (
             borderColor: colors.border,
         },
         heroTitle: {
+            maxWidth: 640,
             fontFamily: typography.fontFamily.display,
-            fontSize: isMobile ? 40 : 72,
-            lineHeight: isMobile ? 42 : 74,
+            fontSize: isMobile ? 40 : 64,
+            lineHeight: isMobile ? 44 : 68,
             fontWeight: typography.fontWeight.regular,
-            letterSpacing: isMobile ? -1.2 : -2.4,
+            letterSpacing: isMobile ? -1.2 : -2.2,
             color: colors.text,
-            textAlign: 'center',
         },
         heroLead: {
-            maxWidth: 620,
+            maxWidth: 560,
             fontSize: isMobile ? 16 : typography.fontSize.lg,
             lineHeight: isMobile ? 24 : 30,
             color: colors.special,
-            textAlign: 'center',
         },
         heroActions: {
             flexDirection: isMobile ? 'column' : 'row',
-            alignItems: 'center',
-            alignSelf: isMobile ? 'stretch' : 'center',
+            alignItems: isMobile ? 'stretch' : 'center',
+            flexWrap: 'wrap',
             gap: spacing.sm,
             marginTop: spacing.xs,
         },
-        heroWindow: {
+        trustRow: {
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: spacing.sm,
+            marginTop: spacing.xs,
+        },
+        trustItem: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 6,
+        },
+        heroVisual: {
+            flex: 1,
             width: '100%',
-            maxWidth: CONTENT_WIDTH,
-            marginTop: 'auto',
-            paddingHorizontal: isMobile ? spacing.screenPadding : spacing.xl,
-            paddingTop: spacing.xl,
+            maxWidth: 520,
+            alignSelf: 'center',
+            gap: spacing.sm,
         },
         window: {
-            height: isMobile ? 230 : 240,
+            height: isMobile ? 250 : 300,
             borderRadius: radius.card,
             borderWidth: 1,
             borderColor: colors.border,
             backgroundColor: colors.surface,
             overflow: 'hidden',
             boxShadow: `${shadow.lg.offsetX}px ${shadow.lg.offsetY}px ${shadow.lg.blur}px ${shadow.lg.spread}px ${shadow.lg.color}`,
-        },
-        // La ventana se disuelve en el blanco del primer screen.
-        windowFade: {
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: '26%',
-            backgroundImage: `linear-gradient(to bottom, ${colors.surface}00 0%, ${colors.surface} 100%)`,
         },
         windowBar: {
             height: 44,
@@ -213,20 +222,31 @@ export const getStyles = (
             lineHeight: isMobile ? 24 : 32,
             color: colors.text,
         },
+        heroNote: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.xs,
+            padding: spacing.sm,
+            borderRadius: radius.card,
+            borderWidth: 1,
+            borderColor: colors.border,
+            backgroundColor: colors.background,
+        },
+        heroNoteText: {
+            flex: 1,
+        },
 
-        // Secciones: una pantalla cada una, contenido arriba.
+        // Secciones: contenido arriba y aire entre bloques.
         section: {
-            minHeight: '100vh',
             width: '100%',
             alignItems: 'center',
-            paddingVertical: isMobile ? 72 : 96,
+            paddingVertical: isMobile ? 64 : 96,
             backgroundColor: colors.surface,
         },
         band: {
-            minHeight: '100vh',
             width: '100%',
             alignItems: 'center',
-            paddingVertical: isMobile ? 72 : 96,
+            paddingVertical: isMobile ? 64 : 96,
             backgroundColor: colors.background,
         },
         wrap: {
@@ -236,16 +256,24 @@ export const getStyles = (
             gap: spacing.xl,
             paddingHorizontal: isMobile ? spacing.screenPadding : spacing.xl,
         },
+        sectionHead: {
+            gap: spacing.xs,
+            maxWidth: 720,
+        },
+        sectionHeadCenter: {
+            alignItems: 'center',
+            alignSelf: 'center',
+        },
         h2: {
             fontFamily: typography.fontFamily.display,
-            fontSize: isMobile ? 30 : 48,
+            fontSize: isMobile ? 30 : 46,
             lineHeight: isMobile ? 34 : 50,
             fontWeight: typography.fontWeight.regular,
             letterSpacing: isMobile ? -0.8 : -1.5,
             color: colors.text,
         },
         lead: {
-            maxWidth: 620,
+            maxWidth: 640,
             fontSize: isMobile ? 17 : typography.fontSize.lg,
             lineHeight: isMobile ? 26 : 30,
             color: colors.special,
@@ -278,6 +306,18 @@ export const getStyles = (
             flex: 1,
             maxWidth: 340,
         },
+        checkList: {
+            gap: spacing.xs,
+            marginTop: spacing.xs,
+        },
+        checkRow: {
+            flexDirection: 'row',
+            alignItems: 'flex-start',
+            gap: spacing.xs,
+        },
+        checkText: {
+            flex: 1,
+        },
         photoFrame: {
             width: isMobile ? '100%' : '46%',
             aspectRatio: isMobile ? 4 / 3 : 4 / 5,
@@ -298,7 +338,7 @@ export const getStyles = (
         stepCard: {
             flex: 1,
             gap: spacing.xs,
-            padding: spacing.md,
+            padding: spacing.lg,
             borderRadius: radius.card,
             borderWidth: 1,
             borderColor: colors.border,
@@ -317,6 +357,14 @@ export const getStyles = (
             justifyContent: 'center',
             borderRadius: radius.full,
             backgroundColor: colors.primary,
+        },
+        stepIconWrap: {
+            width: 44,
+            height: 44,
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: radius.full,
+            backgroundColor: colors.secondary,
         },
         strip: {
             width: '100%',
@@ -376,10 +424,9 @@ export const getStyles = (
 
         // Banda oscura con fotografía de fondo y las funciones.
         darkBand: {
-            minHeight: '100vh',
             width: '100%',
             alignItems: 'center',
-            paddingVertical: isMobile ? 72 : 96,
+            paddingVertical: isMobile ? 64 : 96,
             backgroundColor: colors.special,
             overflow: 'hidden',
         },
@@ -389,39 +436,181 @@ export const getStyles = (
         darkOverlay: {
             ...StyleSheet.absoluteFillObject,
             backgroundColor: colors.special,
-            opacity: 0.9,
+            opacity: 0.92,
         },
         onDark: {
             color: colors.textOnPrimary,
         },
+        onDarkLead: {
+            color: colors.textOnPrimary,
+            opacity: 0.82,
+        },
+        onDarkBody: {
+            color: colors.textOnPrimary,
+            opacity: 0.8,
+        },
         featureGrid: {
-            flexDirection: isMobile ? 'column' : 'row',
-            gap: isMobile ? spacing.xl : spacing.xxl,
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            gap: isMobile ? spacing.lg : spacing.xl,
         },
         feature: {
-            flex: 1,
+            flexGrow: 1,
+            flexBasis: isMobile ? '100%' : '30%',
             gap: spacing.xs,
-            maxWidth: 340,
+        },
+        featureIcon: {
+            width: 48,
+            height: 48,
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: radius.full,
+            backgroundColor: colors.primary,
+            marginBottom: spacing.xs,
         },
 
-        // Cierre y footer comparten la última pantalla.
+        // Cultivos: una tarjeta por cultivo, con sus problemas más comunes.
+        cropGrid: {
+            flexDirection: isMobile ? 'column' : 'row',
+            gap: spacing.md,
+        },
+        cropCard: {
+            flex: 1,
+            borderRadius: radius.card,
+            borderWidth: 1,
+            borderColor: colors.border,
+            backgroundColor: colors.surface,
+            overflow: 'hidden',
+        },
+        cropAccent: {
+            height: 8,
+            width: '100%',
+        },
+        cropAccentSuccess: {
+            backgroundColor: colors.successSoft,
+        },
+        cropAccentInfo: {
+            backgroundColor: colors.infoSoft,
+        },
+        cropAccentNeutral: {
+            backgroundColor: colors.neutralSoft,
+        },
+        cropBody: {
+            gap: spacing.xs,
+            padding: spacing.lg,
+        },
+        cropName: {
+            fontFamily: typography.fontFamily.display,
+            fontSize: typography.fontSize.xxl,
+            lineHeight: 34,
+            color: colors.text,
+        },
+        cropIssues: {
+            gap: 6,
+            marginTop: spacing.xs,
+        },
+        cropIssue: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.xs,
+        },
+        cropIssueDot: {
+            width: 6,
+            height: 6,
+            borderRadius: radius.full,
+            backgroundColor: colors.primary,
+        },
+
+        // Demo: texto y controles a la izquierda, resultado a la derecha.
+        demoWrap: {
+            flexDirection: isMobile ? 'column' : 'row',
+            alignItems: 'center',
+            gap: isMobile ? spacing.xl : spacing.xxl,
+        },
+        demoText: {
+            flex: 1,
+            gap: spacing.md,
+        },
+        demoTabs: {
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            gap: spacing.xs,
+        },
+        demoTab: {
+            paddingVertical: spacing.xs,
+            paddingHorizontal: spacing.sm,
+            borderRadius: radius.full,
+            borderWidth: 1,
+            borderColor: colors.border,
+            backgroundColor: colors.surface,
+        },
+        demoTabHover: {
+            borderColor: colors.primary,
+        },
+        demoTabActive: {
+            borderColor: colors.primary,
+            backgroundColor: colors.primary,
+        },
+        demoVisual: {
+            flex: 1,
+            width: '100%',
+        },
+        demoWindow: {
+            borderRadius: radius.card,
+            borderWidth: 1,
+            borderColor: colors.border,
+            backgroundColor: colors.surface,
+            overflow: 'hidden',
+            boxShadow: `${shadow.lg.offsetX}px ${shadow.lg.offsetY}px ${shadow.lg.blur}px ${shadow.lg.spread}px ${shadow.lg.color}`,
+        },
+        demoBody: {
+            flexDirection: isMobile ? 'column' : 'row',
+        },
+        demoPhoto: {
+            width: isMobile ? '100%' : '42%',
+            height: isMobile ? 180 : 300,
+        },
+        demoContent: {
+            flex: 1,
+            gap: spacing.sm,
+            padding: spacing.lg,
+        },
+        demoBadgeRow: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: spacing.sm,
+        },
+        demoCropTag: {
+            paddingVertical: 4,
+            paddingHorizontal: spacing.xs,
+            borderRadius: radius.full,
+            backgroundColor: colors.secondary,
+        },
+        demoActions: {
+            flexDirection: isMobile ? 'column' : 'row',
+            alignItems: isMobile ? 'stretch' : 'center',
+            flexWrap: 'wrap',
+            gap: spacing.sm,
+        },
+
+        // Cierre sobre el verde claro y footer blanco.
         closing: {
-            minHeight: '100vh',
             width: '100%',
             alignItems: 'center',
             paddingVertical: isMobile ? 72 : 96,
-            backgroundColor: colors.surface,
+            backgroundColor: colors.secondary,
         },
-        // El footer se ancla al pie de la última pantalla.
         closingWrap: {
-            flex: 1,
-            justifyContent: 'space-between',
+            width: '100%',
+            maxWidth: CONTENT_WIDTH,
+            alignSelf: 'center',
+            paddingHorizontal: isMobile ? spacing.screenPadding : spacing.xl,
         },
         closeBlock: {
             gap: spacing.md,
             maxWidth: 720,
         },
-        // Mismo tamaño que el resto de h2: una sola escala de titulares.
         closeTitle: {
             fontFamily: typography.fontFamily.display,
             fontSize: isMobile ? 30 : 48,
@@ -430,14 +619,64 @@ export const getStyles = (
             letterSpacing: isMobile ? -0.8 : -1.5,
             color: colors.text,
         },
-        footer: {
+        closeLead: {
+            maxWidth: 560,
+            fontSize: isMobile ? 17 : typography.fontSize.lg,
+            lineHeight: isMobile ? 26 : 30,
+            color: colors.special,
+        },
+        closeActions: {
             flexDirection: isMobile ? 'column' : 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
+            alignItems: isMobile ? 'stretch' : 'center',
             gap: spacing.sm,
-            paddingTop: spacing.md,
+            marginTop: spacing.xs,
+        },
+        footerBand: {
+            width: '100%',
+            alignItems: 'center',
+            paddingVertical: isMobile ? spacing.xxl : 64,
+            paddingHorizontal: isMobile ? spacing.screenPadding : spacing.xl,
+            backgroundColor: colors.surface,
             borderTopWidth: 1,
             borderTopColor: colors.border,
-            marginTop: 'auto',
+        },
+        footerGrid: {
+            width: '100%',
+            maxWidth: CONTENT_WIDTH,
+            flexDirection: isMobile ? 'column' : 'row',
+            gap: isMobile ? spacing.xl : spacing.xxl,
+        },
+        footerBrand: {
+            flex: 1.4,
+            gap: spacing.xs,
+        },
+        footerTagline: {
+            maxWidth: 340,
+        },
+        footerColumn: {
+            flex: 1,
+            gap: spacing.xs,
+        },
+        footerLink: {
+            alignSelf: 'flex-start',
+            paddingVertical: 2,
+        },
+        footerLinkHover: {
+            opacity: 0.65,
+        },
+        footerTeamNote: {
+            marginTop: spacing.xs,
+        },
+        footerBottom: {
+            width: '100%',
+            maxWidth: CONTENT_WIDTH,
+            flexDirection: isMobile ? 'column' : 'row',
+            alignItems: isMobile ? 'flex-start' : 'center',
+            justifyContent: 'space-between',
+            gap: spacing.xs,
+            paddingTop: spacing.md,
+            marginTop: isMobile ? spacing.lg : spacing.xl,
+            borderTopWidth: 1,
+            borderTopColor: colors.border,
         },
     });

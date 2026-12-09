@@ -4,8 +4,9 @@
  * diseño de hoja inferior. Solo recibe datos por props.
  */
 import { useMemo } from 'react';
-import { Modal, View } from 'react-native';
+import { View } from 'react-native';
 import { Button, Icon, Text, useTheme } from '@agrodoc/ui';
+import { BottomSheet } from '../BottomSheet';
 import { getStyles } from './CropSavedSheet.styles';
 
 /**
@@ -13,48 +14,41 @@ import { getStyles } from './CropSavedSheet.styles';
  * @param {string} [title] Título de la confirmación.
  * @param {() => void} onOpenCrops Vuelve a «Mis Cultivos».
  * @param {(crop: object) => void} onOpenDetail Abre el detalle del cultivo.
+ * @param {() => void} [onClose] Cierra al tocar fuera; por defecto va a cultivos.
  */
 export function CropSavedSheet({
     visible,
     title = 'Cultivo Guardado',
     onOpenCrops,
     onOpenDetail,
+    onClose,
 }) {
     const theme = useTheme();
     const styles = useMemo(() => getStyles(theme), [theme]);
 
     return (
-        <Modal
+        <BottomSheet
             visible={visible}
-            transparent
-            animationType="slide"
-            onRequestClose={onOpenCrops}
+            onClose={onClose ?? onOpenCrops}
+            testID="crop-saved-sheet"
         >
-            <View style={styles.backdrop}>
-                <View style={styles.sheet}>
-                    <View style={styles.sheetIcon}>
-                        <Icon
-                            name="check"
-                            size={theme.typography.fontSize.xxl}
-                            color={theme.colors.textOnPrimary}
-                        />
-                    </View>
-                    <Text variant="title" color="primary" align="center">
-                        {title}
-                    </Text>
-                    <Button
-                        title="Mis Cultivos"
-                        fullWidth
-                        onPress={onOpenCrops}
-                    />
-                    <Button
-                        title="Ver Detalles Del Cultivo"
-                        variant="outline"
-                        fullWidth
-                        onPress={onOpenDetail}
-                    />
-                </View>
+            <View style={styles.sheetIcon}>
+                <Icon
+                    name="check"
+                    size={theme.typography.fontSize.xxl}
+                    color={theme.colors.textOnPrimary}
+                />
             </View>
-        </Modal>
+            <Text variant="title" color="primary" align="center">
+                {title}
+            </Text>
+            <Button title="Mis Cultivos" fullWidth onPress={onOpenCrops} />
+            <Button
+                title="Ver Detalles Del Cultivo"
+                variant="outline"
+                fullWidth
+                onPress={onOpenDetail}
+            />
+        </BottomSheet>
     );
 }

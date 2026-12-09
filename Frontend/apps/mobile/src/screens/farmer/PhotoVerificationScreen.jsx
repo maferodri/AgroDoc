@@ -10,7 +10,6 @@ import { Alert, Platform, View } from 'react-native';
 import { usePredictImage } from '@agrodoc/features';
 import { useTheme } from '@agrodoc/ui';
 import { validatePhotoFile } from '@agrodoc/utils';
-import { FadeView } from '../../components/FadeView/FadeView';
 import { AnalysisModal } from '../../components/AnalysisModal';
 import { BottomNav } from '../../components/BottomNav';
 import { PhotoVerification } from '../../components/PhotoVerification';
@@ -100,7 +99,7 @@ export default function PhotoVerificationScreen({
     return (
         <View style={styles.screen}>
             <TopBar
-                title="Análisis"
+                title="Vista previa"
                 leftAction={{
                     icon: 'chevronLeft',
                     label: 'Regresar',
@@ -108,18 +107,16 @@ export default function PhotoVerificationScreen({
                 }}
             />
 
-            <FadeView>
-                <View style={styles.content}>
-                    <PhotoVerification
-                        photo={photo}
-                        onRetake={onRetake}
-                        onContinue={handleContinue}
-                        // La galería solo existe en web (input de archivo).
-                        galleryDisabled={Platform.OS !== 'web'}
-                        onGallery={handleGallery}
-                    />
-                </View>
-            </FadeView>
+            <View style={styles.content}>
+                <PhotoVerification
+                    photo={photo}
+                    onRetake={onRetake}
+                    onContinue={handleContinue}
+                    // La galería solo existe en web (input de archivo).
+                    galleryDisabled={Platform.OS !== 'web'}
+                    onGallery={handleGallery}
+                />
+            </View>
 
             <BottomNav
                 activeKey="home"

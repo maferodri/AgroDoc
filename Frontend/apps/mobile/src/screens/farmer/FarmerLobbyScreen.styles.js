@@ -1,63 +1,80 @@
 /**
  * Documento: estilos del inicio del agricultor.
- * Accesos fotográficos a cultivos e historial, resumen de diagnósticos
- * recientes y fondo claro. Solo usa tokens del tema.
+ * Fondo claro con la acción rápida, el resumen de cultivos y el último
+ * diagnóstico en tarjetas apiladas.
  */
 import { StyleSheet } from 'react-native';
 
-export const getStyles = ({ colors, spacing, radius }) =>
+export const getStyles = ({ colors, spacing, radius, shadow }) =>
     StyleSheet.create({
         screen: {
             flex: 1,
             backgroundColor: colors.background,
         },
         content: {
+            flex: 1,
+        },
+        scroll: {
             gap: spacing.lg,
             padding: spacing.lg,
         },
-
-        // Accesos principales con fotografía de fondo.
-        heroCard: {
-            minHeight: 110,
-            justifyContent: 'center',
+        card: {
+            gap: spacing.sm,
             padding: spacing.md,
             borderRadius: radius.card,
-            overflow: 'hidden',
-            backgroundColor: colors.special,
+            borderWidth: 1,
+            borderColor: colors.borderSoft,
+            backgroundColor: colors.surface,
+            boxShadow: `${shadow.card.offsetX}px ${shadow.card.offsetY}px ${shadow.card.blur}px ${shadow.card.spread}px ${shadow.card.color}`,
         },
-        heroImage: {
-            ...StyleSheet.absoluteFillObject,
-            width: '100%',
-            height: '100%',
+        cardIcon: {
+            width: spacing.xxl,
+            height: spacing.xxl,
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: radius.lg,
+            backgroundColor: colors.primary,
         },
-        // Velo oscuro para que el texto blanco se lea sobre la foto.
-        heroShade: {
-            ...StyleSheet.absoluteFillObject,
-            backgroundColor: colors.special,
-            opacity: 0.72,
-        },
-        heroContent: {
-            gap: spacing.xs / 2,
-            zIndex: 1,
-        },
-
-        // Resumen de diagnósticos recientes.
-        summary: {
-            gap: spacing.md,
-        },
-        recentRow: {
+        summaryCard: {
             flexDirection: 'row',
             alignItems: 'center',
             gap: spacing.md,
             padding: spacing.md,
             borderRadius: radius.card,
-            borderWidth: 1,
-            borderColor: colors.border,
             backgroundColor: colors.surface,
         },
-        recentBody: {
+        summaryIcon: {
+            width: spacing.xxl,
+            height: spacing.xxl,
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: radius.card,
+            backgroundColor: colors.background,
+        },
+        summaryBody: {
             flex: 1,
-            gap: 2,
+            gap: spacing.xs / 2,
+        },
+        arrowRight: {
+            transform: [{ rotate: '180deg' }],
+        },
+        section: {
+            gap: spacing.sm,
+        },
+        diagnosisCard: {
+            gap: spacing.sm,
+            padding: spacing.md,
+            borderRadius: radius.card,
+            backgroundColor: colors.surface,
+        },
+        diagnosisHeader: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: spacing.sm,
+        },
+        diagnosisTitle: {
+            flex: 1,
         },
         pressed: {
             opacity: 0.7,

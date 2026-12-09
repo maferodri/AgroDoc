@@ -1,7 +1,7 @@
 /**
  * Documento: estilos de la vista previa de la foto.
  * Imagen recortada en una tarjeta que ocupa el alto disponible y distintivo
- * desbordando la esquina.
+ * sobre la esquina superior derecha.
  */
 import { StyleSheet } from 'react-native';
 
@@ -24,7 +24,7 @@ export const getStyles = ({ colors, spacing, radius }) =>
         },
         badge: {
             position: 'absolute',
-            top: -spacing.sm,
-            right: -spacing.sm,
+            top: spacing.sm,
+            right: spacing.sm,
         },
     });

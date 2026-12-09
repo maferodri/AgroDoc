@@ -1,6 +1,7 @@
 /**
  * Documento: estilos del organismo CropCard.
- * Fondo en capas con tokens del tema; el texto vive por encima de las capas.
+ * Fondo en capas con tokens del tema; el texto y la ilustración viven por
+ * encima de las capas.
  */
 import { StyleSheet } from 'react-native';
 
@@ -47,22 +48,34 @@ export const getStyles = ({ colors, spacing, radius }) =>
             backgroundColor: colors.secondary,
             opacity: 0.18,
         },
-        leafBack: {
-            position: 'absolute',
-            right: -(spacing.lg),
-            bottom: -(spacing.xxl),
-            opacity: 0.06,
-        },
-        leafFront: {
-            position: 'absolute',
-            top: spacing.lg,
-            right: spacing.xxl * 2,
-            opacity: 0.05,
-            transform: [{ rotate: '-18deg' }],
-        },
         content: {
             zIndex: 1,
+        },
+        head: {
+            flexDirection: 'row',
+            alignItems: 'flex-start',
+            gap: spacing.sm,
+        },
+        headText: {
+            flex: 1,
             gap: spacing.xs,
+        },
+        typeChip: {
+            alignSelf: 'flex-start',
+            paddingHorizontal: spacing.sm,
+            paddingVertical: spacing.xs / 2,
+            borderRadius: radius.badge,
+            borderWidth: 1,
+            borderColor: colors.textOnPrimary,
+            opacity: 0.9,
+        },
+        artwork: {
+            width: spacing.xxl * 1.5,
+            height: spacing.xxl * 1.5,
+            borderRadius: radius.card,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: 'rgba(255,255,255,0.12)',
         },
         subtitle: {
             opacity: 0.85,

@@ -28,6 +28,8 @@ jest.mock('@agrodoc/features', () => ({
         crop.growth_stage
             ? `Etapa: ${crop.growth_stage}`
             : `Estado: ${crop.status}`,
+    getCropType: (crop, cropTypes = []) =>
+        cropTypes.find((type) => type.id === crop.crop_type_id) ?? null,
     useCropTypes: () => ({ data: [], isLoading: false, isError: false }),
     useCreateCrop: () => ({
         mutate: jest.fn(),
@@ -92,6 +94,31 @@ jest.mock('@agrodoc/features', () => ({
     diagnosisPercent: (confidence) => Math.round(confidence * 100),
     formatDiagnosisDate: () => '15 Ene 2026',
     humanizeLabel: (label) => label,
+    useConsultations: () => ({
+        data: [
+            {
+                id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+                requester_id: '33333333-3333-4333-8333-333333333333',
+                agronomist_id: '44444444-4444-4444-8444-444444444444',
+                status: 'answered',
+                image_url: '/media/diagnoses/2026/01/cafe.jpg',
+                model_label: 'coffee_leaf_rust',
+                model_confidence: 0.87,
+                confidence_percent: 87,
+                created_at: '2026-01-15T11:00:00.000Z',
+            },
+        ],
+        isLoading: false,
+        isError: false,
+        isSuccess: true,
+    }),
+    CONSULTATION_STATUS: {
+        open: { label: 'En espera', variant: 'warning' },
+        assigned: { label: 'En revisión', variant: 'warning' },
+        answered: { label: 'Respondida', variant: 'active' },
+        closed: { label: 'Resuelta', variant: 'healthy' },
+        cancelled: { label: 'Cancelada', variant: 'inactive' },
+    },
     useCurrentUser: () => ({ isError: false }),
     useLoginForm: () => ({
         email: '',
@@ -202,7 +229,7 @@ describe('RootNavigator', () => {
         ).toBeTruthy();
         expect(
             screen.getByRole('button', {
-                name: 'Ir al historial de diagnósticos',
+                name: 'Historial de diagnósticos',
             })
         ).toBeTruthy();
         expect(
@@ -244,7 +271,7 @@ describe('RootNavigator', () => {
         expect(await screen.findByText('Diagnósticos')).toBeTruthy();
 
         await fireEvent.press(screen.getByRole('tab', { name: 'Ajustes' }));
-        expect(await screen.findByText('Perfil')).toBeTruthy();
+        expect(await screen.findByText('Cuenta')).toBeTruthy();
 
         await fireEvent.press(screen.getByRole('tab', { name: 'Inicio' }));
         expect(await screen.findByText('Buenos Días')).toBeTruthy();
@@ -311,14 +338,17 @@ describe('RootNavigator', () => {
             screen.getByRole('button', { name: 'Tomar foto' })
         );
 
-        expect(await screen.findByText('Vista Previa')).toBeTruthy();
-        expect(screen.getByText('Análisis')).toBeTruthy();
+        expect(await screen.findByText('Vista previa')).toBeTruthy();
         expect(
-            screen.getByRole('button', {
-                name: 'Subir Desde Galería',
-                disabled: true,
-            })
+            screen.getByRole('button', { name: 'Usar foto' })
         ).toBeTruthy();
+        expect(
+            screen.getByRole('button', { name: 'Repetir' })
+        ).toBeTruthy();
+        // En nativo la galería no está disponible.
+        expect(
+            screen.queryByRole('button', { name: 'Subir desde galería' })
+        ).toBeNull();
 
         await fireEvent.press(
             screen.getByRole('button', { name: 'Regresar' })
@@ -336,13 +366,14 @@ describe('RootNavigator', () => {
 
         await fireEvent.press(
             screen.getByRole('button', {
-                name: 'Ir al historial de diagnósticos',
+                name: 'Historial de diagnósticos',
             })
         );
 
         expect(await screen.findByText('Diagnósticos')).toBeTruthy();
         expect(screen.getByText('Roya Del Café')).toBeTruthy();
         expect(screen.getByText('Maíz Amarillo')).toBeTruthy();
+        expect(screen.getByText('Respondida')).toBeTruthy();
     });
 
     it('muestra el login cuando no hay sesión', async () => {

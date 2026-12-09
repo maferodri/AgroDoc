@@ -8,7 +8,6 @@ import { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Text, useTheme } from '@agrodoc/ui';
 import { diagnosisImageUrl, useDiagnosis } from '@agrodoc/features';
-import { FadeView } from '../../components/FadeView/FadeView';
 import { DiagnosisDetail } from '../../components/DiagnosisDetail';
 import { FarmerConsultation } from '../../components/FarmerConsultation';
 import { SendToAgronomist } from '../../components/SendToAgronomist';
@@ -41,53 +40,44 @@ export default function DiagnosisDetailScreen({ diagnosisId, onBack }) {
                     label: 'Regresar',
                     onPress: onBack,
                 }}
-                rightActions={[
-                    {
-                        icon: 'bell',
-                        label: 'Notificaciones',
-                        disabled: true,
-                    },
-                ]}
             />
 
-            <FadeView>
-                <ScrollView contentContainerStyle={styles.content}>
-                    <Text variant="subtitle" color="primary">
-                        Detalle Del Diagnóstico
+            <ScrollView contentContainerStyle={styles.content}>
+                <Text variant="subtitle" color="primary">
+                    Detalle Del Diagnóstico
+                </Text>
+
+                {diagnosisQuery.isLoading ? (
+                    <Text color="notselected">Cargando diagnóstico…</Text>
+                ) : null}
+
+                {diagnosisQuery.isError ? (
+                    <Text color="danger">
+                        No se pudo cargar el diagnóstico.
                     </Text>
+                ) : null}
 
-                    {diagnosisQuery.isLoading ? (
-                        <Text color="notselected">Cargando diagnóstico…</Text>
-                    ) : null}
-
-                    {diagnosisQuery.isError ? (
-                        <Text color="danger">
-                            No se pudo cargar el diagnóstico.
-                        </Text>
-                    ) : null}
-
-                    {diagnosis ? (
-                        <DiagnosisDetail
-                            diagnosis={diagnosis}
-                            photo={{ uri: diagnosisImageUrl(diagnosis.image_path) }}
-                            action={
-                                diagnosis.consultation_id ? (
-                                    <FarmerConsultation
-                                        consultationId={diagnosis.consultation_id}
-                                    />
-                                ) : (
-                                    <SendToAgronomist
-                                        diagnosis={diagnosis}
-                                        onSent={(consultation) =>
-                                            setConsultationId(consultation.id)
-                                        }
-                                    />
-                                )
-                            }
-                        />
-                    ) : null}
-                </ScrollView>
-            </FadeView>
+                {diagnosis ? (
+                    <DiagnosisDetail
+                        diagnosis={diagnosis}
+                        photo={{ uri: diagnosisImageUrl(diagnosis.image_path) }}
+                        action={
+                            diagnosis.consultation_id ? (
+                                <FarmerConsultation
+                                    consultationId={diagnosis.consultation_id}
+                                />
+                            ) : (
+                                <SendToAgronomist
+                                    diagnosis={diagnosis}
+                                    onSent={(consultation) =>
+                                        setConsultationId(consultation.id)
+                                    }
+                                />
+                            )
+                        }
+                    />
+                ) : null}
+            </ScrollView>
         </View>
     );
 }

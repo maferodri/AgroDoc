@@ -4,7 +4,7 @@
  * eliminar un cultivo). No conoce la API ni el store: todo entra por props.
  */
 import { useMemo } from 'react';
-import { Modal, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Button } from '../../atoms/Button/Button';
 import { Text } from '../../atoms/Text/Text';
 import { useTheme } from '../../theme/useTheme';
@@ -18,6 +18,7 @@ import { getStyles } from './ConfirmDialog.styles';
  * @param {string} [cancelLabel] Texto del botón de cancelación.
  * @param {boolean} [destructive] Pinta la confirmación como acción peligrosa.
  * @param {boolean} [loading] Deshabilita las acciones mientras se ejecuta.
+ * @param {string} [error] Motivo del fallo de la acción, si lo hubo.
  * @param {() => void} onConfirm Confirma la acción.
  * @param {() => void} onCancel Cierra sin ejecutar.
  */
@@ -29,6 +30,7 @@ export function ConfirmDialog({
     cancelLabel = 'Cancelar',
     destructive = false,
     loading = false,
+    error,
     onConfirm,
     onCancel,
 }) {
@@ -43,6 +45,14 @@ export function ConfirmDialog({
             onRequestClose={onCancel}
         >
             <View style={styles.backdrop}>
+                {/* Tocar fuera cancela; el panel queda por encima. */}
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Cerrar"
+                    style={StyleSheet.absoluteFill}
+                    disabled={loading}
+                    onPress={onCancel}
+                />
                 <View
                     testID="confirm-dialog"
                     accessibilityRole="alert"
@@ -52,6 +62,12 @@ export function ConfirmDialog({
                     <Text style={styles.title}>{title}</Text>
                     {message ? (
                         <Text style={styles.message}>{message}</Text>
+                    ) : null}
+
+                    {error ? (
+                        <Text style={styles.error} role="alert">
+                            {error}
+                        </Text>
                     ) : null}
 
                     <View style={styles.actions}>

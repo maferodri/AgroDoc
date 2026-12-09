@@ -11,7 +11,7 @@ export const getStyles = ({ colors, spacing, radius, shadow, typography }) =>
             alignItems: 'center',
             justifyContent: 'center',
             padding: spacing.lg,
-            backgroundColor: 'rgba(7, 59, 58, 0.45)',
+            backgroundColor: colors.overlay,
         },
         card: {
             width: '100%',
@@ -30,6 +30,10 @@ export const getStyles = ({ colors, spacing, radius, shadow, typography }) =>
         message: {
             fontSize: typography.body.fontSize,
             color: colors.notselected,
+        },
+        error: {
+            fontSize: typography.body.fontSize,
+            color: colors.danger,
         },
         actions: {
             flexDirection: 'row',

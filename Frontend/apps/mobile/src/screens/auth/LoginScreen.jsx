@@ -15,7 +15,6 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { useLoginForm } from '@agrodoc/features';
 import { LOGIN_BACKGROUND, LoginForm, Text, useTheme } from '@agrodoc/ui';
-import { FadeView } from '../../components/FadeView/FadeView';
 import { getStyles } from './LoginScreen.styles';
 
 /**
@@ -34,49 +33,47 @@ export default function LoginScreen({ onRegister, onForgotPassword }) {
         useLoginForm();
 
     return (
-        <FadeView>
-            <ImageBackground
-                source={LOGIN_BACKGROUND}
-                style={styles.root}
-                resizeMode="cover"
-                accessible={false}
+        <ImageBackground
+            source={LOGIN_BACKGROUND}
+            style={styles.root}
+            resizeMode="cover"
+            accessible={false}
+        >
+            <StatusBar style="light" />
+            <KeyboardAvoidingView
+                style={styles.keyboard}
+                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
             >
-                <StatusBar style="light" />
-                <KeyboardAvoidingView
-                    style={styles.keyboard}
-                    behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                <ScrollView
+                    contentContainerStyle={styles.scroll}
+                    keyboardShouldPersistTaps="handled"
+                    showsVerticalScrollIndicator={false}
                 >
-                    <ScrollView
-                        contentContainerStyle={styles.scroll}
-                        keyboardShouldPersistTaps="handled"
-                        showsVerticalScrollIndicator={false}
-                    >
-                        <View style={[styles.sheet, { marginTop: sheetTop }]}>
-                            <LoginForm
-                                variant="mobile"
-                                email={email}
-                                password={password}
-                                onChangeEmail={setEmail}
-                                onChangePassword={setPassword}
-                                onSubmit={submit}
-                                emailError={errors.email}
-                                passwordError={errors.password}
-                                error={error}
-                                loading={loading}
-                                showFooter={false}
-                                onForgotPassword={onForgotPassword}
-                                onRegister={onRegister}
-                            />
+                    <View style={[styles.sheet, { marginTop: sheetTop }]}>
+                        <LoginForm
+                            variant="mobile"
+                            email={email}
+                            password={password}
+                            onChangeEmail={setEmail}
+                            onChangePassword={setPassword}
+                            onSubmit={submit}
+                            emailError={errors.email}
+                            passwordError={errors.password}
+                            error={error}
+                            loading={loading}
+                            showFooter={false}
+                            onForgotPassword={onForgotPassword}
+                            onRegister={onRegister}
+                        />
 
-                            <View style={styles.footer}>
-                                <Text variant="caption" color="notselected" align="center">
-                                    {`© ${new Date().getFullYear()} AGRODOC TECHNICAL SYSTEMS`}
-                                </Text>
-                            </View>
+                        <View style={styles.footer}>
+                            <Text variant="caption" color="notselected" align="center">
+                                {`© ${new Date().getFullYear()} AGRODOC TECHNICAL SYSTEMS`}
+                            </Text>
                         </View>
-                    </ScrollView>
-                </KeyboardAvoidingView>
-            </ImageBackground>
-        </FadeView>
+                    </View>
+                </ScrollView>
+            </KeyboardAvoidingView>
+        </ImageBackground>
     );
 }

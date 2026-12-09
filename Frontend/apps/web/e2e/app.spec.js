@@ -391,3 +391,54 @@ test('la landing pública presenta AgroDoc y lleva al login', async ({ page }) =
 
     await expect(page).toHaveURL(/\/login$/);
 });
+
+test.describe('pantallas pequeñas', () => {
+    // Altura reducida: el formulario no cabe y debe desplazarse por dentro.
+    test.use({ viewport: { width: 1024, height: 560 } });
+
+    const forms = [
+        {
+            path: '/agricultor/cultivos/nuevo',
+            save: 'Guardar Cultivo',
+            field: 'Ej. Lote Norte 05',
+        },
+        {
+            path: '/agricultor/cultivos/88888888-8888-4888-8888-888888888888/editar',
+            save: 'Guardar Cambios',
+            field: 'Ej. Floración',
+        },
+    ];
+
+    for (const form of forms) {
+        test(`mantiene visible «${form.save}» mientras se desplaza`, async ({
+            page,
+        }) => {
+            await seedSession(page, users.farmer);
+            await page.goto(form.path);
+
+            const save = page.getByRole('button', { name: form.save });
+            await expect(save).toBeVisible();
+
+            const before = await save.boundingBox();
+            expect(before).not.toBeNull();
+            expect(before.y).toBeGreaterThanOrEqual(0);
+            expect(before.y + before.height).toBeLessThanOrEqual(560);
+
+            const field = page.getByPlaceholder(form.field);
+            const fieldBefore = await field.boundingBox();
+
+            // Desplaza el cuerpo central; el pie de acciones no debe moverse.
+            await page.mouse.move(520, 300);
+            await page.mouse.wheel(0, 900);
+
+            await expect(save).toBeVisible();
+            const after = await save.boundingBox();
+            expect(after.y).toBeGreaterThanOrEqual(0);
+            expect(after.y + after.height).toBeLessThanOrEqual(560);
+            expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(1);
+
+            const fieldAfter = await field.boundingBox();
+            expect(fieldAfter.y).toBeLessThan(fieldBefore.y);
+        });
+    }
+});
