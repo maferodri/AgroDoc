@@ -17,6 +17,8 @@ export const ROUTES = {
     farmerHistory: '/agricultor/historial',
     agronomistLobby: '/agronomo',
     agronomistInbox: '/agronomo/bandeja',
+    agronomistHistory: '/agronomo/historial',
+    agronomistProfile: '/agronomo/perfil',
     adminLobby: '/admin',
     adminDashboard: '/admin/dashboard',
     adminUsers: '/admin/users',

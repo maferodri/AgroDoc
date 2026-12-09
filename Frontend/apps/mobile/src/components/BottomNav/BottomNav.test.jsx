@@ -38,4 +38,27 @@ describe('BottomNav', () => {
             screen.getByRole('button', { name: 'Fotografía', disabled: true })
         ).toBeTruthy();
     });
+
+    it('muestra solo las secciones recibidas y oculta la cámara', async () => {
+        await renderWithTheme(
+            <BottomNav
+                showCapture={false}
+                activeKey="history"
+                items={[
+                    { key: 'inbox', icon: 'chat', label: 'Consultas' },
+                    { key: 'history', icon: 'history', label: 'Historial' },
+                ]}
+            />
+        );
+
+        expect(
+            screen.getByRole('tab', { name: 'Consultas', disabled: false })
+        ).toBeTruthy();
+        expect(
+            screen.getByRole('tab', { name: 'Historial', selected: true })
+        ).toBeTruthy();
+        expect(
+            screen.queryByRole('button', { name: 'Fotografía' })
+        ).toBeNull();
+    });
 });

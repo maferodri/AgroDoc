@@ -2,41 +2,35 @@
  * Documento: historial de diagnósticos del agricultor (web).
  * La web es de solo seguimiento: lista los diagnósticos guardados y muestra el
  * detalle con la foto, la confianza y los tratamientos. No existe cámara ni
- * captura en este portal.
+ * captura en este portal. El marco (barra lateral y barra superior) lo aporta
+ * `FarmerLayout`.
  */
 import { useMemo } from 'react';
-import { Image, Pressable, ScrollView, View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
     diagnosisPercent,
     formatDiagnosisDate,
     humanizeLabel,
     diagnosisImageUrl,
-    useAuth,
     useConsultationDetail,
     useConsultationMessages,
     useCrops,
     useDiagnosis,
     useDiagnoses,
-    useLogout,
     useSendMessage,
 } from '@agrodoc/features';
 import {
-    Avatar,
     Badge,
     ConfidenceBar,
     Divider,
-    Icon,
     Text,
     useTheme,
 } from '@agrodoc/ui';
 import { FarmerConsultation } from '../../components/FarmerConsultation';
-import { SidebarNav } from '../../components/SidebarNav';
+import { FarmerLayout } from '../../layouts/FarmerLayout';
 import { ROUTES } from '../../router/routes';
 import { getStyles } from './FarmerHistoryPage.styles';
-
-/** Secciones del portal que aún no tienen pantalla. */
-const DISABLED_KEYS = ['queries', 'payments', 'settings', 'premium'];
 
 /** Variante del badge según la prioridad del tratamiento. */
 const PRIORITY_VARIANT = { alta: 'danger', media: 'warning', baja: 'active' };
@@ -119,9 +113,8 @@ function FarmerConsultationPanel({ consultationId }) {
  *
  * @param {object} diagnosis Diagnóstico del contrato `Diagnosis`.
  * @param {(cropId?: string) => string} cropName Nombre del cultivo por id.
- * @param {() => void} onBack Vuelve al historial.
  */
-function DiagnosisDetailView({ diagnosis, cropName, onBack }) {
+function DiagnosisDetailView({ diagnosis, cropName }) {
     const theme = useTheme();
     const styles = useMemo(() => getStyles(theme), [theme]);
     const percent =
@@ -132,25 +125,6 @@ function DiagnosisDetailView({ diagnosis, cropName, onBack }) {
 
     return (
         <View style={styles.detail}>
-            <Pressable
-                onPress={onBack}
-                accessibilityRole="button"
-                accessibilityLabel="Volver al historial"
-                style={({ pressed }) => [
-                    styles.backLink,
-                    pressed && styles.pressed,
-                ]}
-            >
-                <Icon
-                    name="chevronLeft"
-                    size={theme.typography.fontSize.lg}
-                    color={theme.colors.primary}
-                />
-                <Text variant="body" color="primary">
-                    Volver al historial
-                </Text>
-            </Pressable>
-
             <Text variant="title" color="primary">
                 {pestName}
             </Text>
@@ -208,8 +182,6 @@ export default function FarmerHistoryPage() {
     const styles = useMemo(() => getStyles(theme), [theme]);
     const navigate = useNavigate();
     const { id, cropId } = useParams();
-    const { user } = useAuth();
-    const logout = useLogout();
     const cropsQuery = useCrops();
     const diagnosesQuery = useDiagnoses({ cropId });
     const detailQuery = useDiagnosis(id, { enabled: Boolean(id) });
@@ -217,7 +189,7 @@ export default function FarmerHistoryPage() {
     const diagnoses = diagnosesQuery.data ?? [];
     const crop = crops.find((item) => item.id === cropId);
 
-    // Ruta base: historial del cultivo o historial general.
+    // Ruta base del listado: historial del cultivo o historial general.
     const historyPath = cropId
         ? `${ROUTES.farmerCrops}/${cropId}/historial`
         : ROUTES.farmerHistory;
@@ -225,8 +197,11 @@ export default function FarmerHistoryPage() {
     const cropName = (cropId) =>
         crops.find((crop) => crop.id === cropId)?.name ?? 'Cultivo';
 
-    /** Vuelve al listado del historial o al detalle del cultivo. */
-    const goBackFromHistory = () => {
+    /**
+     * Regreso de la barra superior: del diagnóstico al listado de su historial,
+     * del historial filtrado al detalle del cultivo y del general al inicio.
+     */
+    const goBack = () => {
         if (id) {
             navigate(historyPath);
             return;
@@ -234,190 +209,123 @@ export default function FarmerHistoryPage() {
 
         if (cropId) {
             navigate(`${ROUTES.farmerCrops}/${cropId}`);
+            return;
         }
+
+        navigate(ROUTES.farmerLobby);
     };
 
     const selected = id ? detailQuery.data : null;
 
     return (
-        <View style={styles.screen}>
-            <View style={styles.sidebar}>
-                <SidebarNav
-                    activeKey="history"
-                    disabledKeys={DISABLED_KEYS}
-                    onSelect={(key) => {
-                        if (key === 'home') {
-                            navigate(ROUTES.farmerLobby);
-                        }
-
-                        if (key === 'crops') {
-                            navigate(ROUTES.farmerCrops);
-                        }
-                    }}
-                    onLogout={() => logout.mutate()}
-                />
-            </View>
-
-            <ScrollView
-                style={styles.main}
-                contentContainerStyle={styles.content}
-            >
-                <View style={styles.topBar}>
-                    <View style={styles.crumbs}>
-                        {id || cropId ? (
-                            <Pressable
-                                onPress={goBackFromHistory}
-                                accessibilityRole="button"
-                                accessibilityLabel="Regresar"
-                                style={({ pressed }) => [
-                                    styles.iconButton,
-                                    pressed && styles.pressed,
-                                ]}
-                            >
-                                <Icon
-                                    name="chevronLeft"
-                                    size={theme.typography.fontSize.xl}
-                                    color={theme.colors.primary}
-                                />
-                            </Pressable>
-                        ) : null}
-                        <View>
-                            <Text variant="label" color="notselected">
-                                Portal Agricultor
-                            </Text>
-                            <Text variant="title" color="primary">
-                                {id
-                                    ? 'Detalle Del Diagnóstico'
-                                    : cropId
-                                      ? `Diagnósticos · ${crop?.name ?? 'Cultivo'}`
-                                      : 'Historial'}
-                            </Text>
-                        </View>
-                    </View>
-
-                    <View style={styles.account}>
-                        <Pressable
-                            disabled
-                            accessibilityRole="button"
-                            accessibilityLabel="Notificaciones"
-                            accessibilityState={{ disabled: true }}
-                            style={styles.iconButton}
-                        >
-                            <Icon
-                                name="bell"
-                                size={theme.typography.fontSize.lg}
-                                color={theme.colors.notselected}
-                            />
-                        </Pressable>
-                        <Avatar
-                            name={user?.full_name}
-                            size="sm"
-                            variant="ring"
-                            accessibilityLabel={`Avatar de ${user?.full_name ?? 'Agricultor'}`}
-                        />
-                    </View>
+        <FarmerLayout activeKey="history" onBack={goBack}>
+            {!id ? (
+                <View style={styles.heading}>
+                    <Text variant="title" color="primary">
+                        {cropId
+                            ? `Diagnósticos · ${crop?.name ?? 'Cultivo'}`
+                            : 'Historial'}
+                    </Text>
+                    <Text variant="body" color="notselected">
+                        {cropId
+                            ? `Seguimiento de las plagas y enfermedades detectadas en ${crop?.name ?? 'este cultivo'}.`
+                            : 'Revisa el seguimiento de las plagas y enfermedades detectadas en tus cultivos. Para tomar nuevas fotos usa la app móvil de AgroDoc.'}
+                    </Text>
                 </View>
+            ) : null}
 
-                {id ? (
-                    detailQuery.isLoading ? (
-                        <Text color="notselected">Cargando diagnóstico…</Text>
-                    ) : detailQuery.isError ? (
+            {id ? (
+                detailQuery.isLoading ? (
+                    <Text color="notselected">Cargando diagnóstico…</Text>
+                ) : detailQuery.isError ? (
+                    <Text color="danger">
+                        No se pudo cargar el diagnóstico.
+                    </Text>
+                ) : selected ? (
+                    <DiagnosisDetailView
+                        diagnosis={selected}
+                        cropName={cropName}
+                    />
+                ) : null
+            ) : (
+                <>
+                    {diagnosesQuery.isLoading ? (
+                        <Text color="notselected">
+                            Cargando diagnósticos…
+                        </Text>
+                    ) : null}
+
+                    {diagnosesQuery.isError ? (
                         <Text color="danger">
-                            No se pudo cargar el diagnóstico.
+                            No se pudo cargar el historial de diagnósticos.
                         </Text>
-                    ) : selected ? (
-                        <DiagnosisDetailView
-                            diagnosis={selected}
-                            cropName={cropName}
-                            onBack={() => navigate(historyPath)}
-                        />
-                    ) : null
-                ) : (
-                    <>
-                        <Text variant="body" color="notselected">
+                    ) : null}
+
+                    {diagnosesQuery.isSuccess && diagnoses.length === 0 ? (
+                        <Text color="notselected">
                             {cropId
-                                ? `Seguimiento de las plagas y enfermedades detectadas en ${crop?.name ?? 'este cultivo'}.`
-                                : 'Revisa el seguimiento de las plagas y enfermedades detectadas en tus cultivos. Para tomar nuevas fotos usa la app móvil de AgroDoc.'}
+                                ? 'Este cultivo aún no tiene diagnósticos registrados.'
+                                : 'Aún no hay diagnósticos registrados.'}
                         </Text>
+                    ) : null}
 
-                        {diagnosesQuery.isLoading ? (
-                            <Text color="notselected">
-                                Cargando diagnósticos…
-                            </Text>
-                        ) : null}
+                    <View style={styles.list} testID="diagnoses-list">
+                        {diagnoses.map((diagnosis) => {
+                            const pestName =
+                                diagnosis.pest_common_name ||
+                                'Diagnóstico';
 
-                        {diagnosesQuery.isError ? (
-                            <Text color="danger">
-                                No se pudo cargar el historial de diagnósticos.
-                            </Text>
-                        ) : null}
-
-                        {diagnosesQuery.isSuccess && diagnoses.length === 0 ? (
-                            <Text color="notselected">
-                                {cropId
-                                    ? 'Este cultivo aún no tiene diagnósticos registrados.'
-                                    : 'Aún no hay diagnósticos registrados.'}
-                            </Text>
-                        ) : null}
-
-                        <View style={styles.list} testID="diagnoses-list">
-                            {diagnoses.map((diagnosis) => {
-                                const pestName =
-                                    diagnosis.pest_common_name ||
-                                    'Diagnóstico';
-
-                                return (
-                                    <Pressable
-                                        key={diagnosis.id}
-                                        onPress={() =>
-                                            navigate(
-                                                `${historyPath}/${diagnosis.id}`
-                                            )
-                                        }
-                                        accessibilityRole="button"
-                                        accessibilityLabel={`Ver diagnóstico de ${pestName}`}
-                                        style={({ pressed }) => [
-                                            styles.card,
-                                            pressed && styles.pressed,
-                                        ]}
-                                    >
-                                        <View style={styles.cardHeader}>
-                                            <Text
-                                                variant="subtitle"
-                                                color="primary"
-                                                style={styles.flex}
-                                            >
-                                                {pestName}
-                                            </Text>
-                                            <Text
-                                                variant="caption"
-                                                color="notselected"
-                                            >
-                                                {formatDiagnosisDate(
-                                                    diagnosis.created_at
-                                                )}
-                                            </Text>
-                                        </View>
+                            return (
+                                <Pressable
+                                    key={diagnosis.id}
+                                    onPress={() =>
+                                        navigate(
+                                            `${historyPath}/${diagnosis.id}`
+                                        )
+                                    }
+                                    accessibilityRole="button"
+                                    accessibilityLabel={`Ver diagnóstico de ${pestName}`}
+                                    style={({ pressed }) => [
+                                        styles.card,
+                                        pressed && styles.pressed,
+                                    ]}
+                                >
+                                    <View style={styles.cardHeader}>
+                                        <Text
+                                            variant="subtitle"
+                                            color="primary"
+                                            style={styles.flex}
+                                        >
+                                            {pestName}
+                                        </Text>
                                         <Text
                                             variant="caption"
                                             color="notselected"
                                         >
-                                            {cropName(diagnosis.crop_id)}
+                                            {formatDiagnosisDate(
+                                                diagnosis.created_at
+                                            )}
                                         </Text>
-                                        <ConfidenceBar
-                                            value={
-                                                diagnosis.confidence_percent
-                                            }
-                                            label="Confianza"
-                                            showHint={false}
-                                        />
-                                    </Pressable>
-                                );
-                            })}
-                        </View>
-                    </>
-                )}
-            </ScrollView>
-        </View>
+                                    </View>
+                                    <Text
+                                        variant="caption"
+                                        color="notselected"
+                                    >
+                                        {cropName(diagnosis.crop_id)}
+                                    </Text>
+                                    <ConfidenceBar
+                                        value={
+                                            diagnosis.confidence_percent
+                                        }
+                                        label="Confianza"
+                                        showHint={false}
+                                    />
+                                </Pressable>
+                            );
+                        })}
+                    </View>
+                </>
+            )}
+        </FarmerLayout>
     );
 }

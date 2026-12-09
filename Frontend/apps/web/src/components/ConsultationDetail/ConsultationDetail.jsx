@@ -139,8 +139,8 @@ export function ConsultationDetail({
             style={styles.screen}
             contentContainerStyle={styles.content}
         >
-            <View style={styles.toolbar}>
-                {onBack ? (
+            {onBack ? (
+                <View style={styles.toolbar}>
                     <Text
                         variant="link"
                         color="primary"
@@ -149,8 +149,8 @@ export function ConsultationDetail({
                     >
                         ← Volver a la bandeja
                     </Text>
-                ) : null}
-            </View>
+                </View>
+            ) : null}
 
             <View style={styles.header}>
                 <View style={styles.headerText}>

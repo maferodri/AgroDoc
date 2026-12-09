@@ -1,7 +1,8 @@
 /**
  * Documento: barra de navegación inferior del móvil.
- * Cuatro secciones y la acción de fotografía flotando sobre el centro.
- * Solo se usa en la app móvil; por eso vive en la app y no en @agrodoc/ui.
+ * Muestra las secciones del rol; el agricultor añade la acción de fotografía
+ * flotando sobre el centro. Solo se usa en la app móvil; por eso vive en la
+ * app y no en @agrodoc/ui.
  */
 import { useMemo } from 'react';
 import { View } from 'react-native';
@@ -10,7 +11,7 @@ import { NavAction } from '../NavAction/NavAction';
 import { safeAreaBottom } from '../../config/webLayout';
 import { getStyles } from './BottomNav.styles';
 
-/** Secciones visibles solo en móvil. */
+/** Secciones por defecto del portal del agricultor. */
 const NAV_ITEMS = [
     { key: 'home', icon: 'home', label: 'Inicio', disabled: false },
     { key: 'crops', icon: 'leaf', label: 'Cultivos', disabled: false },
@@ -20,12 +21,16 @@ const NAV_ITEMS = [
 
 /**
  * @param {string} [activeKey] Sección seleccionada.
+ * @param {Array<{key: string, icon: string, label: string, disabled?: boolean}>} [items] Secciones de la barra.
+ * @param {boolean} [showCapture] Muestra la acción central de cámara.
  * @param {(key: string) => void} [onSelect] Cambia la sección activa.
  * @param {() => void} [onCapture] Abre la cámara.
  * @param {boolean} [captureDisabled] Bloquea la acción de fotografía.
  */
 export function BottomNav({
     activeKey = 'home',
+    items = NAV_ITEMS,
+    showCapture = true,
     onSelect,
     onCapture,
     captureDisabled = false,
@@ -34,6 +39,8 @@ export function BottomNav({
 }) {
     const theme = useTheme();
     const styles = useMemo(() => getStyles(theme), [theme]);
+    // Con cámara, la mitad izquierda y la derecha dejan libre el centro.
+    const splitAt = Math.ceil(items.length / 2);
 
     const renderItem = (item) => (
         <NavItem
@@ -54,12 +61,14 @@ export function BottomNav({
             {...rest}
             style={[styles.container, { paddingBottom: safeAreaBottom }, style]}
         >
-            {NAV_ITEMS.slice(0, 2).map(renderItem)}
-            <View style={styles.spacer} />
-            {NAV_ITEMS.slice(2).map(renderItem)}
-            <View style={styles.action} pointerEvents="box-none">
-                <NavAction disabled={captureDisabled} onPress={onCapture} />
-            </View>
+            {items.slice(0, splitAt).map(renderItem)}
+            {showCapture ? <View style={styles.spacer} /> : null}
+            {items.slice(splitAt).map(renderItem)}
+            {showCapture ? (
+                <View style={styles.action} pointerEvents="box-none">
+                    <NavAction disabled={captureDisabled} onPress={onCapture} />
+                </View>
+            ) : null}
         </View>
     );
 }

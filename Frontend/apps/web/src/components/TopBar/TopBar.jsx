@@ -10,11 +10,20 @@ import { getStyles } from './TopBar.styles';
 
 /**
  * @param {() => void} [onBack] Acción del botón de regreso; si falta no se dibuja.
+ * @param {() => void} [onProfile] Abre el perfil al tocar el avatar; si falta el avatar no es interactivo.
  * @param {string} [userName] Nombre que produce las iniciales del avatar.
  */
-export function TopBar({ onBack, userName }) {
+export function TopBar({ onBack, onProfile, userName }) {
     const theme = useTheme();
     const styles = useMemo(() => getStyles(theme), [theme]);
+    const avatar = (
+        <Avatar
+            name={userName}
+            size="sm"
+            variant="ring"
+            accessibilityLabel={`Avatar de ${userName ?? 'Agricultor'}`}
+        />
+    );
 
     return (
         <View style={styles.container}>
@@ -53,12 +62,18 @@ export function TopBar({ onBack, userName }) {
                         color={theme.colors.notselected}
                     />
                 </Pressable>
-                <Avatar
-                    name={userName}
-                    size="sm"
-                    variant="ring"
-                    accessibilityLabel={`Avatar de ${userName ?? 'Agricultor'}`}
-                />
+                {onProfile ? (
+                    <Pressable
+                        onPress={onProfile}
+                        accessibilityRole="button"
+                        accessibilityLabel="Mi perfil"
+                        style={({ pressed }) => pressed && styles.pressed}
+                    >
+                        {avatar}
+                    </Pressable>
+                ) : (
+                    avatar
+                )}
             </View>
         </View>
     );

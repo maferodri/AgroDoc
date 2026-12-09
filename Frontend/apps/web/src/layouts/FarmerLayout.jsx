@@ -3,11 +3,11 @@
  * Barra lateral fija y encabezado con regreso, notificaciones y avatar.
  * Cada página del portal entrega su contenido como `children`.
  */
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useNavigate } from 'react-router-dom';
 import { useAuth, useLogout } from '@agrodoc/features';
-import { useTheme } from '@agrodoc/ui';
+import { ConfirmDialog, useTheme } from '@agrodoc/ui';
 import { SidebarNav } from '../components/SidebarNav';
 import { TopBar } from '../components/TopBar';
 import { ROUTES } from '../router/routes';
@@ -27,6 +27,7 @@ export function FarmerLayout({ children, onBack, activeKey = 'crops' }) {
     const navigate = useNavigate();
     const { user } = useAuth();
     const logout = useLogout();
+    const [logoutOpen, setLogoutOpen] = useState(false);
 
     return (
         <View style={styles.screen}>
@@ -40,11 +41,15 @@ export function FarmerLayout({ children, onBack, activeKey = 'crops' }) {
                             navigate(ROUTES.farmerLobby);
                         }
 
+                        if (key === 'crops') {
+                            navigate(ROUTES.farmerCrops);
+                        }
+
                         if (key === 'history') {
                             navigate(ROUTES.farmerHistory);
                         }
                     }}
-                    onLogout={() => logout.mutate()}
+                    onLogout={() => setLogoutOpen(true)}
                 />
             </View>
 
@@ -58,6 +63,22 @@ export function FarmerLayout({ children, onBack, activeKey = 'crops' }) {
                     {children}
                 </ScrollView>
             </View>
+
+            {/* Confirma el cierre de sesión antes de revocar la sesión. */}
+            <ConfirmDialog
+                visible={logoutOpen}
+                title="Cerrar sesión"
+                message="¿Seguro que quieres salir de tu cuenta?"
+                confirmLabel="Cerrar sesión"
+                destructive
+                loading={logout.isPending}
+                onConfirm={() =>
+                    logout.mutate(undefined, {
+                        onSettled: () => setLogoutOpen(false),
+                    })
+                }
+                onCancel={() => setLogoutOpen(false)}
+            />
         </View>
     );
 }

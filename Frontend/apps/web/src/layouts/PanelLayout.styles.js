@@ -21,6 +21,9 @@ export const getStyles = ({ colors, spacing }) =>
             flex: 1,
             backgroundColor: colors.background,
         },
+        scroll: {
+            flex: 1,
+        },
         content: {
             width: '100%',
             maxWidth: 1120,
