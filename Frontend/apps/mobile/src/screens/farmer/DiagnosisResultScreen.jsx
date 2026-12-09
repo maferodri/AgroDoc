@@ -6,7 +6,7 @@
  * permite enviar el caso a un agrónomo manualmente.
  */
 import { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import {
     diagnosisPercent,
     getCropSubtitle,
@@ -24,12 +24,12 @@ import {
 } from '@agrodoc/ui';
 import { requiresAgronomist } from '@agrodoc/utils';
 import { BottomNav } from '../../components/BottomNav';
+import { BottomSheet } from '../../components/BottomSheet';
 import { DiagnosisDetail } from '../../components/DiagnosisDetail';
 import { DiagnosisInfo } from '../../components/DiagnosisInfo';
 import { FarmerConsultation } from '../../components/FarmerConsultation';
 import { SendToAgronomist } from '../../components/SendToAgronomist';
 import { TopBar } from '../../components/TopBar';
-import { safeAreaBottom } from '../../config/webLayout';
 import { getStyles } from './DiagnosisResultScreen.styles';
 
 /**
@@ -214,77 +214,63 @@ export default function DiagnosisResultScreen({
             />
 
             {/* Selector en hoja inferior: evita que el menú se corte. */}
-            <Modal
+            <BottomSheet
                 visible={pickerOpen}
-                transparent
-                animationType="slide"
-                onRequestClose={() => setPickerOpen(false)}
+                onClose={() => setPickerOpen(false)}
+                style={styles.sheet}
+                testID="crop-picker-sheet"
             >
-                <View style={styles.backdrop}>
-                    <View
-                        style={[
-                            styles.sheet,
-                            { paddingBottom: safeAreaBottom + theme.spacing.md },
-                        ]}
-                    >
-                        <Text variant="subtitle" color="primary">
-                            ¿A qué cultivo pertenece?
-                        </Text>
+                <Text variant="subtitle" color="primary">
+                    ¿A qué cultivo pertenece?
+                </Text>
 
-                        <ScrollView style={styles.sheetList}>
-                            {cropsQuery.isLoading ? (
-                                <Text color="notselected">
-                                    Cargando cultivos…
-                                </Text>
-                            ) : null}
+                <ScrollView style={styles.sheetList}>
+                    {cropsQuery.isLoading ? (
+                        <Text color="notselected">Cargando cultivos…</Text>
+                    ) : null}
 
-                            {crops.map((crop) => (
-                                <Pressable
-                                    key={crop.id}
-                                    accessibilityRole="button"
-                                    accessibilityLabel={crop.name}
-                                    onPress={() => {
-                                        setSelectedCropId(crop.id);
-                                        setPickerOpen(false);
-                                    }}
-                                    style={({ pressed }) => [
-                                        styles.option,
-                                        (pressed ||
-                                            selectedCropId === crop.id) &&
-                                            styles.optionSelected,
-                                    ]}
+                    {crops.map((crop) => (
+                        <Pressable
+                            key={crop.id}
+                            accessibilityRole="button"
+                            accessibilityLabel={crop.name}
+                            onPress={() => {
+                                setSelectedCropId(crop.id);
+                                setPickerOpen(false);
+                            }}
+                            style={({ pressed }) => [
+                                styles.option,
+                                (pressed || selectedCropId === crop.id) &&
+                                    styles.optionSelected,
+                            ]}
+                        >
+                            <View style={styles.optionText}>
+                                <Text>{crop.name}</Text>
+                                <Text
+                                    variant="caption"
+                                    color="notselected"
                                 >
-                                    <View style={styles.optionText}>
-                                        <Text>{crop.name}</Text>
-                                        <Text
-                                            variant="caption"
-                                            color="notselected"
-                                        >
-                                            {getCropSubtitle(crop)}
-                                        </Text>
-                                    </View>
-                                    {selectedCropId === crop.id ? (
-                                        <Icon
-                                            name="check"
-                                            size={
-                                                theme.typography.fontSize.base
-                                            }
-                                            color={theme.colors.primary}
-                                        />
-                                    ) : null}
-                                </Pressable>
-                            ))}
-                        </ScrollView>
+                                    {getCropSubtitle(crop)}
+                                </Text>
+                            </View>
+                            {selectedCropId === crop.id ? (
+                                <Icon
+                                    name="check"
+                                    size={theme.typography.fontSize.base}
+                                    color={theme.colors.primary}
+                                />
+                            ) : null}
+                        </Pressable>
+                    ))}
+                </ScrollView>
 
-                        <Button
-                            title="Cancelar"
-                            variant="outline"
-                            fullWidth
-                            onPress={() => setPickerOpen(false)}
-                        />
-                    </View>
-                </View>
-            </Modal>
+                <Button
+                    title="Cancelar"
+                    variant="outline"
+                    fullWidth
+                    onPress={() => setPickerOpen(false)}
+                />
+            </BottomSheet>
         </View>
     );
 }

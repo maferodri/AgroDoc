@@ -5,11 +5,14 @@
  */
 import { StyleSheet } from 'react-native';
 
-export const getStyles = ({ colors, spacing, radius }) =>
+export const getStyles = ({ colors, spacing, radius, shadow }) =>
     StyleSheet.create({
         screen: {
             flex: 1,
-            backgroundColor: colors.surface,
+            backgroundColor: colors.background,
+        },
+        body: {
+            flex: 1,
         },
         content: {
             gap: spacing.lg,
@@ -47,6 +50,9 @@ export const getStyles = ({ colors, spacing, radius }) =>
         logout: {
             padding: spacing.md,
             borderRadius: radius.card,
-            backgroundColor: colors.background,
+            borderWidth: 1,
+            borderColor: colors.borderSoft,
+            backgroundColor: colors.surface,
+            boxShadow: `${shadow.card.offsetX}px ${shadow.card.offsetY}px ${shadow.card.blur}px ${shadow.card.spread}px ${shadow.card.color}`,
         },
     });
