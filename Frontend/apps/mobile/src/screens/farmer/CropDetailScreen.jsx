@@ -28,8 +28,9 @@ const BADGE_BY_STATUS = {
 /**
  * @param {object} crop Cultivo del contrato `GET /crops`.
  * @param {() => void} onBack Vuelve a la lista de cultivos.
+ * @param {() => void} [onOpenHistory] Abre el historial de diagnósticos del lote.
  */
-export default function CropDetailScreen({ crop, onBack }) {
+export default function CropDetailScreen({ crop, onBack, onOpenHistory }) {
     const theme = useTheme();
     const styles = useMemo(() => getStyles(theme), [theme]);
     const cropTypes = useCropTypes();
@@ -100,13 +101,13 @@ export default function CropDetailScreen({ crop, onBack }) {
                     ))}
                 </View>
 
-                {/* Edición y recomendaciones llegan en próximas épicas. */}
+                {/* Edición llega en una próxima épica; el historial ya es navegable. */}
                 <Button title="Editar Información" disabled fullWidth />
                 <Button
-                    title="Recomendaciones"
+                    title="Historial de diagnósticos"
                     variant="outline"
-                    disabled
                     fullWidth
+                    onPress={onOpenHistory}
                 />
             </ScrollView>
         </View>

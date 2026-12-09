@@ -8,6 +8,7 @@ import { useMemo } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useAuth, useCurrentUser, LogoutButton } from '@agrodoc/features';
 import { Avatar, Divider, Text, useTheme } from '@agrodoc/ui';
+import { BottomNav } from '../../components/BottomNav';
 import { FadeView } from '../../components/FadeView/FadeView';
 import { TopBar } from '../../components/TopBar';
 import { getStyles } from './ProfileScreen.styles';
@@ -21,8 +22,10 @@ const ROLE_LABELS = {
 
 /**
  * @param {() => void} onBack Vuelve al inicio.
+ * @param {(key: string) => void} [onNavigate] Cambia de sección desde la barra inferior.
+ * @param {() => void} [onCapture] Abre la cámara.
  */
-export default function ProfileScreen({ onBack }) {
+export default function ProfileScreen({ onBack, onNavigate, onCapture }) {
     const theme = useTheme();
     const styles = useMemo(() => getStyles(theme), [theme]);
     const { user } = useAuth();
@@ -80,6 +83,12 @@ export default function ProfileScreen({ onBack }) {
                     <LogoutButton label="Cerrar sesión" variant="danger" />
                 </ScrollView>
             </FadeView>
+
+            <BottomNav
+                activeKey="settings"
+                onSelect={onNavigate}
+                onCapture={onCapture}
+            />
         </View>
     );
 }

@@ -25,13 +25,7 @@ import { ROUTES } from '../../router/routes';
 import { getStyles } from './CropsPage.styles';
 
 /** Secciones del portal que aún no tienen pantalla. */
-const DISABLED_KEYS = [
-    'history',
-    'queries',
-    'payments',
-    'settings',
-    'premium',
-];
+const DISABLED_KEYS = ['queries', 'payments', 'settings', 'premium'];
 
 export default function CropsPage() {
     const theme = useTheme();
@@ -51,6 +45,10 @@ export default function CropsPage() {
                     onSelect={(key) => {
                         if (key === 'home') {
                             navigate(ROUTES.farmerLobby);
+                        }
+
+                        if (key === 'history') {
+                            navigate(ROUTES.farmerHistory);
                         }
                     }}
                     onLogout={() => logout.mutate()}

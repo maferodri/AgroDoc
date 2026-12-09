@@ -55,20 +55,36 @@ export {
 } from './crops/utils/cropUtils.js';
 export {
     createConsultationSchema,
+    diagnosisListItemSchema,
+    diagnosisListSchema,
+    diagnosisRecordSchema,
     diagnosisRequestSchema,
     diagnosisSchema as diagnosisResultSchema,
+    diagnosisTreatmentSchema,
     predictionSchema,
+    topKEntrySchema,
 } from './diagnosis/schemas/diagnosisSchemas.js';
 export {
     analyzeDiagnosis,
     createConsultation,
+    createDiagnosis,
+    getDiagnosis,
+    listDiagnoses,
     predictImage,
 } from './diagnosis/api/diagnosisApi.js';
 export {
     useAnalyzeDiagnosis,
     useCreateConsultation,
+    useCreateDiagnosis,
+    useDiagnoses,
+    useDiagnosis,
     usePredictImage,
 } from './diagnosis/hooks/useDiagnosis.js';
+export {
+    diagnosisImageUrl,
+    diagnosisPercent,
+    formatDiagnosisDate,
+} from './diagnosis/utils/diagnosisUtils.js';
 export { DiagnosisResult } from './diagnosis/components/DiagnosisResult.jsx';
 // Consultas del agrónomo (bandeja, detalle, historial y conversación).
 export {

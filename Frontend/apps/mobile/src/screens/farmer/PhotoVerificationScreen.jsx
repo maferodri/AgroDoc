@@ -2,11 +2,11 @@
  * Documento: verificación de la foto (móvil).
  * Se abre después de capturar una imagen. Muestra el encabezado con regreso,
  * el organismo de verificación y la barra de navegación inferior. Al continuar
- * envía la foto a `/detection/predict` y muestra el progreso en un modal.
+ * clasifica la foto con `/detection/predict` (sin guardar) y muestra el progreso
+ * en un modal; el cultivo se elige después, en la pantalla de resultado.
  */
 import { useMemo, useState } from 'react';
 import { Alert, Platform, View } from 'react-native';
-import { File } from 'expo-file-system';
 import { usePredictImage } from '@agrodoc/features';
 import { useTheme } from '@agrodoc/ui';
 import { validatePhotoFile } from '@agrodoc/utils';
@@ -15,37 +15,16 @@ import { BottomNav } from '../../components/BottomNav';
 import { PhotoVerification } from '../../components/PhotoVerification';
 import { TopBar } from '../../components/TopBar';
 import { pickGalleryPhoto } from '../../config/gallery';
+import { toPhotoPart } from '../../config/photoPart';
 import { getStyles } from './PhotoVerificationScreen.styles';
 
 /**
- * Convierte la foto en una parte válida para `FormData`.
- * En web la cámara entrega un data URL; en nativo, un archivo local. El
- * `File` de `expo-file-system` es lo recomendado para `expo/fetch`, con un
- * fallback a `Blob` si el módulo nativo no está disponible en el build.
- */
-async function toPhotoPart(photo) {
-    // En web la galería ya entrega un Blob redimensionado a JPEG.
-    if (photo?.blob) {
-        return photo.blob;
-    }
-
-    if (Platform.OS !== 'web') {
-        try {
-            return new File(photo.uri);
-        } catch {
-            // Fallback cuando `expo-file-system` no está en el binario actual.
-        }
-    }
-
-    return (await fetch(photo.uri)).blob();
-}
-
-/**
  * @param {object} photo Fuente de la imagen capturada.
- * @param {() => void} onBack Vuelve al inicio.
- * @param {() => void} onRetake Vuelve a la cámara.
+ * @param {() => void} onBack Vuelve a la pantalla anterior.
+ * @param {() => void} [onRetake] Vuelve a la cámara.
  * @param {(photo: object) => void} [onReplace] Reemplaza la foto con otra de la galería.
- * @param {(prediction: object) => void} [onAnalyzed] Abre el resultado.
+ * @param {(prediction: object, image: File|Blob) => void} [onAnalyzed] Abre el resultado.
+ * @param {(key: string) => void} [onNavigate] Cambia de sección desde la barra inferior.
  */
 export default function PhotoVerificationScreen({
     photo,
@@ -53,14 +32,16 @@ export default function PhotoVerificationScreen({
     onRetake,
     onReplace,
     onAnalyzed,
+    onNavigate,
 }) {
     const theme = useTheme();
     const styles = useMemo(() => getStyles(theme), [theme]);
     const predict = usePredictImage();
     const [analysisStatus, setAnalysisStatus] = useState(null);
     const [prediction, setPrediction] = useState(null);
+    const [photoPart, setPhotoPart] = useState(null);
 
-    // Envía la foto y refleja el resultado en el modal de estado.
+    // Clasifica la foto y refleja el resultado en el modal de estado.
     const handleContinue = async () => {
         try {
             const file = await toPhotoPart(photo);
@@ -71,6 +52,8 @@ export default function PhotoVerificationScreen({
                 return;
             }
 
+            // Se reutiliza al guardar en `POST /diagnoses`, sin releer la foto.
+            setPhotoPart(file);
             setAnalysisStatus('loading');
             predict.mutate(
                 { file },
@@ -94,14 +77,14 @@ export default function PhotoVerificationScreen({
         }
     };
 
-    // Cierra el modal y pasa la predicción a la pantalla de resultados.
+    // Cierra el modal y pasa la predicción y la foto a la pantalla de resultados.
     const handleResult = () => {
-        if (!prediction) {
+        if (!prediction || !photoPart) {
             return;
         }
 
         setAnalysisStatus(null);
-        onAnalyzed?.(prediction);
+        onAnalyzed?.(prediction, photoPart);
     };
 
     // Solo web: abre el selector de archivos y reemplaza la foto actual.
@@ -135,7 +118,11 @@ export default function PhotoVerificationScreen({
                 />
             </View>
 
-            <BottomNav activeKey="home" onCapture={onRetake} />
+            <BottomNav
+                activeKey="home"
+                onSelect={onNavigate}
+                onCapture={onRetake}
+            />
 
             <AnalysisModal
                 visible={analysisStatus !== null}

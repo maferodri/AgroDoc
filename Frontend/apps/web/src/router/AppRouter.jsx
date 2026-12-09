@@ -13,6 +13,7 @@ import SubscriptionsPage from '../pages/admin/SubscriptionsPage';
 import UsersPage from '../pages/admin/UsersPage';
 import AgronomistLobby from '../pages/agronomist/AgronomistLobby';
 import CropsPage from '../pages/farmer/CropsPage';
+import FarmerHistoryPage from '../pages/farmer/FarmerHistoryPage';
 import FarmerLobby from '../pages/farmer/FarmerLobby';
 import Landing from '../pages/landing/Landing';
 import Playground from '../pages/Playground';
@@ -86,6 +87,22 @@ export default function AppRouter() {
                 element={
                     <ProtectedRoute roles={['farmer']}>
                         <CropsPage />
+                    </ProtectedRoute>
+                }
+            />
+            <Route
+                path={ROUTES.farmerHistory}
+                element={
+                    <ProtectedRoute roles={['farmer']}>
+                        <FarmerHistoryPage />
+                    </ProtectedRoute>
+                }
+            />
+            <Route
+                path={`${ROUTES.farmerHistory}/:id`}
+                element={
+                    <ProtectedRoute roles={['farmer']}>
+                        <FarmerHistoryPage />
                     </ProtectedRoute>
                 }
             />

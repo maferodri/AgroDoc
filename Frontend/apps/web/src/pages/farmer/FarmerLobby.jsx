@@ -13,13 +13,7 @@ import { SidebarNav } from '../../components/SidebarNav';
 import { ROUTES } from '../../router/routes';
 
 /** Secciones y acciones que todavía no tienen pantalla en la web. */
-const DISABLED_KEYS = [
-    'history',
-    'queries',
-    'payments',
-    'settings',
-    'premium',
-];
+const DISABLED_KEYS = ['queries', 'payments', 'settings', 'premium'];
 
 export default function FarmerLobby() {
     const theme = useTheme();
@@ -59,6 +53,10 @@ export default function FarmerLobby() {
                     onSelect={(key) => {
                         if (key === 'crops') {
                             navigate(ROUTES.farmerCrops);
+                        }
+
+                        if (key === 'history') {
+                            navigate(ROUTES.farmerHistory);
                         }
                     }}
                     onLogout={() => logout.mutate()}
