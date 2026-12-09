@@ -49,7 +49,7 @@ export default function Login() {
                     size={theme.typography.fontSize.lg}
                     color={theme.colors.primary}
                 />
-                <Text variant="link" color="primary">
+                <Text variant="label" color="primary">
                     Volver al inicio
                 </Text>
             </Pressable>
