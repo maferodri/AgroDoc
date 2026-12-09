@@ -4,7 +4,7 @@
  * detalle con la foto, la confianza y los tratamientos. No existe cámara ni
  * captura en este portal.
  */
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, View } from 'react-native';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
@@ -25,6 +25,7 @@ import {
     Avatar,
     Badge,
     ConfidenceBar,
+    ConfirmDialog,
     Divider,
     Icon,
     Text,
@@ -210,6 +211,7 @@ export default function FarmerHistoryPage() {
     const { id, cropId } = useParams();
     const { user } = useAuth();
     const logout = useLogout();
+    const [logoutOpen, setLogoutOpen] = useState(false);
     const cropsQuery = useCrops();
     const diagnosesQuery = useDiagnoses({ cropId });
     const detailQuery = useDiagnosis(id, { enabled: Boolean(id) });
@@ -254,7 +256,7 @@ export default function FarmerHistoryPage() {
                             navigate(ROUTES.farmerCrops);
                         }
                     }}
-                    onLogout={() => logout.mutate()}
+                    onLogout={() => setLogoutOpen(true)}
                 />
             </View>
 
@@ -418,6 +420,22 @@ export default function FarmerHistoryPage() {
                     </>
                 )}
             </ScrollView>
+
+            {/* Confirma el cierre de sesión antes de revocar la sesión. */}
+            <ConfirmDialog
+                visible={logoutOpen}
+                title="Cerrar sesión"
+                message="¿Seguro que quieres salir de tu cuenta?"
+                confirmLabel="Cerrar sesión"
+                destructive
+                loading={logout.isPending}
+                onConfirm={() =>
+                    logout.mutate(undefined, {
+                        onSettled: () => setLogoutOpen(false),
+                    })
+                }
+                onCancel={() => setLogoutOpen(false)}
+            />
         </View>
     );
 }

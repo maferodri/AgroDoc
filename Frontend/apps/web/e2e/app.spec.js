@@ -38,6 +38,8 @@ test('un agricultor en /admin es redirigido a su ruta', async ({ page }) => {
 
     await expect(page).toHaveURL(/\/agricultor$/);
     await expect(page.getByText('Buenos Días')).toBeVisible();
+    await expect(page.getByText('Resumen Reciente')).toBeVisible();
+    await expect(page.getByText('Consejo del Día')).toBeVisible();
     await expect(page.getByText('Panel de control')).toHaveCount(0);
 });
 
