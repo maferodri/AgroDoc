@@ -215,6 +215,7 @@ Reglas de escritura:
 - **Ubicación web** → `navigator.geolocation` solo funciona en `localhost` o HTTPS; en una IP de LAN por HTTP el navegador lo bloquea. `apps/mobile/src/config/location.web.js` muestra el motivo en pantalla y `src/config/location.js` usa expo-location en nativo.
 - **Fotos de diagnóstico en el build web del móvil** → las imágenes se sirven en `/media/...` (fuera de `/api/v1`); `apps/mobile/nginx.conf` debe proxear también `/media/` al API o el historial mostrará imágenes rotas.
 - **Código de recuperación de un solo uso** → `/auth/password-reset/verify` marca el código como verificado. Si el `confirm` falla por red, reutilizar el `reset_token` guardado; volver a verificar el mismo código responde `invalid_reset_code` y obliga a reenviar uno nuevo.
+- **Tarjetas de auth más altas que el viewport** → en web, la raíz de la página debe usar `flexGrow: 1` (no `flex: 1`) y centrar la tarjeta con `marginVertical: 'auto'`; con alto fijo en `100vh` y `justifyContent: 'center'` la tarjeta se recorta por arriba y no se puede desplazar.
 
 <!-- BEGIN:turborepo-agent-rules -->
 

@@ -158,7 +158,8 @@ export function RegisterForm({
                     returnKeyType="next"
                 />
 
-                {/* Las contraseñas se apilan y un checklist en vivo muestra los requisitos. */}
+                {/* Las contraseñas se apilan y un checklist en vivo muestra los requisitos
+                    en cuanto el usuario empieza a escribir, no antes. */}
                 <PasswordInput
                     label="Contraseña"
                     placeholder="••••••••"
@@ -169,7 +170,7 @@ export function RegisterForm({
                     textContentType="newPassword"
                     returnKeyType="next"
                 />
-                <PasswordChecklist password={password} />
+                {password ? <PasswordChecklist password={password} /> : null}
                 <PasswordInput
                     label="Confirmar Contraseña"
                     placeholder="••••••••"

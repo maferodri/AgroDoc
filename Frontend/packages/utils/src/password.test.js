@@ -20,4 +20,10 @@ describe('getPasswordChecks', () => {
         );
         expect(checks.find((check) => check.key === 'symbol')?.met).toBe(false);
     });
+
+    it('acepta el guion bajo como símbolo, igual que el backend', () => {
+        const checks = getPasswordChecks('AgroDoc123_');
+
+        expect(checks.every((check) => check.met)).toBe(true);
+    });
 });
