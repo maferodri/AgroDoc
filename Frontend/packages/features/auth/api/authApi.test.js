@@ -51,7 +51,7 @@ describe('authApi con MSW', () => {
         const session = await registerUser({
             full_name: 'Nuevo Agricultor',
             email: 'nuevo@agrodoc.com',
-            password: 'AgroDoc123',
+            password: 'AgroDoc123!',
         });
 
         expect(session.user.email).toBe('nuevo@agrodoc.com');
@@ -63,7 +63,7 @@ describe('authApi con MSW', () => {
             registerUser({
                 full_name: 'Duplicado',
                 email: 'admin@agrodoc.com',
-                password: 'AgroDoc123',
+                password: 'AgroDoc123!',
             })
         ).rejects.toMatchObject({ status: 409, isConflict: true });
     });
@@ -98,7 +98,7 @@ describe('authApi con MSW', () => {
     it('cambia la contraseña con el reset_token', async () => {
         const response = await confirmPasswordReset({
             reset_token: 'reset.agricultor@agrodoc.com',
-            new_password: 'NuevaClave123',
+            new_password: 'NuevaClave123!',
         });
 
         expect(response.message).toBe('Contraseña actualizada.');
