@@ -9,6 +9,7 @@ import { View } from 'react-native';
 import { useLogout } from '@agrodoc/features';
 import { ConfirmDialog, useTheme } from '@agrodoc/ui';
 import { BottomNav } from '../../components/BottomNav';
+import { FadeView } from '../../components/FadeView/FadeView';
 import { TopBar } from '../../components/TopBar';
 import {
     subscribeToNotificationTaps,
@@ -52,7 +53,13 @@ export default function AgronomistNavigator() {
     const handleBack = useCallback(() => setSelectedId(null), []);
 
     if (selectedId) {
-        return <ConsultDetailScreen id={selectedId} onBack={handleBack} />;
+        return (
+            <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
+                <FadeView key={selectedId}>
+                    <ConsultDetailScreen id={selectedId} onBack={handleBack} />
+                </FadeView>
+            </View>
+        );
     }
 
     const isProfile = view === 'profile';
@@ -87,7 +94,7 @@ export default function AgronomistNavigator() {
                 ]}
             />
 
-            <View style={styles.body}>
+            <FadeView key={view} style={styles.body}>
                 {isProfile ? (
                     <ProfileScreen />
                 ) : view === 'history' ? (
@@ -95,7 +102,7 @@ export default function AgronomistNavigator() {
                 ) : (
                     <InboxScreen onSelect={setSelectedId} />
                 )}
-            </View>
+            </FadeView>
 
             <BottomNav
                 activeKey={view}

@@ -8,7 +8,7 @@ export const getStyles = ({ colors, spacing }) =>
     StyleSheet.create({
         screen: {
             flex: 1,
-            backgroundColor: colors.surface,
+            backgroundColor: colors.background,
         },
         content: {
             flex: 1,

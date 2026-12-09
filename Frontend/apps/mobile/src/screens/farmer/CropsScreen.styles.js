@@ -19,7 +19,7 @@ export const getStyles = ({ colors, spacing, radius, size, shadow }) =>
             marginTop: spacing.xs,
             padding: spacing.md,
             borderRadius: radius.card,
-            backgroundColor: colors.successSoft,
+            backgroundColor: colors.earthSoft,
         },
         pressed: {
             opacity: 0.85,
@@ -35,6 +35,6 @@ export const getStyles = ({ colors, spacing, radius, size, shadow }) =>
             justifyContent: 'center',
             borderRadius: radius.full,
             backgroundColor: colors.primary,
-            boxShadow: `${shadow.md.offsetX}px ${shadow.md.offsetY}px ${shadow.md.blur}px ${shadow.md.spread}px ${shadow.md.color}`,
+            boxShadow: `${shadow.raised.offsetX}px ${shadow.raised.offsetY}px ${shadow.raised.blur}px ${shadow.raised.spread}px ${shadow.raised.color}`,
         },
     });

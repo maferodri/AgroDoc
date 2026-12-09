@@ -4,27 +4,27 @@
             "value": {
                 "offsetX": "0",
                 "offsetY": "1",
-                "blur": "2",
+                "blur": "3",
                 "spread": "0",
-                "color": "#00000012"
+                "color": "#0B2E2414"
             }
         },
         "md": {
             "value": {
                 "offsetX": "0",
-                "offsetY": "4",
-                "blur": "8",
+                "offsetY": "6",
+                "blur": "14",
                 "spread": "0",
-                "color": "#00000024"
+                "color": "#0B2E241F"
             }
         },
         "lg": {
             "value": {
                 "offsetX": "0",
-                "offsetY": "12",
-                "blur": "16",
+                "offsetY": "16",
+                "blur": "32",
                 "spread": "0",
-                "color": "#00000024"
+                "color": "#07231B33"
             }
         }
     }

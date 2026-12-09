@@ -4,11 +4,11 @@
  */
 import { StyleSheet } from 'react-native';
 
-export const getStyles = ({ colors, spacing, radius, typography }) =>
+export const getStyles = ({ colors, spacing, radius, typography, shadow }) =>
     StyleSheet.create({
         screen: {
             flex: 1,
-            backgroundColor: colors.surface,
+            backgroundColor: colors.background,
         },
         content: {
             gap: spacing.md,
@@ -26,6 +26,7 @@ export const getStyles = ({ colors, spacing, radius, typography }) =>
             height: 300,
             borderRadius: radius.card,
             overflow: 'hidden',
+            boxShadow: `${shadow.raised.offsetX}px ${shadow.raised.offsetY}px ${shadow.raised.blur}px ${shadow.raised.spread}px ${shadow.raised.color}`,
         },
         field: {
             gap: spacing.xs,
@@ -38,7 +39,7 @@ export const getStyles = ({ colors, spacing, radius, typography }) =>
             paddingHorizontal: spacing.md,
             paddingVertical: spacing.sm,
             borderWidth: 1,
-            borderColor: colors.border,
+            borderColor: colors.borderSoft,
             borderRadius: radius.card,
             backgroundColor: colors.surface,
         },
@@ -48,18 +49,8 @@ export const getStyles = ({ colors, spacing, radius, typography }) =>
         pressed: {
             opacity: 0.7,
         },
-        backdrop: {
-            flex: 1,
-            justifyContent: 'flex-end',
-            backgroundColor: 'rgba(0, 0, 0, 0.4)',
-        },
         sheet: {
             maxHeight: '75%',
-            gap: spacing.sm,
-            padding: spacing.lg,
-            borderTopLeftRadius: radius.card,
-            borderTopRightRadius: radius.card,
-            backgroundColor: colors.surface,
         },
         sheetList: {
             maxHeight: 360,
@@ -71,13 +62,13 @@ export const getStyles = ({ colors, spacing, radius, typography }) =>
             gap: spacing.sm,
             paddingHorizontal: spacing.md,
             paddingVertical: spacing.sm,
-            borderRadius: radius.card,
+            borderRadius: radius.md,
         },
         optionSelected: {
-            backgroundColor: colors.background,
+            backgroundColor: colors.surfaceAlt,
         },
         optionText: {
             flex: 1,
-            gap: spacing.xs / 2,
+            gap: spacing.xxs,
         },
     });
