@@ -18,8 +18,8 @@ import {
 const validRegister = {
     full_name: 'María Agricultora',
     email: 'maria@agrodoc.com',
-    password: 'AgroDoc123',
-    confirm_password: 'AgroDoc123',
+    password: 'AgroDoc123!',
+    confirm_password: 'AgroDoc123!',
 };
 
 describe('registerRequestSchema', () => {
@@ -57,7 +57,7 @@ describe('registerFormSchema', () => {
     it('rechaza contraseñas distintas', () => {
         const result = registerFormSchema.safeParse({
             ...validRegister,
-            confirm_password: 'Otra12345',
+            confirm_password: 'Otra12345!',
         });
 
         expect(result.success).toBe(false);
@@ -122,7 +122,7 @@ describe('passwordResetConfirmSchema', () => {
         expect(
             passwordResetConfirmSchema.safeParse({
                 reset_token: 'token',
-                new_password: 'NuevaClave123',
+                new_password: 'NuevaClave123!',
             }).success
         ).toBe(true);
 
@@ -143,8 +143,8 @@ describe('passwordResetConfirmFormSchema', () => {
     it('exige un código de 6 dígitos y contraseñas iguales', () => {
         const valid = {
             code: '123456',
-            new_password: 'NuevaClave123',
-            confirm_password: 'NuevaClave123',
+            new_password: 'NuevaClave123!',
+            confirm_password: 'NuevaClave123!',
         };
 
         expect(passwordResetConfirmFormSchema.safeParse(valid).success).toBe(

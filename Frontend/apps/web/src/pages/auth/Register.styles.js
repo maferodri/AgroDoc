@@ -1,7 +1,7 @@
 /**
  * Documento: estilos de la pantalla de registro web.
- * Centra la tarjeta de RegisterForm sobre el fondo fotográfico y deja el
- * ancho necesario para mostrar las contraseñas en dos columnas.
+ * Centra la tarjeta de RegisterForm sobre el fondo fotográfico con el
+ * mismo ancho de lectura que el login y la recuperación de contraseña.
  */
 import { StyleSheet } from 'react-native';
 
@@ -21,6 +21,6 @@ export const getStyles = ({ spacing }) =>
         },
         content: {
             width: '100%',
-            maxWidth: 620,
+            maxWidth: 480,
         },
     });

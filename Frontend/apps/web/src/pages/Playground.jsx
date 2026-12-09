@@ -34,6 +34,7 @@ import {
     NavItem,
     OptionsButton,
     OrDivider,
+    PasswordChecklist,
     PasswordInput,
     PasswordResetConfirmForm,
     PasswordResetForm,
@@ -827,6 +828,23 @@ const PasswordInputDemo = () => {
                 error="Las contraseñas no coinciden"
                 required
             />
+        </>
+    );
+};
+
+const PasswordChecklistDemo = () => {
+    const [password, setPassword] = useState('Agro');
+
+    return (
+        <>
+            <SubTitle>En vivo</SubTitle>
+            <PasswordInput
+                label="Contraseña"
+                placeholder="Escribe una contraseña"
+                value={password}
+                onChangeText={setPassword}
+            />
+            <PasswordChecklist password={password} />
         </>
     );
 };
@@ -1817,6 +1835,10 @@ export default function Playground() {
 
                     <CatalogItem name="PasswordInput">
                         <PasswordInputDemo />
+                    </CatalogItem>
+
+                    <CatalogItem name="PasswordChecklist">
+                        <PasswordChecklistDemo />
                     </CatalogItem>
 
                     <CatalogItem name="CheckboxInput">

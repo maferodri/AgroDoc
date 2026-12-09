@@ -11,13 +11,11 @@ import { Button } from '../../atoms/Button/Button';
 import { Divider } from '../../atoms/Divider/Divider';
 import { Text } from '../../atoms/Text/Text';
 import { CodeInput } from '../../molecules/CodeInput/CodeInput';
+import { PasswordChecklist } from '../../molecules/PasswordChecklist/PasswordChecklist';
 import { PasswordInput } from '../../molecules/PasswordInput/PasswordInput';
 import { StepIndicator } from '../../molecules/StepIndicator/StepIndicator';
 import { useTheme } from '../../theme/useTheme';
 import { getStyles } from './PasswordResetConfirmForm.styles';
-
-/** Ayuda fija del campo contraseña, alineada con `registerRequestSchema`. */
-const PASSWORD_HELPER = 'Mínimo 8 caracteres, incluye un número.';
 
 /**
  * @param {'mobile'|'web'} [variant] `web` agrega tarjeta, logo y etiqueta de paso.
@@ -96,7 +94,7 @@ export function PasswordResetConfirmForm({
             {...rest}
             style={[styles.container, isWeb && styles.card, style]}
         >
-            {/* En móvil el título va antes de la barra; en web la barra abre la tarjeta. */}
+            {/* En web la marca abre la tarjeta y la barra de pasos va debajo. */}
             {!isWeb && (
                 <Text
                     variant="title"
@@ -107,15 +105,6 @@ export function PasswordResetConfirmForm({
                     {title}
                 </Text>
             )}
-
-            <View style={isWeb ? styles.progress : styles.progressMobile}>
-                <StepIndicator steps={totalSteps} completed={step} />
-                {isWeb && (
-                    <Text variant="caption" color="notselected">
-                        Paso {step}/{totalSteps}
-                    </Text>
-                )}
-            </View>
 
             {isWeb && (
                 <View style={styles.header}>
@@ -150,6 +139,15 @@ export function PasswordResetConfirmForm({
                     </Text>
                 </View>
             )}
+
+            <View style={isWeb ? styles.progress : styles.progressMobile}>
+                <StepIndicator steps={totalSteps} completed={step} />
+                {isWeb && (
+                    <Text variant="caption" color="notselected">
+                        Paso {step}/{totalSteps}
+                    </Text>
+                )}
+            </View>
 
             {/* El correo enviado se repite aquí para que el usuario verifique el destino. */}
             <View style={styles.description}>
@@ -191,11 +189,12 @@ export function PasswordResetConfirmForm({
                     value={newPassword}
                     onChangeText={onChangeNewPassword}
                     error={newPasswordError}
-                    helperText={PASSWORD_HELPER}
                     autoComplete="new-password"
                     textContentType="newPassword"
                     returnKeyType="next"
                 />
+
+                <PasswordChecklist password={newPassword} />
 
                 <PasswordInput
                     label="Confirmar Contraseña"

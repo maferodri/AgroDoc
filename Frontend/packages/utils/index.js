@@ -14,3 +14,9 @@ export {
     MAX_PHOTO_SIZE_BYTES,
     validatePhotoFile,
 } from './src/photo.js';
+export {
+    PASSWORD_MAX_LENGTH,
+    PASSWORD_MIN_LENGTH,
+    PASSWORD_REQUIREMENTS,
+    getPasswordChecks,
+} from './src/password.js';

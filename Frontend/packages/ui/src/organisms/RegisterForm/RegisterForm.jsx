@@ -12,17 +12,15 @@ import { Divider } from '../../atoms/Divider/Divider';
 import { Text } from '../../atoms/Text/Text';
 import { CheckboxInput } from '../../molecules/CheckboxInput/CheckboxInput';
 import { FormField } from '../../molecules/FormField/FormField';
+import { PasswordChecklist } from '../../molecules/PasswordChecklist/PasswordChecklist';
 import { PasswordInput } from '../../molecules/PasswordInput/PasswordInput';
 import { useTheme } from '../../theme/useTheme';
 import { getStyles } from './RegisterForm.styles';
 
-/** Ayuda fija del campo contraseña, alineada con `registerRequestSchema`. */
-const PASSWORD_HELPER = 'Mínimo 8 caracteres, incluye un número.';
-
 /**
  * Formulario de registro de usuario (HU1.2).
  *
- * @param {'mobile'|'web'} [variant] `web` agrega la tarjeta y pone las contraseñas en fila.
+ * @param {'mobile'|'web'} [variant] `web` agrega la tarjeta elevada.
  * @param {string} [fullName] Nombre controlado por la pantalla.
  * @param {string} [email] Correo controlado por la pantalla.
  * @param {string} [password] Contraseña controlada por la pantalla.
@@ -160,35 +158,29 @@ export function RegisterForm({
                     returnKeyType="next"
                 />
 
-                {/* En web las contraseñas van en fila; en móvil se apilan. */}
-                <View style={isWeb ? styles.passwordRow : styles.passwordStack}>
-                    <View style={isWeb && styles.passwordField}>
-                        <PasswordInput
-                            label="Contraseña"
-                            placeholder="••••••••"
-                            value={password}
-                            onChangeText={onChangePassword}
-                            error={passwordError}
-                            helperText={PASSWORD_HELPER}
-                            autoComplete="new-password"
-                            textContentType="newPassword"
-                            returnKeyType="next"
-                        />
-                    </View>
-                    <View style={isWeb && styles.passwordField}>
-                        <PasswordInput
-                            label="Confirmar Contraseña"
-                            placeholder="••••••••"
-                            value={confirmPassword}
-                            onChangeText={onChangeConfirmPassword}
-                            error={confirmPasswordError}
-                            autoComplete="new-password"
-                            textContentType="newPassword"
-                            returnKeyType="go"
-                            onSubmitEditing={onSubmit}
-                        />
-                    </View>
-                </View>
+                {/* Las contraseñas se apilan y un checklist en vivo muestra los requisitos. */}
+                <PasswordInput
+                    label="Contraseña"
+                    placeholder="••••••••"
+                    value={password}
+                    onChangeText={onChangePassword}
+                    error={passwordError}
+                    autoComplete="new-password"
+                    textContentType="newPassword"
+                    returnKeyType="next"
+                />
+                <PasswordChecklist password={password} />
+                <PasswordInput
+                    label="Confirmar Contraseña"
+                    placeholder="••••••••"
+                    value={confirmPassword}
+                    onChangeText={onChangeConfirmPassword}
+                    error={confirmPasswordError}
+                    autoComplete="new-password"
+                    textContentType="newPassword"
+                    returnKeyType="go"
+                    onSubmitEditing={onSubmit}
+                />
 
                 <CheckboxInput
                     checked={consentAccepted}
