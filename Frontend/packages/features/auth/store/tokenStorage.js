@@ -1,19 +1,31 @@
 /**
  * Documento: persistencia local de la sesión de auth.
- * En web usa `localStorage`; en móvil mantiene la sesión en memoria hasta que
- * se conecte un almacenamiento seguro (pendiente en apps/mobile).
+ * En web usa `sessionStorage` para que cada pestaña tenga su propia sesión
+ * (con `localStorage` la última pestaña en iniciar sesión pisaba a las demás);
+ * en móvil mantiene la sesión en memoria hasta que se conecte un almacenamiento
+ * seguro (pendiente en apps/mobile).
  */
 import { storedSessionSchema } from '../schemas/authSchemas.js';
 
 const STORAGE_KEY = 'agrodoc.auth.session';
 
-// Respaldo en memoria para plataformas sin `localStorage` (React Native).
+// Respaldo en memoria para plataformas sin `sessionStorage` (React Native).
 let memorySession = null;
 
-/** Devuelve el almacenamiento web si existe; nunca lanza en otros entornos. */
+// Versiones anteriores guardaban la sesión en `localStorage`, compartida por
+// todas las pestañas. Se borra para no dejar tokens huérfanos de otro usuario.
+try {
+    if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem(STORAGE_KEY);
+    }
+} catch {
+    // Almacenamiento bloqueado (modo privado): no hay nada que borrar.
+}
+
+/** Devuelve el almacenamiento de la pestaña si existe; nunca lanza en otros entornos. */
 function getWebStorage() {
     try {
-        return typeof localStorage === 'undefined' ? null : localStorage;
+        return typeof sessionStorage === 'undefined' ? null : sessionStorage;
     } catch {
         return null;
     }

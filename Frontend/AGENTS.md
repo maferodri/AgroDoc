@@ -199,6 +199,7 @@ Reglas de escritura:
 - `useTheme()` lanza error si el componente no está dentro de `<ThemeProvider>`.
 - No importar rutas internas (`@agrodoc/ui/src/...`); usar `@agrodoc/ui`.
 - No usar `react-native-web` directamente en componentes compartidos.
+- **Sesión web por pestaña** → `packages/features/auth/store/tokenStorage.js` usa `sessionStorage` (clave `agrodoc.auth.session`) para que dos perfiles en el mismo navegador no se pisen; recargar conserva la sesión de esa pestaña, pero abrir otra pestaña o cerrar el navegador exige iniciar sesión. Al arrancar se borra la clave antigua de `localStorage`. Los fixtures de Playwright (`apps/web/e2e/fixtures.js`) siembran esa clave en `sessionStorage`, no en `localStorage`.
 - Los iconos se referencian por `name`; usar `ICON_NAMES` para validar nombres disponibles y no importar SVG sueltos.
 - El átomo `Text` choca con el `Text` de `react-native`; importarlo como alias (p. ej. `Text as UIText`).
 - **URL de API `undefined` en el navegador** → Vite solo inyecta variables `VITE_*` vía `import.meta.env`; `process.env` no existe en el bundle. La web fija la URL en `main.jsx`; el paquete `@agrodoc/api` mantiene un valor por defecto literal para móvil y tests.

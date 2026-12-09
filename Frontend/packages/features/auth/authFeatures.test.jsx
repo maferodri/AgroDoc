@@ -259,3 +259,19 @@ describe('RoleGuard', () => {
         expect(screen.queryByText('Panel admin')).not.toBeInTheDocument();
     });
 });
+
+describe('persistencia de la sesión', () => {
+    it('guarda la sesión en sessionStorage y no en localStorage', () => {
+        useAuthStore.getState().setSession({
+            access_token: 'access.token',
+            refresh_token: 'refresh.token',
+            user: farmer,
+        });
+
+        // Cada pestaña tiene su propia sesión: la clave compartida no se escribe.
+        expect(sessionStorage.getItem('agrodoc.auth.session')).toContain(
+            'refresh.token'
+        );
+        expect(localStorage.getItem('agrodoc.auth.session')).toBeNull();
+    });
+});

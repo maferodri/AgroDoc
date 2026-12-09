@@ -146,11 +146,11 @@ const diagnoses = [
     },
 ];
 
-/** Guarda una sesión en localStorage antes de cargar la app. */
+/** Guarda una sesión en sessionStorage (una por pestaña) antes de cargar la app. */
 export async function seedSession(page, user) {
     await page.addInitScript(
         ({ sessionUser, storageKey }) => {
-            localStorage.setItem(
+            sessionStorage.setItem(
                 storageKey,
                 JSON.stringify({
                     access_token: `access.${sessionUser.id}`,
