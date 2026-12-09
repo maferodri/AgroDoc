@@ -29,7 +29,7 @@ const PASSWORD_ERRORS = {
     uppercase: 'La contraseña debe incluir al menos una letra mayúscula.',
     lowercase: 'La contraseña debe incluir al menos una letra minúscula.',
     number: 'La contraseña debe incluir al menos un número.',
-    symbol: 'La contraseña debe incluir al menos un símbolo (por ejemplo: ! @ # $ %).',
+    symbol: 'La contraseña debe incluir al menos un símbolo (por ejemplo: ! @ # $ % _).',
 };
 
 /**

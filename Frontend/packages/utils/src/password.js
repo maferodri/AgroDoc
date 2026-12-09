@@ -35,8 +35,10 @@ export const PASSWORD_REQUIREMENTS = [
     },
     {
         key: 'symbol',
-        label: 'Un símbolo, por ejemplo: ! @ # $ %',
-        test: (value) => /[^\w\s]/.test(value),
+        label: 'Un símbolo, por ejemplo: ! @ # $ % _',
+        // `\w` ya incluye el guion bajo, por eso se agrega aparte: el backend
+        // también lo acepta como carácter especial (`[^\w\s]|_`).
+        test: (value) => /[^\w\s]|_/.test(value),
     },
 ];
 

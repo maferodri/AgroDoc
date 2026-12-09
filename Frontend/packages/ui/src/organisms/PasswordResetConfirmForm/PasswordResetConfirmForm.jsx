@@ -183,6 +183,8 @@ export function PasswordResetConfirmForm({
 
                 <Divider style={styles.divider} />
 
+                {/* El checklist de requisitos aparece en cuanto el usuario
+                    empieza a escribir la nueva contraseña, no antes. */}
                 <PasswordInput
                     label="Nueva Contraseña"
                     placeholder="••••••••"
@@ -194,7 +196,9 @@ export function PasswordResetConfirmForm({
                     returnKeyType="next"
                 />
 
-                <PasswordChecklist password={newPassword} />
+                {newPassword ? (
+                    <PasswordChecklist password={newPassword} />
+                ) : null}
 
                 <PasswordInput
                     label="Confirmar Contraseña"
