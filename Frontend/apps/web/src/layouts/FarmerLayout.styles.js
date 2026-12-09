@@ -28,7 +28,17 @@ export const getStyles = ({ colors, spacing }) =>
             width: '100%',
             maxWidth: 1180,
             alignSelf: 'center',
-            gap: spacing.lg,
             padding: spacing.xl,
+        },
+        // Contenido de la página: separa sus secciones y entra desde abajo
+        // al montarse (la `key` con la ruta reinicia la animación al navegar).
+        transition: {
+            gap: spacing.lg,
+            animationKeyframes: {
+                '0%': { opacity: 0, transform: [{ translateY: 12 }] },
+                '100%': { opacity: 1, transform: [{ translateY: 0 }] },
+            },
+            animationDuration: '240ms',
+            animationTimingFunction: 'ease-out',
         },
     });

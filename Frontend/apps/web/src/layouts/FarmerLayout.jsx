@@ -1,11 +1,12 @@
 /**
  * Documento: layout del portal del agricultor (web).
  * Barra lateral fija y encabezado con regreso, notificaciones y avatar.
- * Cada página del portal entrega su contenido como `children`.
+ * Cada página del portal entrega su contenido como `children`. Al cambiar de
+ * ruta el contenido vuelve arriba y entra con una subida suave.
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, useLogout } from '@agrodoc/features';
 import { ConfirmDialog, useTheme } from '@agrodoc/ui';
 import { SidebarNav } from '../components/SidebarNav';
@@ -25,9 +26,17 @@ export function FarmerLayout({ children, onBack, activeKey = 'crops' }) {
     const theme = useTheme();
     const styles = useMemo(() => getStyles(theme), [theme]);
     const navigate = useNavigate();
+    const { pathname } = useLocation();
     const { user } = useAuth();
     const logout = useLogout();
     const [logoutOpen, setLogoutOpen] = useState(false);
+    const scrollRef = useRef(null);
+
+    // Cada cambio de página (incluido el detalle dentro de una misma vista)
+    // vuelve el scroll arriba; la entrada la reproduce la `key` del contenido.
+    useEffect(() => {
+        scrollRef.current?.scrollTo({ y: 0, animated: false });
+    }, [pathname]);
 
     return (
         <View style={styles.screen}>
@@ -54,13 +63,24 @@ export function FarmerLayout({ children, onBack, activeKey = 'crops' }) {
             </View>
 
             <View style={styles.main}>
-                <TopBar userName={user?.full_name} onBack={onBack} />
+                <TopBar
+                    userName={user?.full_name}
+                    onBack={onBack}
+                    onProfile={() => navigate(ROUTES.farmerProfile)}
+                />
 
                 <ScrollView
+                    ref={scrollRef}
                     style={styles.scroll}
                     contentContainerStyle={styles.content}
                 >
-                    {children}
+                    <View
+                        key={pathname}
+                        testID="page-transition"
+                        style={styles.transition}
+                    >
+                        {children}
+                    </View>
                 </ScrollView>
             </View>
 

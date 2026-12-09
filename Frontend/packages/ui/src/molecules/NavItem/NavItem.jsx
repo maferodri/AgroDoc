@@ -53,6 +53,9 @@ export function NavItem({
             {...rest}
             onPress={onPress}
             disabled={disabled}
+            // Sin el retraso por defecto (50 ms en web) la animación de clic
+            // reacciona al instante, incluso en pulsaciones cortas.
+            delayPressIn={0}
             accessibilityRole="tab"
             accessibilityLabel={label}
             accessibilityState={{ selected: active, disabled }}
