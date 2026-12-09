@@ -20,8 +20,14 @@ const DISABLED_KEYS = ['queries', 'payments', 'settings', 'premium'];
  * @param {React.ReactNode} children Contenido de la página.
  * @param {() => void} onBack Acción del botón de regreso.
  * @param {string} [activeKey] Sección activa de la barra lateral.
+ * @param {boolean} [scroll] Si el layout envuelve el contenido en un scroll.
  */
-export function FarmerLayout({ children, onBack, activeKey = 'crops' }) {
+export function FarmerLayout({
+    children,
+    onBack,
+    activeKey = 'crops',
+    scroll = true,
+}) {
     const theme = useTheme();
     const styles = useMemo(() => getStyles(theme), [theme]);
     const navigate = useNavigate();
@@ -56,12 +62,16 @@ export function FarmerLayout({ children, onBack, activeKey = 'crops' }) {
             <View style={styles.main}>
                 <TopBar userName={user?.full_name} onBack={onBack} />
 
-                <ScrollView
-                    style={styles.scroll}
-                    contentContainerStyle={styles.content}
-                >
-                    {children}
-                </ScrollView>
+                {scroll ? (
+                    <ScrollView
+                        style={styles.scroll}
+                        contentContainerStyle={styles.content}
+                    >
+                        {children}
+                    </ScrollView>
+                ) : (
+                    <View style={styles.fill}>{children}</View>
+                )}
             </View>
 
             {/* Confirma el cierre de sesión antes de revocar la sesión. */}

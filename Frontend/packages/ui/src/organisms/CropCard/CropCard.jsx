@@ -1,24 +1,27 @@
 /**
  * Documento: organismo CropCard.
  * Tarjeta de cultivo compartida por web y móvil. El fondo no es verde plano:
- * se compone con capas suaves (halo, acentos y hojas de la marca) sobre el
- * color profundo del tema. Solo muestra datos que devuelve `GET /crops`.
+ * se compone con capas suaves (halo y acentos de la marca) sobre el color
+ * profundo del tema. Muestra el lote, su etapa/estado, el tipo de cultivo y
+ * una ilustración local según ese tipo. Solo usa datos de `GET /crops` y el
+ * catálogo de `GET /crop-types`.
  */
 import { useMemo } from 'react';
 import { View } from 'react-native';
-import { Icon } from '../../atoms/Icon/Icon';
 import { Text } from '../../atoms/Text/Text';
 import { useTheme } from '../../theme/useTheme';
+import { CropTypeArtwork } from './CropTypeArtwork';
 import { getStyles } from './CropCard.styles';
 
 /**
  * @param {string} name Nombre del lote devuelto por el backend.
  * @param {string} [subtitle] Etapa o estado legible del cultivo.
+ * @param {string} [typeName] Nombre legible del tipo (`Café`, `Maíz`, `Frijol`).
+ * @param {string} [typeCode] Código del tipo para elegir la ilustración.
  */
-export function CropCard({ name, subtitle, style, ...rest }) {
+export function CropCard({ name, subtitle, typeName, typeCode, style, ...rest }) {
     const theme = useTheme();
     const styles = useMemo(() => getStyles(theme), [theme]);
-    const leafSize = theme.spacing.xxl * 3;
 
     return (
         <View {...rest} style={[styles.container, style]}>
@@ -27,41 +30,57 @@ export function CropCard({ name, subtitle, style, ...rest }) {
                 <View style={styles.halo} />
                 <View style={styles.blob} />
                 <View style={styles.accent} />
-                <View style={styles.leafBack}>
-                    <Icon
-                        name="leaf"
-                        size={leafSize}
-                        color={theme.colors.textOnPrimary}
-                    />
-                </View>
-                <View style={styles.leafFront}>
-                    <Icon
-                        name="leaf"
-                        size={leafSize * 0.6}
-                        color={theme.colors.textOnPrimary}
-                    />
-                </View>
             </View>
 
             <View style={styles.content}>
-                <Text
-                    variant="subtitle"
-                    color="textOnPrimary"
-                    numberOfLines={2}
-                >
-                    {name}
-                </Text>
+                <View style={styles.head}>
+                    <View style={styles.headText}>
+                        {typeName ? (
+                            <View style={styles.typeChip}>
+                                <Text
+                                    variant="label"
+                                    color="textOnPrimary"
+                                    numberOfLines={1}
+                                >
+                                    {typeName}
+                                </Text>
+                            </View>
+                        ) : null}
 
-                {subtitle ? (
-                    <Text
-                        variant="body"
-                        color="textOnPrimary"
-                        numberOfLines={1}
-                        style={styles.subtitle}
+                        <Text
+                            variant="subtitle"
+                            color="textOnPrimary"
+                            numberOfLines={2}
+                        >
+                            {name}
+                        </Text>
+
+                        {subtitle ? (
+                            <Text
+                                variant="body"
+                                color="textOnPrimary"
+                                numberOfLines={1}
+                                style={styles.subtitle}
+                            >
+                                {subtitle}
+                            </Text>
+                        ) : null}
+                    </View>
+
+                    {/* Ilustración decorativa del tipo; el nombre ya está en el chip. */}
+                    <View
+                        style={styles.artwork}
+                        pointerEvents="none"
+                        accessibilityElementsHidden
+                        importantForAccessibility="no-hide-descendants"
                     >
-                        {subtitle}
-                    </Text>
-                ) : null}
+                        <CropTypeArtwork
+                            typeCode={typeCode}
+                            size={theme.spacing.xxl}
+                            color={theme.colors.textOnPrimary}
+                        />
+                    </View>
+                </View>
 
                 <View style={styles.divider} />
             </View>

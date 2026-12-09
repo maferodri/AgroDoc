@@ -19,10 +19,16 @@ export const getStyles = ({ colors, spacing }) =>
         },
         main: {
             flex: 1,
+            minHeight: 0,
             backgroundColor: colors.background,
         },
         scroll: {
             flex: 1,
+            minHeight: 0,
+        },
+        fill: {
+            flex: 1,
+            minHeight: 0,
         },
         content: {
             width: '100%',

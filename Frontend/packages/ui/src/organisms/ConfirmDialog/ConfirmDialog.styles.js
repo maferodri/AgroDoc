@@ -31,6 +31,10 @@ export const getStyles = ({ colors, spacing, radius, shadow, typography }) =>
             fontSize: typography.body.fontSize,
             color: colors.notselected,
         },
+        error: {
+            fontSize: typography.body.fontSize,
+            color: colors.danger,
+        },
         actions: {
             flexDirection: 'row',
             justifyContent: 'flex-end',

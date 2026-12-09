@@ -5,7 +5,7 @@
  * elimina con `DELETE` y confirma con el diálogo compartido.
  */
 import { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
     formatCropDate,
@@ -82,83 +82,88 @@ function CropEditForm({ crop, cropTypes }) {
         updateCrop.error?.message ?? deleteCrop.error?.message;
 
     return (
-        <>
+        <View style={styles.page}>
             <Text variant="title" color="primary">
                 Editar Cultivo
             </Text>
 
-            <View style={styles.grid}>
-                <View style={styles.card}>
-                    <SelectField
-                        label="Tipo De Cultivo"
-                        placeholder="Seleccionar cultivo"
-                        options={typeOptions}
-                        selectedId={cropTypeId}
-                        onSelect={(option) => setCropTypeId(option.id)}
-                        loading={cropTypes.isPending}
-                        loadingText="Cargando tipos de cultivo…"
-                        error={cropTypes.isError}
-                        errorText="No se pudo cargar el catálogo de cultivos."
-                        onRetry={() => cropTypes.refetch()}
-                        emptyText="No hay tipos de cultivo registrados en el servidor."
-                    />
-
-                    <FormField
-                        label="Etapa De Crecimiento"
-                        placeholder="Ej. Floración"
-                        value={growthStage}
-                        onChangeText={setGrowthStage}
-                        maxLength={50}
-                        helperText="Opcional; déjalo vacío si no aplica"
-                    />
-                </View>
-
-                <View style={styles.card}>
-                    <Text variant="subtitle">Datos Del Cultivo</Text>
-
-                    {/* Solo lectura: el contrato no permite editar lote ni fecha. */}
-                    <View style={styles.readonly}>
-                        <View style={styles.readonlyRow}>
-                            <Text variant="label" color="notselected">
-                                Nombre Del Lote
-                            </Text>
-                            <Text>{crop.name}</Text>
-                        </View>
-                        <View style={styles.readonlyRow}>
-                            <Text variant="label" color="notselected">
-                                Fecha De Siembra
-                            </Text>
-                            <Text>
-                                {crop.planted_on
-                                    ? formatCropDate(crop.planted_on)
-                                    : 'Sin fecha'}
-                            </Text>
-                        </View>
-                    </View>
-
-                    <Text variant="subtitle">Ubicación</Text>
-
-                    {/* Solo lectura: el backend no permite editar coordenadas. */}
-                    <CropLocationMap coordinates={crop} readOnly />
-
-                    <View style={styles.locationNote}>
-                        <Icon
-                            name="info"
-                            size={theme.typography.fontSize.base}
-                            color={theme.colors.primary}
+            <ScrollView
+                style={styles.scroll}
+                contentContainerStyle={styles.scrollContent}
+            >
+                <View style={styles.grid}>
+                    <View style={styles.card}>
+                        <SelectField
+                            label="Tipo De Cultivo"
+                            placeholder="Seleccionar cultivo"
+                            options={typeOptions}
+                            selectedId={cropTypeId}
+                            onSelect={(option) => setCropTypeId(option.id)}
+                            loading={cropTypes.isPending}
+                            loadingText="Cargando tipos de cultivo…"
+                            error={cropTypes.isError}
+                            errorText="No se pudo cargar el catálogo de cultivos."
+                            onRetry={() => cropTypes.refetch()}
+                            emptyText="No hay tipos de cultivo registrados en el servidor."
                         />
-                        <Text variant="caption" color="notselected">
-                            La Ubicación No Se Puede Editar
-                        </Text>
+
+                        <FormField
+                            label="Etapa De Crecimiento"
+                            placeholder="Ej. Floración"
+                            value={growthStage}
+                            onChangeText={setGrowthStage}
+                            maxLength={50}
+                            helperText="Opcional; déjalo vacío si no aplica"
+                        />
+                    </View>
+
+                    <View style={styles.card}>
+                        <Text variant="subtitle">Datos Del Cultivo</Text>
+
+                        {/* Solo lectura: el contrato no permite editar lote ni fecha. */}
+                        <View style={styles.readonly}>
+                            <View style={styles.readonlyRow}>
+                                <Text variant="label" color="notselected">
+                                    Nombre Del Lote
+                                </Text>
+                                <Text>{crop.name}</Text>
+                            </View>
+                            <View style={styles.readonlyRow}>
+                                <Text variant="label" color="notselected">
+                                    Fecha De Siembra
+                                </Text>
+                                <Text>
+                                    {crop.planted_on
+                                        ? formatCropDate(crop.planted_on)
+                                        : 'Sin fecha'}
+                                </Text>
+                            </View>
+                        </View>
+
+                        <Text variant="subtitle">Ubicación</Text>
+
+                        {/* Solo lectura: el backend no permite editar coordenadas. */}
+                        <CropLocationMap coordinates={crop} readOnly />
+
+                        <View style={styles.locationNote}>
+                            <Icon
+                                name="info"
+                                size={theme.typography.fontSize.base}
+                                color={theme.colors.primary}
+                            />
+                            <Text variant="caption" color="notselected">
+                                La Ubicación No Se Puede Editar
+                            </Text>
+                        </View>
                     </View>
                 </View>
-            </View>
 
-            {errorMessage ? (
-                <Text variant="caption" color="danger">
-                    {errorMessage}
-                </Text>
-            ) : null}
+                {errorMessage ? (
+                    <Text variant="caption" color="danger">
+                        {errorMessage}
+                    </Text>
+                ) : null}
+            </ScrollView>
 
             <View style={styles.actions}>
                 <View style={styles.action}>
@@ -203,7 +208,7 @@ function CropEditForm({ crop, cropTypes }) {
                 onConfirm={handleDelete}
                 onCancel={() => setDeleteOpen(false)}
             />
-        </>
+        </View>
     );
 }
 
@@ -219,24 +224,30 @@ export default function CropEditPage() {
         navigate(crop ? `${ROUTES.farmerCrops}/${crop.id}` : ROUTES.farmerCrops);
 
     return (
-        <FarmerLayout onBack={goBack}>
+        <FarmerLayout scroll={false} onBack={goBack}>
             {cropsQuery.isLoading ? (
-                <Text color="notselected">Cargando cultivo…</Text>
+                <View style={styles.page}>
+                    <Text color="notselected">Cargando cultivo…</Text>
+                </View>
             ) : null}
 
             {cropsQuery.isError ? (
-                <Text color="danger">No se pudo cargar el cultivo.</Text>
+                <View style={styles.page}>
+                    <Text color="danger">No se pudo cargar el cultivo.</Text>
+                </View>
             ) : null}
 
             {cropsQuery.isSuccess && !crop ? (
-                <View style={styles.empty}>
-                    <Text color="notselected">
-                        No encontramos ese cultivo en tu cuenta.
-                    </Text>
-                    <Button
-                        title="Volver a Mis Cultivos"
-                        onPress={() => navigate(ROUTES.farmerCrops)}
-                    />
+                <View style={styles.page}>
+                    <View style={styles.empty}>
+                        <Text color="notselected">
+                            No encontramos ese cultivo en tu cuenta.
+                        </Text>
+                        <Button
+                            title="Volver a Mis Cultivos"
+                            onPress={() => navigate(ROUTES.farmerCrops)}
+                        />
+                    </View>
                 </View>
             ) : null}
 

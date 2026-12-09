@@ -45,6 +45,19 @@ export function getCropSubtitle(crop) {
 }
 
 /**
+ * Tipo de cultivo del catálogo de `GET /crop-types` que corresponde al lote.
+ * Expone el código (`coffee`, `maize`, `bean`) que usan las ilustraciones y el
+ * nombre legible que se muestra en la tarjeta.
+ *
+ * @param {{ crop_type_id: number }} crop Cultivo.
+ * @param {Array<{id: number, code: string, name_es: string}>} cropTypes Catálogo.
+ * @returns {{id: number, code: string, name_es: string}|null} Tipo o null.
+ */
+export function getCropType(crop, cropTypes = []) {
+    return cropTypes.find((type) => type.id === crop.crop_type_id) ?? null;
+}
+
+/**
  * Nombre del tipo de cultivo según el catálogo de `GET /crop-types`.
  *
  * @param {{ crop_type_id: number }} crop Cultivo.
@@ -52,7 +65,7 @@ export function getCropSubtitle(crop) {
  * @returns {string|null} Nombre legible o null si el catálogo no lo incluye.
  */
 export function getCropTypeName(crop, cropTypes = []) {
-    return cropTypes.find((type) => type.id === crop.crop_type_id)?.name_es ?? null;
+    return getCropType(crop, cropTypes)?.name_es ?? null;
 }
 
 /**

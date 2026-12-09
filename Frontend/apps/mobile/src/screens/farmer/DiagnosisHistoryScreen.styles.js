@@ -35,6 +35,10 @@ export const getStyles = ({ colors, spacing, radius, shadow }) =>
         cardTitle: {
             flex: 1,
         },
+        badgeRow: {
+            flexDirection: 'row',
+            marginTop: spacing.xs / 2,
+        },
         pressed: {
             opacity: 0.7,
         },

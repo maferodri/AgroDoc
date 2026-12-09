@@ -43,6 +43,12 @@ export const webContentStyle =
 export const safeAreaBottom = Platform.OS === 'web' ? 'env(safe-area-inset-bottom)' : 0;
 
 /**
+ * Relleno superior que respeta el notch en web; `0` en nativo.
+ * En nativo Expo deja el contenido bajo la status bar, así que no hace falta.
+ */
+export const safeAreaTop = Platform.OS === 'web' ? 'env(safe-area-inset-top)' : 0;
+
+/**
  * En web, los `Modal` de react-native-web se montan en un portal hijo de
  * `<body>`, fuera del contenedor de ancho de teléfono. Este estilo centra ese
  * portal con el mismo ancho para que los modales no ocupen todo el escritorio.

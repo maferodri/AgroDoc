@@ -29,6 +29,15 @@ describe('TopBar', () => {
         ).toBeTruthy();
     });
 
+    it('muestra el título y el contexto cuando hay subtítulo', async () => {
+        await renderWithTheme(
+            <TopBar title="Consultas" subtitle="Hola, Carlos · Agrónomo" />
+        );
+
+        expect(screen.getByText('Consultas')).toBeTruthy();
+        expect(screen.getByText('Hola, Carlos · Agrónomo')).toBeTruthy();
+    });
+
     it('no dispara acciones deshabilitadas', async () => {
         const onPress = jest.fn();
         await renderWithTheme(

@@ -13,10 +13,39 @@ export const getStyles = ({ colors, spacing, radius, size }) =>
         },
         permission: {
             flex: 1,
+        },
+        permissionContent: {
+            flexGrow: 1,
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: spacing.md,
+            paddingHorizontal: spacing.xl,
+            paddingTop: spacing.xxl,
+            paddingBottom: spacing.xl,
+        },
+        mountError: {
+            flex: 1,
             alignItems: 'center',
             justifyContent: 'center',
             gap: spacing.md,
             padding: spacing.lg,
+        },
+        permissionIcon: {
+            width: size.avatarXl,
+            height: size.avatarXl,
+            borderRadius: radius.avatar,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: colors.primary,
+            marginBottom: spacing.xs,
+        },
+        permissionIconDenied: {
+            backgroundColor: colors.warning,
+        },
+        permissionActions: {
+            width: '100%',
+            gap: spacing.sm,
+            marginTop: spacing.sm,
         },
         overlay: {
             ...StyleSheet.absoluteFillObject,

@@ -1,13 +1,20 @@
 /**
- * Documento: perfil y ajustes básicos del agricultor (móvil).
- * Muestra los datos de `/users/me`, refresca el usuario en el store, permite
- * volver al inicio y cerrar sesión. Las secciones sin backend (cultivos,
- * historial, pagos) se marcan como próximamente.
+ * Documento: ajustes del agricultor (móvil).
+ * Agrupa la información de la cuenta, los accesos de preferencia, la ayuda y
+ * el cierre de sesión en secciones con jerarquía clara. El perfil se refresca
+ * con `/users/me` al abrir la pantalla.
  */
 import { useMemo } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import Constants from 'expo-constants';
 import { useAuth, useCurrentUser, LogoutButton } from '@agrodoc/features';
-import { Avatar, Divider, Text, useTheme } from '@agrodoc/ui';
+import {
+    Avatar,
+    Divider,
+    Icon,
+    Text,
+    useTheme,
+} from '@agrodoc/ui';
 import { BottomNav } from '../../components/BottomNav';
 import { TopBar } from '../../components/TopBar';
 import { getStyles } from './ProfileScreen.styles';
@@ -18,6 +25,61 @@ const ROLE_LABELS = {
     agronomist: 'Agrónomo',
     admin: 'Administrador',
 };
+
+/** Versión declarada en `app.json`, mostrada en Acerca de. */
+const APP_VERSION = Constants.expoConfig?.version ?? '1.0.0';
+
+/**
+ * Fila de ajustes. Si recibe `onPress` se comporta como navegación y muestra
+ * la flecha; si no, es solo un dato de la cuenta.
+ */
+function SettingsRow({ icon, label, value, onPress }) {
+    const theme = useTheme();
+    const styles = useMemo(() => getStyles(theme), [theme]);
+
+    const content = (
+        <>
+            {icon ? (
+                <Icon
+                    name={icon}
+                    size={theme.typography.fontSize.lg}
+                    color={theme.colors.primary}
+                />
+            ) : null}
+            <Text variant="body" style={styles.rowLabel}>
+                {label}
+            </Text>
+            {value ? (
+                <Text variant="caption" color="notselected">
+                    {value}
+                </Text>
+            ) : null}
+            {onPress ? (
+                <Icon
+                    name="arrowLeft"
+                    size={theme.typography.fontSize.lg}
+                    color={theme.colors.notselected}
+                    style={styles.arrowRight}
+                />
+            ) : null}
+        </>
+    );
+
+    if (!onPress) {
+        return <View style={styles.row}>{content}</View>;
+    }
+
+    return (
+        <Pressable
+            onPress={onPress}
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+        >
+            {content}
+        </Pressable>
+    );
+}
 
 /**
  * @param {() => void} onBack Vuelve al inicio.
@@ -34,7 +96,7 @@ export default function ProfileScreen({ onBack, onNavigate, onCapture }) {
     return (
         <View style={styles.screen}>
             <TopBar
-                title="Perfil"
+                title="Ajustes"
                 leftAction={{
                     icon: 'chevronLeft',
                     label: 'Regresar',
@@ -54,32 +116,76 @@ export default function ProfileScreen({ onBack, onNavigate, onCapture }) {
                         </Text>
                     </View>
 
-                    <View style={styles.card}>
-                        <Text variant="label" color="notselected">
-                            Correo
-                        </Text>
-                        <Text variant="body">{user?.email ?? '—'}</Text>
-                    </View>
-
                     {isError ? (
                         <Text variant="caption" color="danger" align="center">
                             No se pudo actualizar tu perfil. Revisa tu conexión.
                         </Text>
                     ) : null}
 
-                    <Divider />
-
-                    <View style={styles.card}>
+                    {/* Cuenta: datos de solo lectura del usuario. */}
+                    <View style={styles.section}>
                         <Text variant="label" color="notselected">
-                            Próximamente
+                            Cuenta
                         </Text>
-                        <Text variant="caption" color="notselected">
-                            Cultivos, historial, consultas y pagos estarán aquí
-                            cuando el servicio esté disponible.
-                        </Text>
+                        <View style={styles.card}>
+                            <SettingsRow
+                                label="Correo"
+                                value={user?.email ?? '—'}
+                            />
+                            <Divider />
+                            <SettingsRow
+                                label="Rol"
+                                value={ROLE_LABELS[user?.role] ?? 'Usuario'}
+                            />
+                        </View>
                     </View>
 
-                    <LogoutButton label="Cerrar sesión" variant="danger" />
+                    {/* Preferencias: accesos a las secciones del agricultor. */}
+                    <View style={styles.section}>
+                        <Text variant="label" color="notselected">
+                            Preferencias
+                        </Text>
+                        <View style={styles.card}>
+                            <SettingsRow
+                                icon="leaf"
+                                label="Mis cultivos"
+                                onPress={() => onNavigate?.('crops')}
+                            />
+                            <Divider />
+                            <SettingsRow
+                                icon="history"
+                                label="Historial de diagnósticos"
+                                onPress={() => onNavigate?.('history')}
+                            />
+                        </View>
+                    </View>
+
+                    {/* Ayuda: información de la aplicación. */}
+                    <View style={styles.section}>
+                        <Text variant="label" color="notselected">
+                            Ayuda
+                        </Text>
+                        <View style={styles.card}>
+                            <SettingsRow
+                                icon="info"
+                                label="Acerca de AgroDoc"
+                                value={`v${APP_VERSION}`}
+                            />
+                        </View>
+                    </View>
+
+                    {/* Cerrar sesión: bloque separado y marcado como peligro. */}
+                    <View style={styles.section}>
+                        <Text variant="label" color="notselected">
+                            Sesión
+                        </Text>
+                        <View style={styles.logout}>
+                            <LogoutButton
+                                label="Cerrar sesión"
+                                variant="danger"
+                            />
+                        </View>
+                    </View>
                 </ScrollView>
             </View>
 

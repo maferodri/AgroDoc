@@ -40,13 +40,6 @@ export default function DiagnosisDetailScreen({ diagnosisId, onBack }) {
                     label: 'Regresar',
                     onPress: onBack,
                 }}
-                rightActions={[
-                    {
-                        icon: 'bell',
-                        label: 'Notificaciones',
-                        disabled: true,
-                    },
-                ]}
             />
 
             <ScrollView contentContainerStyle={styles.content}>

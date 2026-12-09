@@ -22,6 +22,7 @@ const mockProfile = {
 };
 
 jest.mock('@agrodoc/features', () => ({
+    useAuth: () => ({ user: mockProfile }),
     useLogout: () => ({ mutate: jest.fn(), isPending: false }),
     useConsultations: () => ({ data: [], isLoading: false, isError: false }),
     pendingConsultations: (rows) => rows,

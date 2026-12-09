@@ -55,6 +55,7 @@ export {
     formatCropDate,
     formatPlantingDateInput,
     getCropSubtitle,
+    getCropType,
     getCropTypeName,
     isFuturePlantingDate,
     parsePlantingDate,

@@ -18,6 +18,7 @@ import { getStyles } from './ConfirmDialog.styles';
  * @param {string} [cancelLabel] Texto del botón de cancelación.
  * @param {boolean} [destructive] Pinta la confirmación como acción peligrosa.
  * @param {boolean} [loading] Deshabilita las acciones mientras se ejecuta.
+ * @param {string} [error] Motivo del fallo de la acción, si lo hubo.
  * @param {() => void} onConfirm Confirma la acción.
  * @param {() => void} onCancel Cierra sin ejecutar.
  */
@@ -29,6 +30,7 @@ export function ConfirmDialog({
     cancelLabel = 'Cancelar',
     destructive = false,
     loading = false,
+    error,
     onConfirm,
     onCancel,
 }) {
@@ -60,6 +62,12 @@ export function ConfirmDialog({
                     <Text style={styles.title}>{title}</Text>
                     {message ? (
                         <Text style={styles.message}>{message}</Text>
+                    ) : null}
+
+                    {error ? (
+                        <Text style={styles.error} role="alert">
+                            {error}
+                        </Text>
                     ) : null}
 
                     <View style={styles.actions}>

@@ -4,7 +4,15 @@
  * los controles de galería y disparo. Recibe el regreso por props.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import {
+    AppState,
+    Linking,
+    Platform,
+    Pressable,
+    ScrollView,
+    StyleSheet,
+    View,
+} from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { StatusBar } from 'expo-status-bar';
 import { Button, Icon, Text, useTheme } from '@agrodoc/ui';
@@ -20,16 +28,30 @@ export default function CameraScreen({ onBack, onCapture }) {
     const theme = useTheme();
     const styles = useMemo(() => getStyles(theme), [theme]);
     const cameraRef = useRef(null);
-    const [permission, requestPermission] = useCameraPermissions();
+    const [permission, requestPermission, getPermission] =
+        useCameraPermissions();
     const [capturing, setCapturing] = useState(false);
     const [mountError, setMountError] = useState(null);
 
-    // Pide el permiso al entrar para mostrar la vista previa de inmediato.
+    // Al volver de los ajustes del sistema se refresca el permiso concedido.
     useEffect(() => {
-        if (permission && !permission.granted && permission.canAskAgain) {
-            requestPermission();
+        if (Platform.OS === 'web') {
+            return undefined;
         }
-    }, [permission, requestPermission]);
+
+        const subscription = AppState.addEventListener('change', (state) => {
+            if (state === 'active') {
+                getPermission();
+            }
+        });
+
+        return () => subscription.remove();
+    }, [getPermission]);
+
+    // El permiso se pide desde el botón para poder explicar antes por qué se usa.
+    const openSettings = useCallback(() => {
+        Linking.openSettings?.();
+    }, []);
 
     const takePhoto = useCallback(async () => {
         // Evita disparos dobles mientras la cámara procesa la captura.
@@ -56,6 +78,9 @@ export default function CameraScreen({ onBack, onCapture }) {
     }, [capturing, onCapture]);
 
     const granted = permission?.granted ?? false;
+    // Sin opción de volver a preguntar, el sistema ya bloqueó el permiso.
+    const denied =
+        !!permission && !permission.granted && permission.canAskAgain === false;
     const isWeb = Platform.OS === 'web';
 
     // Web: elige una foto de la galería y la trata como captura.
@@ -85,24 +110,78 @@ export default function CameraScreen({ onBack, onCapture }) {
                     }}
                 />
             ) : (
-                <View style={styles.permission}>
-                    <Text color="textOnPrimary" align="center">
-                        Necesitamos acceso a tu cámara para fotografiar tus
-                        cultivos.
-                    </Text>
-                    <Button
-                        title="Permitir cámara"
-                        onPress={requestPermission}
-                    />
-                    {/* En web sin cámara, subir un archivo es el camino viable. */}
-                    {isWeb ? (
-                        <Button
-                            title="Subir una foto"
-                            variant="secondary"
-                            onPress={pickFromGallery}
+                <ScrollView
+                    style={styles.permission}
+                    contentContainerStyle={styles.permissionContent}
+                    showsVerticalScrollIndicator={false}
+                >
+                    <View
+                        style={[
+                            styles.permissionIcon,
+                            denied && styles.permissionIconDenied,
+                        ]}
+                    >
+                        <Icon
+                            name={denied ? 'settings' : 'camera'}
+                            size={theme.size.avatarMd}
+                            color={
+                                denied
+                                    ? theme.colors.text
+                                    : theme.colors.textOnPrimary
+                            }
                         />
-                    ) : null}
-                </View>
+                    </View>
+
+                    <Text variant="title" color="textOnPrimary" align="center">
+                        {denied ? 'Cámara bloqueada' : 'Activa la cámara'}
+                    </Text>
+
+                    <Text
+                        variant="body"
+                        color="textOnPrimary"
+                        align="center"
+                    >
+                        {denied
+                            ? isWeb
+                                ? 'El navegador bloqueó la cámara. Habilítala en los permisos del sitio o sube una foto de tu cultivo.'
+                                : 'Activa el permiso de cámara en los ajustes del dispositivo para poder fotografiar tus cultivos.'
+                            : 'Usamos la cámara solo para fotografiar hojas y cultivos. La imagen se analiza para detectar posibles enfermedades.'}
+                    </Text>
+
+                    <View style={styles.permissionActions}>
+                        {denied ? (
+                            isWeb ? (
+                                <Button
+                                    title="Volver a intentar"
+                                    fullWidth
+                                    onPress={requestPermission}
+                                />
+                            ) : (
+                                <Button
+                                    title="Abrir ajustes"
+                                    fullWidth
+                                    onPress={openSettings}
+                                />
+                            )
+                        ) : (
+                            <Button
+                                title="Permitir cámara"
+                                fullWidth
+                                onPress={requestPermission}
+                            />
+                        )}
+
+                        {/* En web sin cámara, subir un archivo es el camino viable. */}
+                        {isWeb ? (
+                            <Button
+                                title="Subir una foto"
+                                variant="secondary"
+                                fullWidth
+                                onPress={pickFromGallery}
+                            />
+                        ) : null}
+                    </View>
+                </ScrollView>
             )}
 
             <View style={styles.overlay} pointerEvents="box-none">
@@ -117,7 +196,7 @@ export default function CameraScreen({ onBack, onCapture }) {
                 />
 
                 {mountError ? (
-                    <View style={styles.permission}>
+                    <View style={styles.mountError}>
                         <Text color="textOnPrimary" align="center">
                             {mountError}
                         </Text>

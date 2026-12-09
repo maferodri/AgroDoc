@@ -4,10 +4,23 @@
  * central y el perfil desde la barra superior. Las vistas se cambian con un
  * estado; en web cada cambio empuja historial para que "atrás" funcione.
  */
-import { useCallback, useState } from 'react';
-import { View } from 'react-native';
-import { useAuth } from '@agrodoc/features';
-import { Button, GreetingTitle, Icon, Text, useTheme } from '@agrodoc/ui';
+import { useCallback, useMemo, useState } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
+import {
+    formatDiagnosisDate,
+    useAuth,
+    useCrops,
+    useDiagnoses,
+} from '@agrodoc/features';
+import {
+    Badge,
+    Button,
+    ConfidenceBar,
+    GreetingTitle,
+    Icon,
+    Text,
+    useTheme,
+} from '@agrodoc/ui';
 import { BottomNav } from '../../components/BottomNav';
 import { FadeView } from '../../components/FadeView/FadeView';
 import { TopBar } from '../../components/TopBar';
@@ -24,6 +37,23 @@ import PhotoVerificationScreen from './PhotoVerificationScreen';
 import ProfileScreen from './ProfileScreen';
 import { getStyles } from './FarmerLobbyScreen.styles';
 
+/**
+ * Estado legible del último diagnóstico según su confianza.
+ * El listado de `GET /diagnoses` no incluye el estado de la consulta; se usa
+ * el nivel de confianza, que sí viene en cada fila.
+ */
+function diagnosisStatus(percent) {
+    if (percent >= 80) {
+        return { label: 'Saludable', variant: 'healthy' };
+    }
+
+    if (percent >= 50) {
+        return { label: 'Atención', variant: 'warning' };
+    }
+
+    return { label: 'Revisión', variant: 'danger' };
+}
+
 export default function FarmerLobbyScreen() {
     const theme = useTheme();
     const styles = getStyles(theme);
@@ -35,6 +65,26 @@ export default function FarmerLobbyScreen() {
     const [selectedDiagnosis, setSelectedDiagnosis] = useState(null);
     const [historyCrop, setHistoryCrop] = useState(null);
     const [crop, setCrop] = useState(null);
+    // Origen del detalle: el botón regresar vuelve a inicio o al historial.
+    const [detailOrigin, setDetailOrigin] = useState('history');
+
+    // Datos para el resumen del inicio.
+    const cropsQuery = useCrops();
+    const diagnosesQuery = useDiagnoses();
+    const crops = cropsQuery.data ?? [];
+    const activeCrops = crops.filter(
+        (item) => item.status === 'active'
+    ).length;
+    // El backend no garantiza el orden: el más reciente primero.
+    const latestDiagnosis = useMemo(() => {
+        const sorted = [...(diagnosesQuery.data ?? [])].sort(
+            (a, b) => new Date(b.created_at) - new Date(a.created_at)
+        );
+
+        return sorted[0] ?? null;
+    }, [diagnosesQuery.data]);
+    const cropName = (cropId) =>
+        crops.find((item) => item.id === cropId)?.name ?? 'Cultivo';
 
     // Navegación con historial (web) sobre el estado local.
     const navigate = useHistoryView(view, setView);
@@ -116,6 +166,7 @@ export default function FarmerLobbyScreen() {
                     historyCrop ? navigate('cropDetail') : goHome()
                 }
                 onOpenDiagnosis={(selected) => {
+                    setDetailOrigin('history');
                     setSelectedDiagnosis(selected);
                     navigate('diagnosisDetail');
                 }}
@@ -129,7 +180,7 @@ export default function FarmerLobbyScreen() {
         return (
             <DiagnosisDetailScreen
                 diagnosisId={selectedDiagnosis.id}
-                onBack={() => navigate('history')}
+                onBack={() => navigate(detailOrigin)}
             />
         );
     }
@@ -212,55 +263,163 @@ export default function FarmerLobbyScreen() {
                     label: 'Perfil',
                     onPress: () => navigate('profile'),
                 }}
-                rightActions={[
-                    {
-                        icon: 'bell',
-                        label: 'Notificaciones',
-                        disabled: true,
-                    },
-                ]}
             />
 
-            <View style={styles.content}>
-                <GreetingTitle
-                    greeting="Buenos Días"
-                    name={user?.full_name ?? 'Agricultor'}
-                />
+            <FadeView style={styles.content}>
+                <ScrollView
+                    contentContainerStyle={styles.scroll}
+                    showsVerticalScrollIndicator={false}
+                >
+                    <GreetingTitle
+                        greeting="Buenos Días"
+                        name={user?.full_name ?? 'Agricultor'}
+                    />
 
-                {/* Tarjeta principal: arranca el flujo de diagnóstico. */}
-                <View style={styles.card}>
-                    <View style={styles.cardIcon}>
-                        <Icon
-                            name="leaf"
-                            size={theme.typography.fontSize.xl}
-                            color={theme.colors.textOnPrimary}
+                    {/* Acción rápida: arranca el flujo de diagnóstico. */}
+                    <View style={styles.card}>
+                        <View style={styles.cardIcon}>
+                            <Icon
+                                name="leaf"
+                                size={theme.typography.fontSize.xl}
+                                color={theme.colors.textOnPrimary}
+                            />
+                        </View>
+                        <Text variant="subtitle" color="primary">
+                            Revisa tu cultivo
+                        </Text>
+                        <Text variant="caption" color="notselected">
+                            Toma o sube una foto de la hoja y conoce la plaga
+                            en segundos.
+                        </Text>
+                        <Button
+                            title="Diagnosticar ahora"
+                            fullWidth
+                            onPress={() => navigate('camera')}
                         />
                     </View>
-                    <Text variant="subtitle" color="primary">
-                        Revisa tu cultivo
-                    </Text>
-                    <Text variant="caption" color="notselected">
-                        Toma o sube una foto de la hoja y conoce la plaga en
-                        segundos.
-                    </Text>
-                    <Button
-                        title="Diagnosticar ahora"
-                        fullWidth
-                        onPress={() => navigate('camera')}
-                    />
-                </View>
 
-                {/* Seguimiento: historial de todos los diagnósticos del agricultor. */}
-                <Button
-                    title="Historial de diagnósticos"
-                    variant="ghost"
-                    fullWidth
-                    onPress={() => {
-                        setHistoryCrop(null);
-                        navigate('history');
-                    }}
-                />
-            </View>
+                    {/* Resumen de cultivos desde GET /crops. */}
+                    <Pressable
+                        onPress={() => navigate('crops')}
+                        accessibilityRole="button"
+                        accessibilityLabel="Ir a Mis Cultivos"
+                        style={({ pressed }) => [
+                            styles.summaryCard,
+                            pressed && styles.pressed,
+                        ]}
+                    >
+                        <View style={styles.summaryIcon}>
+                            <Icon
+                                name="leaf"
+                                size={theme.typography.fontSize.lg}
+                                color={theme.colors.primary}
+                            />
+                        </View>
+                        <View style={styles.summaryBody}>
+                            <Text variant="subtitle" color="primary">
+                                Mis cultivos
+                            </Text>
+                            <Text variant="caption" color="notselected">
+                                {cropsQuery.isLoading
+                                    ? 'Cargando…'
+                                    : `${activeCrops} activos · ${crops.length} en total`}
+                            </Text>
+                        </View>
+                        <Icon
+                            name="arrowLeft"
+                            size={theme.typography.fontSize.lg}
+                            color={theme.colors.primary}
+                            style={styles.arrowRight}
+                        />
+                    </Pressable>
+
+                    {/* Último diagnóstico desde GET /diagnoses. */}
+                    <View style={styles.section}>
+                        <Text variant="subtitle" color="primary">
+                            Último diagnóstico
+                        </Text>
+
+                        {diagnosesQuery.isLoading ? (
+                            <Text color="notselected">Cargando…</Text>
+                        ) : null}
+
+                        {diagnosesQuery.isError ? (
+                            <Text color="danger">
+                                No se pudo cargar tu último diagnóstico.
+                            </Text>
+                        ) : null}
+
+                        {diagnosesQuery.isSuccess && !latestDiagnosis ? (
+                            <Text color="notselected">
+                                Aún no hay diagnósticos. Toma una foto para
+                                crear el primero.
+                            </Text>
+                        ) : null}
+
+                        {latestDiagnosis ? (
+                            <Pressable
+                                onPress={() => {
+                                    setDetailOrigin('home');
+                                    setSelectedDiagnosis(latestDiagnosis);
+                                    navigate('diagnosisDetail');
+                                }}
+                                accessibilityRole="button"
+                                accessibilityLabel="Ver último diagnóstico"
+                                style={({ pressed }) => [
+                                    styles.diagnosisCard,
+                                    pressed && styles.pressed,
+                                ]}
+                            >
+                                <View style={styles.diagnosisHeader}>
+                                    <Text
+                                        variant="subtitle"
+                                        color="primary"
+                                        numberOfLines={1}
+                                        style={styles.diagnosisTitle}
+                                    >
+                                        {latestDiagnosis.pest_common_name ||
+                                            'Diagnóstico'}
+                                    </Text>
+                                    <Badge
+                                        variant={
+                                            diagnosisStatus(
+                                                latestDiagnosis.confidence_percent
+                                            ).variant
+                                        }
+                                    >
+                                        {
+                                            diagnosisStatus(
+                                                latestDiagnosis.confidence_percent
+                                            ).label
+                                        }
+                                    </Badge>
+                                </View>
+                                <Text variant="caption" color="notselected">
+                                    {cropName(latestDiagnosis.crop_id)} ·{' '}
+                                    {formatDiagnosisDate(
+                                        latestDiagnosis.created_at
+                                    )}
+                                </Text>
+                                <ConfidenceBar
+                                    value={latestDiagnosis.confidence_percent}
+                                    label="Confianza"
+                                    showHint={false}
+                                />
+                            </Pressable>
+                        ) : null}
+
+                        <Button
+                            title="Historial de diagnósticos"
+                            variant="ghost"
+                            fullWidth
+                            onPress={() => {
+                                setHistoryCrop(null);
+                                navigate('history');
+                            }}
+                        />
+                    </View>
+                </ScrollView>
+            </FadeView>
 
             <BottomNav
                 activeKey="home"

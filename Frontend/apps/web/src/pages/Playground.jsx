@@ -410,8 +410,9 @@ const CropCardDemo = () => {
 
     return (
         <View style={{ gap: theme.spacing.sm }}>
-            <CropCard name="Maíz Amarillo" subtitle="Etapa: Floración" />
-            <CropCard name="Tomates" subtitle="Estado: Activo" />
+            <CropCard name="Lote Norte 05" subtitle="Etapa: Floración" typeName="Maíz" typeCode="maize" />
+            <CropCard name="Lote El Mirador" subtitle="Estado: Activo" typeName="Café" typeCode="coffee" />
+            <CropCard name="Lote La Vega" subtitle="Estado: Activo" typeName="Frijol" typeCode="bean" />
         </View>
     );
 };

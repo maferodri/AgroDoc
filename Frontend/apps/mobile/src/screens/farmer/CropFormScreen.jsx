@@ -115,13 +115,6 @@ export default function CropFormScreen({ onBack, onOpenCrops, onOpenDetail }) {
                     label: 'Regresar',
                     onPress: onBack,
                 }}
-                rightActions={[
-                    {
-                        icon: 'bell',
-                        label: 'Notificaciones',
-                        disabled: true,
-                    },
-                ]}
             />
 
             <ScrollView

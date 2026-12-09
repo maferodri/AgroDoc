@@ -84,13 +84,6 @@ export default function DiagnosisResultScreen({
                     label: 'Regresar',
                     onPress: onBack,
                 }}
-                rightActions={[
-                    {
-                        icon: 'bell',
-                        label: 'Notificaciones',
-                        disabled: true,
-                    },
-                ]}
             />
 
             <ScrollView contentContainerStyle={styles.content}>

@@ -1,7 +1,7 @@
 /**
  * Documento: molécula de acción para la vista previa de la foto.
- * Botón delineado con el icono encima del texto. Se usa para volver a tomar
- * la foto y para subir una imagen desde la galería. Solo existe en móvil.
+ * Botón con icono y texto en línea; admite variante delineada o rellena.
+ * Solo existe en móvil.
  */
 import { useMemo } from 'react';
 import { Pressable } from 'react-native';
@@ -11,6 +11,7 @@ import { getStyles } from './PhotoActionButton.styles';
 /**
  * @param {string} icon Nombre del icono del catálogo compartido.
  * @param {string} label Texto del botón.
+ * @param {'outline'|'primary'} [variant] Estilo visual del botón.
  * @param {() => void} [onPress] Acción al pulsar el botón.
  * @param {boolean} [disabled] Bloquea la interacción y lo atenúa.
  */
@@ -18,12 +19,17 @@ export function PhotoActionButton({
     icon,
     label,
     onPress,
+    variant = 'outline',
     disabled = false,
     style,
     ...rest
 }) {
     const theme = useTheme();
     const styles = useMemo(() => getStyles(theme), [theme]);
+    const isPrimary = variant === 'primary';
+    const contentColor = isPrimary
+        ? theme.colors.textOnPrimary
+        : theme.colors.primary;
 
     return (
         <Pressable
@@ -35,6 +41,7 @@ export function PhotoActionButton({
             accessibilityState={{ disabled }}
             style={({ pressed }) => [
                 styles.container,
+                styles.variant[variant],
                 pressed && styles.pressed,
                 disabled && styles.disabled,
                 style,
@@ -43,12 +50,13 @@ export function PhotoActionButton({
             <Icon
                 name={icon}
                 size={theme.typography.fontSize.lg}
-                color={theme.colors.primary}
+                color={contentColor}
             />
             <Text
                 variant="caption"
-                color="primary"
+                color={isPrimary ? 'textOnPrimary' : 'primary'}
                 align="center"
+                numberOfLines={1}
                 style={styles.label}
             >
                 {label}

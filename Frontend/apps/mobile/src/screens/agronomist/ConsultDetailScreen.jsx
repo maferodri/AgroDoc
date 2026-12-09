@@ -4,7 +4,7 @@
  * responder, verificar la etiqueta y marcar el caso como resuelto.
  */
 import { useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import {
     CONSULTATION_STATUS,
     confidencePercent,
@@ -26,6 +26,7 @@ import {
 import { TopBar } from '../../components/TopBar';
 import { getStyles } from './agronomistStyles';
 import { consultationImageUri, formatDate } from './agronomistUtils';
+import { safeAreaBottom } from '../../config/webLayout';
 
 const PRIORITY_COLOR = {
     alta: 'danger',
@@ -118,8 +119,15 @@ export default function ConsultDetailScreen({ id, onBack }) {
                 }}
             />
 
-            <ScrollView contentContainerStyle={styles.content}>
-                <View style={styles.headerRow}>
+            <KeyboardAvoidingView
+                style={styles.flex}
+                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            >
+                <ScrollView
+                    contentContainerStyle={styles.content}
+                    keyboardShouldPersistTaps="handled"
+                >
+                    <View style={styles.headerRow}>
                     <View style={styles.headerText}>
                         <Text variant="caption" color="notselected">
                             Diagnóstico automático ·{' '}
@@ -285,7 +293,11 @@ export default function ConsultDetailScreen({ id, onBack }) {
                     <View style={styles.section}>
                         <Text variant="subtitle">Responder</Text>
 
-                        {error ? <Text color="danger">{error}</Text> : null}
+                        {error ? (
+                            <View style={styles.feedbackError}>
+                                <Text color="danger">{error}</Text>
+                            </View>
+                        ) : null}
 
                         <Text variant="caption" color="notselected">
                             Etiqueta verificada (catálogo de plagas)
@@ -375,14 +387,6 @@ export default function ConsultDetailScreen({ id, onBack }) {
 
                         <View style={styles.actions}>
                             <Button
-                                title="Enviar respuesta"
-                                onPress={handleSend}
-                                disabled={
-                                    !trimmedDraft || sendMessage.isPending
-                                }
-                                loading={sendMessage.isPending}
-                            />
-                            <Button
                                 title="Marcar como resuelta"
                                 variant="outline"
                                 onPress={() =>
@@ -412,7 +416,36 @@ export default function ConsultDetailScreen({ id, onBack }) {
                         ) : null}
                     </View>
                 )}
-            </ScrollView>
+                </ScrollView>
+
+                {!isClosed ? (
+                    <View
+                        style={[
+                            styles.footer,
+                            {
+                                paddingBottom:
+                                    Platform.OS === 'web'
+                                        ? `calc(${safeAreaBottom} + ${theme.spacing.md}px)`
+                                        : theme.spacing.md,
+                            },
+                        ]}
+                    >
+                        {sendMessage.isSuccess ? (
+                            <View style={styles.feedbackSuccess}>
+                                <Text color="success">
+                                    Respuesta enviada al agricultor.
+                                </Text>
+                            </View>
+                        ) : null}
+                        <Button
+                            title="Enviar respuesta"
+                            onPress={handleSend}
+                            disabled={!trimmedDraft || sendMessage.isPending}
+                            loading={sendMessage.isPending}
+                        />
+                    </View>
+                ) : null}
+            </KeyboardAvoidingView>
         </View>
     );
 }

@@ -5,7 +5,7 @@
  */
 import { useMemo } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { getCropSubtitle, useCrops } from '@agrodoc/features';
+import { getCropSubtitle, getCropType, useCrops, useCropTypes } from '@agrodoc/features';
 import { CropCard, Icon, Text, useTheme } from '@agrodoc/ui';
 import { BottomNav } from '../../components/BottomNav';
 import { TopBar } from '../../components/TopBar';
@@ -28,6 +28,7 @@ export default function CropsScreen({
     const theme = useTheme();
     const styles = useMemo(() => getStyles(theme), [theme]);
     const cropsQuery = useCrops();
+    const cropTypes = useCropTypes();
     const crops = cropsQuery.data ?? [];
     const hasCrops = crops.length > 0;
 
@@ -40,13 +41,6 @@ export default function CropsScreen({
                     label: 'Regresar',
                     onPress: onBack,
                 }}
-                rightActions={[
-                    {
-                        icon: 'bell',
-                        label: 'Notificaciones',
-                        disabled: true,
-                    },
-                ]}
             />
 
             <ScrollView contentContainerStyle={styles.content}>
@@ -60,20 +54,26 @@ export default function CropsScreen({
                     </Text>
                 ) : null}
 
-                {crops.map((crop) => (
-                    <Pressable
-                        key={crop.id}
-                        onPress={() => onOpenCrop?.(crop)}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Ver ${crop.name}`}
-                        style={({ pressed }) => pressed && styles.pressed}
-                    >
-                        <CropCard
-                            name={crop.name}
-                            subtitle={getCropSubtitle(crop)}
-                        />
-                    </Pressable>
-                ))}
+                {crops.map((crop) => {
+                    const cropType = getCropType(crop, cropTypes.data ?? []);
+
+                    return (
+                        <Pressable
+                            key={crop.id}
+                            onPress={() => onOpenCrop?.(crop)}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Ver ${crop.name}`}
+                            style={({ pressed }) => pressed && styles.pressed}
+                        >
+                            <CropCard
+                                name={crop.name}
+                                subtitle={getCropSubtitle(crop)}
+                                typeName={cropType?.name_es}
+                                typeCode={cropType?.code}
+                            />
+                        </Pressable>
+                    );
+                })}
 
                 {cropsQuery.isSuccess ? (
                     <View style={styles.notice}>

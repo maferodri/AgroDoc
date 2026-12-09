@@ -1,11 +1,11 @@
 /**
  * Documento: estilos del botón de acción de la vista previa.
- * Píldora delineada en color primario con icono y texto centrados.
+ * Píldora con icono y texto centrados, delineada o rellena según la variante.
  */
 import { StyleSheet } from 'react-native';
 
-export const getStyles = ({ colors, spacing, radius, typography }) =>
-    StyleSheet.create({
+export const getStyles = ({ colors, spacing, radius, typography }) => {
+    const base = StyleSheet.create({
         container: {
             flex: 1,
             flexDirection: 'row',
@@ -16,11 +16,10 @@ export const getStyles = ({ colors, spacing, radius, typography }) =>
             paddingHorizontal: spacing.sm,
             borderRadius: radius.button,
             borderWidth: 1.5,
-            borderColor: colors.primary,
-            backgroundColor: colors.surface,
         },
         label: {
             fontWeight: typography.label.fontWeight,
+            flexShrink: 1,
         },
         pressed: {
             opacity: 0.85,
@@ -29,3 +28,17 @@ export const getStyles = ({ colors, spacing, radius, typography }) =>
             opacity: 0.5,
         },
     });
+
+    const variant = StyleSheet.create({
+        outline: {
+            borderColor: colors.primary,
+            backgroundColor: colors.surface,
+        },
+        primary: {
+            borderColor: colors.primary,
+            backgroundColor: colors.primary,
+        },
+    });
+
+    return { ...base, variant };
+};
