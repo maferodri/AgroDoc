@@ -7,9 +7,10 @@ recuperación de contraseña (`POST /auth/password-reset/*`):
 - User             → representación pública del usuario (sin password_hash).
 - AgronomistProfile / AgronomistUser → perfil extendido y su combinación con User.
 - UpdateAgronomistProfileRequest → edición del perfil por un administrador.
+- CreateUserRequest → creación de cuentas por un administrador (`POST /admin/users`).
 """
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -26,6 +27,7 @@ from . import validators
 
 # Restringe un String a un conjunto fijo de valores
 UserRole = Literal["farmer", "agronomist", "admin"]
+UserPlan = Literal["basic", "premium"]
 
 # Roles que un administrador puede asignar al editar una cuenta
 AssignableRole = Literal["farmer", "agronomist", "admin"]
@@ -44,8 +46,16 @@ class User(BaseModel):
     email: EmailStr
     full_name: str
     role: UserRole
+    plan: UserPlan = "basic"
     is_active: bool
     created_at: datetime
+
+    @field_validator("plan", mode="before")
+    @classmethod
+    def _default_plan(cls, value: str | None) -> str:
+        # Las cuentas creadas antes de la migración o en pruebas pueden no
+        # traer `plan`; la respuesta siempre debe exponer uno válido.
+        return value or "basic"
 
 
 class AgronomistProfile(BaseModel):
@@ -92,6 +102,34 @@ class UpdateUserStatusRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     is_active: bool
+
+
+class UpdateUserPlanRequest(BaseModel):
+    """Body de `PATCH /admin/users/{user_id}/plan` (solo administradores)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    plan: UserPlan
+
+
+class CreateUserRequest(BaseModel):
+    """Body de `POST /admin/users` (solo administradores).
+
+    Permite crear una cuenta con el rol asignado; los datos de perfil del
+    agrónomo se pueden completar después con `PATCH /admin/agronomists/{id}`.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    email: NormalizedEmail
+    password: str = Field(min_length=8, max_length=128)
+    full_name: TrimmedStr = Field(min_length=1, max_length=255)
+    role: AssignableRole = "farmer"
+
+    @field_validator("password")
+    @classmethod
+    def _check_password(cls, value: str) -> str:
+        return validators.validate_password_policy(value)
 
 
 class RegisterRequest(BaseModel):
@@ -204,3 +242,34 @@ class AuthResponse(BaseModel):
     refresh_token: str
     token_type: str = "Bearer"
     user: User
+
+
+class DiagnosisDayCount(BaseModel):
+    """Diagnósticos registrados en un día."""
+
+    date: date
+    count: int
+
+
+class ConsultationStatusCount(BaseModel):
+    """Consultas agrupadas por estado."""
+
+    status: str
+    count: int
+
+
+class PlanCount(BaseModel):
+    """Usuarios agrupados por plan."""
+
+    plan: UserPlan
+    count: int
+
+
+class AdminMetricsResponse(BaseModel):
+    """Métricas globales que consume el dashboard del administrador."""
+
+    diagnoses_by_day: list[DiagnosisDayCount]
+    low_confidence_pct: float = Field(ge=0, le=1)
+    consultations_by_status: list[ConsultationStatusCount]
+    model_precision: float | None = Field(default=None, ge=0, le=1)
+    users_by_plan: list[PlanCount]

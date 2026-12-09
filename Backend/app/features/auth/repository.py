@@ -12,7 +12,7 @@ Contrato con el `service`:
 import uuid
 from datetime import datetime
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
@@ -62,9 +62,43 @@ def get_refresh_token_by_hash(db: Session, *, token_hash: str) -> RefreshToken |
     return db.scalar(select(RefreshToken).where(RefreshToken.token_hash == token_hash))
 
 
-def list_users(db: Session) -> list[User]:
-    """Todas las cuentas, de la más reciente a la más antigua."""
-    return list(db.scalars(select(User).order_by(User.created_at.desc(), User.email.asc())))
+def list_users(
+    db: Session,
+    *,
+    role: str | None = None,
+    is_active: bool | None = None,
+    plan: str | None = None,
+    search: str | None = None,
+    limit: int | None = None,
+    offset: int = 0,
+) -> list[User]:
+    """Cuentas filtradas, de la más reciente a la más antigua.
+
+    Todos los filtros son opcionales. `limit`/`offset` permiten paginar el
+    resultado, pero la respuesta sigue siendo una lista.
+    """
+    stmt = select(User)
+    if role is not None:
+        stmt = stmt.where(User.role == role)
+    if is_active is not None:
+        stmt = stmt.where(User.is_active.is_(is_active))
+    if plan is not None:
+        stmt = stmt.where(User.plan == plan)
+    if search and search.strip():
+        pattern = f"%{search.strip()}%"
+        stmt = stmt.where(or_(User.full_name.ilike(pattern), User.email.ilike(pattern)))
+    stmt = stmt.order_by(User.created_at.desc(), User.email.asc())
+    if offset:
+        stmt = stmt.offset(offset)
+    if limit is not None:
+        stmt = stmt.limit(limit)
+    return list(db.scalars(stmt))
+
+
+def count_users_by_plan(db: Session) -> dict[str, int]:
+    """Usuarios agrupados por plan."""
+    rows = db.execute(select(User.plan, func.count()).group_by(User.plan)).all()
+    return {plan: total for plan, total in rows}
 
 
 def list_agronomists(db: Session, *, available_only: bool) -> list[User]:
@@ -138,12 +172,20 @@ def set_user_active(db: Session, *, user: User, is_active: bool) -> User:
     return user
 
 
+def set_user_plan(db: Session, *, user: User, plan: str) -> User:
+    """Cambia el plan de una cuenta. Hace `flush`, no `commit`."""
+    user.plan = plan
+    db.flush()
+    return user
+
+
 def create_user(
     db: Session,
     *,
     email: str,
     password_hash: str,
     full_name: str,
+    role: str = "farmer",
 ) -> User:
     """Inserta el usuario. Hace `flush`, no `commit`.
 
@@ -154,6 +196,7 @@ def create_user(
         email=email,
         password_hash=password_hash,
         full_name=full_name,
+        role=role,
     )
 
     db.add(user)

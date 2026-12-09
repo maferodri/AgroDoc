@@ -39,6 +39,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.database import Base
 
 TREATMENT_PRIORITIES = ("alta", "media", "baja")
+TREATMENT_TYPES = ("biologico", "quimico", "cultural", "prevencion")
 
 
 class Pest(Base):
@@ -103,6 +104,10 @@ class Treatment(Base):
         CheckConstraint(
             "priority IN ('alta', 'media', 'baja')",
             name="priority_valid",
+        ),
+        CheckConstraint(
+            "treatment_type IN ('biologico', 'quimico', 'cultural', 'prevencion')",
+            name="treatment_type_valid",
         ),
     )
 

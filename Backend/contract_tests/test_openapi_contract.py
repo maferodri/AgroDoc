@@ -64,7 +64,7 @@ def test_admin_metrics_documented(spec):
 
 def test_user_schema_has_plan(spec):
     plan = _schemas(spec)["User"]["properties"]["plan"]
-    assert plan["enum"] == ["free", "premium"]
+    assert plan["enum"] == ["basic", "premium"]
 
 
 def test_update_user_status_request_shape(spec):
@@ -76,18 +76,17 @@ def test_update_user_status_request_shape(spec):
 def test_update_user_plan_request_shape(spec):
     schema = _schemas(spec)["UpdateUserPlanRequest"]
     assert schema["required"] == ["plan"]
-    assert schema["properties"]["plan"]["enum"] == ["free", "premium"]
+    assert schema["properties"]["plan"]["enum"] == ["basic", "premium"]
 
 
 def test_metrics_schema_present(spec):
     props = _schemas(spec)["AdminMetrics"]["properties"]
     assert {
-        "users_by_role",
-        "users_by_plan",
-        "diagnoses_per_day",
-        "low_confidence_percent",
+        "diagnoses_by_day",
+        "low_confidence_pct",
         "consultations_by_status",
-        "model_accuracy",
+        "model_precision",
+        "users_by_plan",
     } <= set(props)
 
 

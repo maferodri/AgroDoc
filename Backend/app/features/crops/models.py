@@ -36,6 +36,10 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.database import Base
 
 CROP_STATUSES = ("active", "harvested", "discarded")
+# Tipos de cultivo que el modelo sabe diagnosticar y que se exponen en
+# `GET /crop-types`. El catálogo puede crecer en la base, pero el cliente solo
+# muestra estas variedades.
+SUPPORTED_CROP_TYPE_CODES = ("coffee", "maize", "bean")
 
 
 class CropType(Base):

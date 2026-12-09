@@ -190,6 +190,27 @@ def count_active_assignments(
     return loads
 
 
+def count_by_status(db: Session) -> dict[str, int]:
+    """Consultas agrupadas por estado."""
+    rows = db.execute(select(Consultation.status, func.count()).group_by(Consultation.status)).all()
+    return {status: total for status, total in rows}
+
+
+def count_model_correctness(db: Session) -> tuple[int, int]:
+    """Devuelve `(correctas, resueltas)` según `model_was_correct`.
+
+    Solo cuentan las consultas resueltas con respuesta del agrónomo.
+    """
+    rows = db.execute(
+        select(Consultation.model_was_correct, func.count())
+        .where(Consultation.model_was_correct.is_not(None))
+        .group_by(Consultation.model_was_correct)
+    ).all()
+    correct = sum(count for is_correct, count in rows if is_correct)
+    resolved = sum(count for _, count in rows)
+    return correct, resolved
+
+
 def assign_consultation(
     db: Session,
     *,

@@ -15,7 +15,7 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.features.crops.models import Crop, CropType
+from app.features.crops.models import SUPPORTED_CROP_TYPE_CODES, Crop, CropType
 
 
 def get_crop_for_user(
@@ -34,8 +34,17 @@ def get_crop_type(db: Session, *, crop_type_id: int) -> CropType | None:
 
 
 def list_crop_types(db: Session) -> list[CropType]:
-    """Catálogo completo de tipos de cultivo, ordenado por nombre visible."""
-    return list(db.scalars(select(CropType).order_by(CropType.name_es)))
+    """Tipos de cultivo soportados, ordenados por nombre visible.
+
+    El catálogo completo puede tener más filas, pero el cliente solo admite los
+    códigos de `SUPPORTED_CROP_TYPE_CODES`.
+    """
+    query = (
+        select(CropType)
+        .where(CropType.code.in_(SUPPORTED_CROP_TYPE_CODES))
+        .order_by(CropType.name_es)
+    )
+    return list(db.scalars(query))
 
 
 def create_crop(
@@ -86,5 +95,21 @@ def list_crops(
         query = query.where(Crop.farm_id == farm_id)
     if status is not None:
         query = query.where(Crop.status == status)
+    else:
+        # El borrado es lógico: por defecto no se listan los descartados.
+        query = query.where(Crop.status != "discarded")
     query = query.order_by(Crop.created_at.desc())
     return list(db.scalars(query))
+
+
+def update_crop(
+    db: Session,
+    *,
+    crop: Crop,
+    changes: dict[str, object],
+) -> Crop:
+    """Aplica solo los campos enviados. Hace `flush`, no `commit`."""
+    for field, value in changes.items():
+        setattr(crop, field, value)
+    db.flush()
+    return crop
