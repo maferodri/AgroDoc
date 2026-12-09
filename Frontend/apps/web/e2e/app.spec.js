@@ -139,6 +139,67 @@ test('el agricultor consulta su historial de diagnósticos sin cámara', async (
     await expect(page).toHaveURL(/\/agricultor$/);
 });
 
+test('el agricultor abre su perfil desde el avatar de la topbar', async ({
+    page,
+}) => {
+    await seedSession(page, users.farmer);
+    await page.goto('/agricultor');
+
+    await page.getByRole('button', { name: 'Mi perfil' }).click();
+
+    await expect(page).toHaveURL(/\/agricultor\/perfil$/);
+    await expect(page.getByTestId('farmer-profile')).toBeVisible();
+
+    // El contenido de la página entra con la animación de subida del layout.
+    const animationName = await page
+        .getByTestId('page-transition')
+        .evaluate((node) => getComputedStyle(node).animationName);
+    expect(animationName).not.toBe('none');
+    await expect(page.getByText('María Agricultora')).toBeVisible();
+    await expect(page.getByText('agricultor@agrodoc.com')).toBeVisible();
+
+    // El regreso de la topbar vuelve al inicio del portal.
+    await page.getByRole('button', { name: 'Regresar' }).click();
+    await expect(page).toHaveURL(/\/agricultor$/);
+
+    // El perfil permite cerrar la sesión con confirmación.
+    await page.getByRole('button', { name: 'Mi perfil' }).click();
+    await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+    await page
+        .getByTestId('confirm-dialog')
+        .getByRole('button', { name: 'Cerrar sesión' })
+        .click();
+    await expect(page).toHaveURL(/\/login$/);
+});
+
+test('el navbar del agricultor responde al clic con una animación', async ({
+    page,
+}) => {
+    await seedSession(page, users.farmer);
+    await page.goto('/agricultor');
+
+    const tab = page.getByRole('tab', { name: 'Cultivos' });
+    const transition = await tab.evaluate((node) => {
+        const styles = getComputedStyle(node);
+        return {
+            property: styles.transitionProperty,
+            duration: styles.transitionDuration,
+        };
+    });
+
+    // La transición CSS existe y al pulsar el elemento se encoge.
+    expect(transition.property).toContain('transform');
+    expect(transition.duration).not.toBe('0s');
+
+    const box = await tab.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await expect
+        .poll(() => tab.evaluate((node) => getComputedStyle(node).transform))
+        .not.toBe('none');
+    await page.mouse.up();
+});
+
 test('el agricultor abre el historial de un cultivo y su diagnóstico', async ({
     page,
 }) => {

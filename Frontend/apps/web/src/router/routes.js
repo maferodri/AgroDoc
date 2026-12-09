@@ -4,6 +4,7 @@
  */
 
 export const ROUTES = {
+    landing: '/',
     login: '/login',
     register: '/register',
     recoverPassword: '/recover-password',
@@ -15,6 +16,7 @@ export const ROUTES = {
     farmerCropEdit: '/agricultor/cultivos/:cropId/editar',
     farmerCropHistory: '/agricultor/cultivos/:cropId/historial',
     farmerHistory: '/agricultor/historial',
+    farmerProfile: '/agricultor/perfil',
     agronomistLobby: '/agronomo',
     agronomistInbox: '/agronomo/bandeja',
     agronomistHistory: '/agronomo/historial',

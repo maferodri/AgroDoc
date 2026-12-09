@@ -4,10 +4,16 @@
  * compone el fondo, el ancho de la tarjeta y los enlaces de navegación.
  */
 import { useMemo } from 'react';
-import { Image, View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
 import { useNavigate } from 'react-router-dom';
 import { useLoginForm } from '@agrodoc/features';
-import { LOGIN_BACKGROUND, LoginForm, useTheme } from '@agrodoc/ui';
+import {
+    Icon,
+    LOGIN_BACKGROUND,
+    LoginForm,
+    Text,
+    useTheme,
+} from '@agrodoc/ui';
 import { ROUTES } from '../../router/routes';
 import { getStyles } from './Login.styles';
 
@@ -28,7 +34,26 @@ export default function Login() {
                 resizeMode="cover"
                 accessible={false}
             />
-            <View style={styles.content}>
+            {/* Regreso a la landing pública, anclado arriba a la izquierda. */}
+            <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Volver al inicio"
+                onPress={() => navigate(ROUTES.landing)}
+                style={({ pressed }) => [
+                    styles.backButton,
+                    pressed && styles.backPressed,
+                ]}
+            >
+                <Icon
+                    name="chevronLeft"
+                    size={theme.typography.fontSize.lg}
+                    color={theme.colors.primary}
+                />
+                <Text variant="label" color="primary">
+                    Volver al inicio
+                </Text>
+            </Pressable>
+            <View style={styles.content} dataSet={{ authEnter: true }}>
                 <LoginForm
                     variant="web"
                     email={email}

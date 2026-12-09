@@ -18,6 +18,7 @@ import CropEditPage from '../pages/farmer/CropEditPage';
 import CropFormPage from '../pages/farmer/CropFormPage';
 import FarmerHistoryPage from '../pages/farmer/FarmerHistoryPage';
 import FarmerLobby from '../pages/farmer/FarmerLobby';
+import FarmerProfilePage from '../pages/farmer/FarmerProfilePage';
 import Landing from '../pages/landing/Landing';
 import Playground from '../pages/Playground';
 import { PanelLayout } from '../layouts/PanelLayout';
@@ -138,6 +139,14 @@ export default function AppRouter() {
                 element={
                     <ProtectedRoute roles={['farmer']}>
                         <FarmerHistoryPage />
+                    </ProtectedRoute>
+                }
+            />
+            <Route
+                path={ROUTES.farmerProfile}
+                element={
+                    <ProtectedRoute roles={['farmer']}>
+                        <FarmerProfilePage />
                     </ProtectedRoute>
                 }
             />

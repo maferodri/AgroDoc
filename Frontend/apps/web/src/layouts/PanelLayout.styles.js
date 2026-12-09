@@ -31,4 +31,10 @@ export const getStyles = ({ colors, spacing }) =>
             padding: spacing.lg,
             gap: spacing.lg,
         },
+        // Contenido de cada sección del panel: entra desde abajo al montarse
+        // (la `key` con la ruta reinicia la animación al navegar).
+        // La animación vive en index.css (`data-page-enter`).
+        transition: {
+            gap: spacing.lg,
+        },
     });

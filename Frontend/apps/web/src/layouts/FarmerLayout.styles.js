@@ -34,7 +34,12 @@ export const getStyles = ({ colors, spacing }) =>
             width: '100%',
             maxWidth: 1180,
             alignSelf: 'center',
-            gap: spacing.lg,
             padding: spacing.xl,
+        },
+        // Contenido de la página: separa sus secciones y entra desde abajo
+        // al montarse (la `key` con la ruta reinicia la animación al navegar).
+        // La animación vive en index.css (`data-page-enter`).
+        transition: {
+            gap: spacing.lg,
         },
     });

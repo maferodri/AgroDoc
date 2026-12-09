@@ -50,3 +50,51 @@ body {
     animation: none;
   }
 }
+
+/* Entrada de las pantallas públicas de autenticación (login, registro y
+   recuperación): un desplazamiento ligero hacia arriba al montar la tarjeta,
+   dejando el fondo fotográfico quieto. Se anula con movimiento reducido. */
+@keyframes auth-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+[data-auth-enter] {
+  animation: auth-enter 260ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-auth-enter] {
+    animation: none;
+  }
+}
+
+/* Entrada de las secciones del portal (agricultor, agrónomo y admin): un
+   desplazamiento ligero hacia arriba al montar el contenido de la ruta. Se
+   anula con movimiento reducido. */
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+[data-page-enter] {
+  animation: page-enter 240ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-page-enter] {
+    animation: none;
+  }
+}
