@@ -18,6 +18,7 @@ import {
     Text,
     useTheme,
 } from '@agrodoc/ui';
+import { FadeView } from '../../components/FadeView/FadeView';
 import { getStyles } from './agronomistStyles';
 
 /**
@@ -34,64 +35,66 @@ function ProfileForm({ account, profile, saving, error, onSave }) {
     const isAvailable = profile?.is_available ?? false;
 
     return (
-        <ScrollView contentContainerStyle={styles.content}>
-            <View style={styles.section}>
-                <View style={styles.headerRow}>
-                    <View style={styles.headerText}>
-                        <Text variant="subtitle">
-                            {account?.full_name ?? 'Agrónomo'}
-                        </Text>
-                        <Text variant="caption" color="notselected">
-                            {account?.email ?? '—'}
-                        </Text>
+        <FadeView>
+            <ScrollView contentContainerStyle={styles.content}>
+                <View style={styles.section}>
+                    <View style={styles.headerRow}>
+                        <View style={styles.headerText}>
+                            <Text variant="subtitle">
+                                {account?.full_name ?? 'Agrónomo'}
+                            </Text>
+                            <Text variant="caption" color="notselected">
+                                {account?.email ?? '—'}
+                            </Text>
+                        </View>
+                        <Badge variant={isAvailable ? 'healthy' : 'inactive'}>
+                            {isAvailable ? 'DISPONIBLE' : 'NO DISPONIBLE'}
+                        </Badge>
                     </View>
-                    <Badge variant={isAvailable ? 'healthy' : 'inactive'}>
-                        {isAvailable ? 'DISPONIBLE' : 'NO DISPONIBLE'}
-                    </Badge>
-                </View>
 
-                <FormField
-                    label="Especialidad"
-                    placeholder="P. ej. Fitopatología"
-                    accessibilityLabel="Especialidad"
-                    value={specialty}
-                    onChangeText={setSpecialty}
-                />
+                    <FormField
+                        label="Especialidad"
+                        placeholder="P. ej. Fitopatología"
+                        accessibilityLabel="Especialidad"
+                        value={specialty}
+                        onChangeText={setSpecialty}
+                    />
 
-                <FormField
-                    label="Licencia"
-                    placeholder="P. ej. AGR-1234"
-                    accessibilityLabel="Licencia"
-                    value={licenseNumber}
-                    onChangeText={setLicenseNumber}
-                />
+                    <FormField
+                        label="Licencia"
+                        placeholder="P. ej. AGR-1234"
+                        accessibilityLabel="Licencia"
+                        value={licenseNumber}
+                        onChangeText={setLicenseNumber}
+                    />
 
-                <View style={styles.availabilityRow}>
-                    <Checkbox
-                        checked={isAvailable}
-                        disabled={saving}
-                        accessibilityLabel="Disponible para nuevas consultas"
+                    <View style={styles.availabilityRow}>
+                        <Checkbox
+                            checked={isAvailable}
+                            disabled={saving}
+                            accessibilityLabel="Disponible para nuevas consultas"
+                            onPress={() =>
+                                onSave({ is_available: !isAvailable })
+                            }
+                        />
+                        <Text variant="body">Disponible para nuevas consultas</Text>
+                    </View>
+
+                    {error ? <Text color="danger">{error}</Text> : null}
+
+                    <Button
+                        title="Guardar cambios"
+                        loading={saving}
                         onPress={() =>
-                            onSave({ is_available: !isAvailable })
+                            onSave({
+                                specialty,
+                                license_number: licenseNumber,
+                            })
                         }
                     />
-                    <Text variant="body">Disponible para nuevas consultas</Text>
                 </View>
-
-                {error ? <Text color="danger">{error}</Text> : null}
-
-                <Button
-                    title="Guardar cambios"
-                    loading={saving}
-                    onPress={() =>
-                        onSave({
-                            specialty,
-                            license_number: licenseNumber,
-                        })
-                    }
-                />
-            </View>
-        </ScrollView>
+            </ScrollView>
+        </FadeView>
     );
 }
 

@@ -15,6 +15,7 @@ import {
     useCropTypes,
 } from '@agrodoc/features';
 import { Badge, Button, CropCard, Text, useTheme } from '@agrodoc/ui';
+import { FadeView } from '../../components/FadeView/FadeView';
 import { CropLocationMap } from '../../components/CropLocationMap';
 import { TopBar } from '../../components/TopBar';
 import { getStyles } from './CropDetailScreen.styles';
@@ -81,48 +82,50 @@ export default function CropDetailScreen({
                 ]}
             />
 
-            <ScrollView contentContainerStyle={styles.content}>
-                <CropCard
-                    name={crop.name}
-                    subtitle={getCropSubtitle(crop)}
-                />
+            <FadeView>
+                <ScrollView contentContainerStyle={styles.content}>
+                    <CropCard
+                        name={crop.name}
+                        subtitle={getCropSubtitle(crop)}
+                    />
 
-                <Badge variant={BADGE_BY_STATUS[crop.status] ?? 'healthy'}>
-                    {CROP_STATUS_LABELS[crop.status] ?? crop.status}
-                </Badge>
+                    <Badge variant={BADGE_BY_STATUS[crop.status] ?? 'healthy'}>
+                        {CROP_STATUS_LABELS[crop.status] ?? crop.status}
+                    </Badge>
 
-                <CropLocationMap coordinates={crop} readOnly />
+                    <CropLocationMap coordinates={crop} readOnly />
 
-                <Text variant="subtitle" color="primary">
-                    Especificaciones Técnicas
-                </Text>
+                    <Text variant="subtitle" color="primary">
+                        Especificaciones Técnicas
+                    </Text>
 
-                <View style={styles.grid}>
-                    {specs.map((spec) => (
-                        <View key={spec.label} style={styles.spec}>
-                            <Text variant="label" color="text">
-                                {spec.label}
-                            </Text>
-                            <Text variant="caption" color="notselected">
-                                {spec.value}
-                            </Text>
-                        </View>
-                    ))}
-                </View>
+                    <View style={styles.grid}>
+                        {specs.map((spec) => (
+                            <View key={spec.label} style={styles.spec}>
+                                <Text variant="label" color="text">
+                                    {spec.label}
+                                </Text>
+                                <Text variant="caption" color="notselected">
+                                    {spec.value}
+                                </Text>
+                            </View>
+                        ))}
+                    </View>
 
-                {/* Edición limitada a tipo, estado y etapa; lote, fecha y ubicación son inmutables. */}
-                <Button
-                    title="Editar Información"
-                    onPress={onEdit}
-                    fullWidth
-                />
-                <Button
-                    title="Historial de diagnósticos"
-                    variant="outline"
-                    fullWidth
-                    onPress={onOpenHistory}
-                />
-            </ScrollView>
+                    {/* Edición limitada a tipo, estado y etapa; lote, fecha y ubicación son inmutables. */}
+                    <Button
+                        title="Editar Información"
+                        onPress={onEdit}
+                        fullWidth
+                    />
+                    <Button
+                        title="Historial de diagnósticos"
+                        variant="outline"
+                        fullWidth
+                        onPress={onOpenHistory}
+                    />
+                </ScrollView>
+            </FadeView>
         </View>
     );
 }

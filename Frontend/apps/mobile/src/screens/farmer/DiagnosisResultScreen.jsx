@@ -23,6 +23,7 @@ import {
     useTheme,
 } from '@agrodoc/ui';
 import { requiresAgronomist } from '@agrodoc/utils';
+import { FadeView } from '../../components/FadeView/FadeView';
 import { BottomNav } from '../../components/BottomNav';
 import { DiagnosisDetail } from '../../components/DiagnosisDetail';
 import { DiagnosisInfo } from '../../components/DiagnosisInfo';
@@ -93,126 +94,128 @@ export default function DiagnosisResultScreen({
                 ]}
             />
 
-            <ScrollView contentContainerStyle={styles.content}>
-                <Text
-                    variant="subtitle"
-                    color="primary"
-                    style={styles.heading}
-                >
-                    Resultado Del Diagnóstico
-                </Text>
+            <FadeView>
+                <ScrollView contentContainerStyle={styles.content}>
+                    <Text
+                        variant="subtitle"
+                        color="primary"
+                        style={styles.heading}
+                    >
+                        Resultado Del Diagnóstico
+                    </Text>
 
-                {savedDiagnosis ? (
-                    <>
-                        <Callout message="Diagnóstico guardado en tu historial." />
-                        <DiagnosisDetail
-                            diagnosis={savedDiagnosis}
-                            photo={photo}
-                            action={
-                                savedDiagnosis.consultation_id ? (
-                                    <FarmerConsultation
-                                        consultationId={
-                                            savedDiagnosis.consultation_id
-                                        }
-                                    />
-                                ) : (
-                                    <SendToAgronomist
-                                        diagnosis={savedDiagnosis}
-                                        onSent={(consultation) =>
-                                            setSavedDiagnosis((current) => ({
-                                                ...current,
-                                                consultation_id:
-                                                    consultation.id,
-                                            }))
-                                        }
-                                    />
-                                )
-                            }
-                        />
-                        <Button
-                            title="Ver historial"
-                            variant="outline"
-                            fullWidth
-                            onPress={() => onNavigate?.('history')}
-                        />
-                        <Button
-                            title="Analizar otra foto"
-                            variant="ghost"
-                            fullWidth
-                            onPress={onCapture}
-                        />
-                    </>
-                ) : (
-                    <>
-                        <View style={styles.photo}>
-                            <DiagnosisInfo
+                    {savedDiagnosis ? (
+                        <>
+                            <Callout message="Diagnóstico guardado en tu historial." />
+                            <DiagnosisDetail
+                                diagnosis={savedDiagnosis}
                                 photo={photo}
-                                pestName={humanizeLabel(prediction.label)}
-                                confidence={percent}
+                                action={
+                                    savedDiagnosis.consultation_id ? (
+                                        <FarmerConsultation
+                                            consultationId={
+                                                savedDiagnosis.consultation_id
+                                            }
+                                        />
+                                    ) : (
+                                        <SendToAgronomist
+                                            diagnosis={savedDiagnosis}
+                                            onSent={(consultation) =>
+                                                setSavedDiagnosis((current) => ({
+                                                    ...current,
+                                                    consultation_id:
+                                                        consultation.id,
+                                                }))
+                                            }
+                                        />
+                                    )
+                                }
                             />
-                        </View>
-
-                        <ConfidenceBar value={percent} />
-
-                        {lowConfidence ? (
-                            <Callout message="Confianza baja: al guardar, el caso se enviará automáticamente a un agrónomo." />
-                        ) : null}
-
-                        <View style={styles.field}>
-                            <Text variant="label" color="text">
-                                ¿A qué cultivo pertenece?
-                            </Text>
-                            <Pressable
-                                onPress={() => setPickerOpen(true)}
-                                accessibilityRole="button"
-                                accessibilityLabel="Elegir cultivo"
-                                style={({ pressed }) => [
-                                    styles.select,
-                                    pressed && styles.pressed,
-                                ]}
-                            >
-                                <Text
-                                    color={
-                                        selectedCrop ? 'text' : 'notselected'
-                                    }
-                                    numberOfLines={1}
-                                    style={styles.selectText}
-                                >
-                                    {selectedCrop
-                                        ? `${selectedCrop.name} · ${getCropSubtitle(selectedCrop)}`
-                                        : 'Seleccionar cultivo'}
-                                </Text>
-                                <Icon
-                                    name="chevronDown"
-                                    size={theme.typography.fontSize.sm}
-                                    color={theme.colors.notselected}
+                            <Button
+                                title="Ver historial"
+                                variant="outline"
+                                fullWidth
+                                onPress={() => onNavigate?.('history')}
+                            />
+                            <Button
+                                title="Analizar otra foto"
+                                variant="ghost"
+                                fullWidth
+                                onPress={onCapture}
+                            />
+                        </>
+                    ) : (
+                        <>
+                            <View style={styles.photo}>
+                                <DiagnosisInfo
+                                    photo={photo}
+                                    pestName={humanizeLabel(prediction.label)}
+                                    confidence={percent}
                                 />
-                            </Pressable>
+                            </View>
 
-                            {cropsQuery.isSuccess && crops.length === 0 ? (
+                            <ConfidenceBar value={percent} />
+
+                            {lowConfidence ? (
+                                <Callout message="Confianza baja: al guardar, el caso se enviará automáticamente a un agrónomo." />
+                            ) : null}
+
+                            <View style={styles.field}>
+                                <Text variant="label" color="text">
+                                    ¿A qué cultivo pertenece?
+                                </Text>
+                                <Pressable
+                                    onPress={() => setPickerOpen(true)}
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Elegir cultivo"
+                                    style={({ pressed }) => [
+                                        styles.select,
+                                        pressed && styles.pressed,
+                                    ]}
+                                >
+                                    <Text
+                                        color={
+                                            selectedCrop ? 'text' : 'notselected'
+                                        }
+                                        numberOfLines={1}
+                                        style={styles.selectText}
+                                    >
+                                        {selectedCrop
+                                            ? `${selectedCrop.name} · ${getCropSubtitle(selectedCrop)}`
+                                            : 'Seleccionar cultivo'}
+                                    </Text>
+                                    <Icon
+                                        name="chevronDown"
+                                        size={theme.typography.fontSize.sm}
+                                        color={theme.colors.notselected}
+                                    />
+                                </Pressable>
+
+                                {cropsQuery.isSuccess && crops.length === 0 ? (
+                                    <Text variant="caption" color="danger">
+                                        Aún no tienes cultivos. Registra uno antes
+                                        de guardar el diagnóstico.
+                                    </Text>
+                                ) : null}
+                            </View>
+
+                            <Button
+                                title="Guardar diagnóstico"
+                                fullWidth
+                                disabled={!selectedCropId}
+                                loading={createDiagnosis.isPending}
+                                onPress={handleSave}
+                            />
+
+                            {createDiagnosis.error ? (
                                 <Text variant="caption" color="danger">
-                                    Aún no tienes cultivos. Registra uno antes
-                                    de guardar el diagnóstico.
+                                    {createDiagnosis.error.message}
                                 </Text>
                             ) : null}
-                        </View>
-
-                        <Button
-                            title="Guardar diagnóstico"
-                            fullWidth
-                            disabled={!selectedCropId}
-                            loading={createDiagnosis.isPending}
-                            onPress={handleSave}
-                        />
-
-                        {createDiagnosis.error ? (
-                            <Text variant="caption" color="danger">
-                                {createDiagnosis.error.message}
-                            </Text>
-                        ) : null}
-                    </>
-                )}
-            </ScrollView>
+                        </>
+                    )}
+                </ScrollView>
+            </FadeView>
 
             <BottomNav
                 activeKey="home"

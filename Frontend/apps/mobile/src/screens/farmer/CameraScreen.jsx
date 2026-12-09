@@ -8,6 +8,7 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { StatusBar } from 'expo-status-bar';
 import { Button, Icon, Text, useTheme } from '@agrodoc/ui';
+import { FadeView } from '../../components/FadeView/FadeView';
 import { TopBar } from '../../components/TopBar';
 import { pickGalleryPhoto } from '../../config/gallery';
 import { getStyles } from './CameraScreen.styles';
@@ -68,135 +69,137 @@ export default function CameraScreen({ onBack, onCapture }) {
     }, [onCapture]);
 
     return (
-        <View style={styles.screen}>
-            <StatusBar style="light" />
+        <FadeView>
+            <View style={styles.screen}>
+                <StatusBar style="light" />
 
-            {granted ? (
-                <CameraView
-                    ref={cameraRef}
-                    style={StyleSheet.absoluteFill}
-                    facing="back"
-                    onMountError={(event) => {
-                        // En web, un fallo de stream dejaría el video vacío.
-                        setMountError(
-                            event?.nativeEvent?.message ??
-                                'No se pudo iniciar la cámara.'
-                        );
-                    }}
-                />
-            ) : (
-                <View style={styles.permission}>
-                    <Text color="textOnPrimary" align="center">
-                        Necesitamos acceso a tu cámara para fotografiar tus
-                        cultivos.
-                    </Text>
-                    <Button
-                        title="Permitir cámara"
-                        onPress={requestPermission}
+                {granted ? (
+                    <CameraView
+                        ref={cameraRef}
+                        style={StyleSheet.absoluteFill}
+                        facing="back"
+                        onMountError={(event) => {
+                            // En web, un fallo de stream dejaría el video vacío.
+                            setMountError(
+                                event?.nativeEvent?.message ??
+                                    'No se pudo iniciar la cámara.'
+                            );
+                        }}
                     />
-                    {/* En web sin cámara, subir un archivo es el camino viable. */}
-                    {isWeb ? (
-                        <Button
-                            title="Subir una foto"
-                            variant="secondary"
-                            onPress={pickFromGallery}
-                        />
-                    ) : null}
-                </View>
-            )}
-
-            <View style={styles.overlay} pointerEvents="box-none">
-                <TopBar
-                    variant="transparent"
-                    title="Captura"
-                    leftAction={{
-                        icon: 'chevronLeft',
-                        label: 'Regresar',
-                        onPress: onBack,
-                    }}
-                />
-
-                {mountError ? (
+                ) : (
                     <View style={styles.permission}>
                         <Text color="textOnPrimary" align="center">
-                            {mountError}
+                            Necesitamos acceso a tu cámara para fotografiar tus
+                            cultivos.
                         </Text>
+                        <Button
+                            title="Permitir cámara"
+                            onPress={requestPermission}
+                        />
+                        {/* En web sin cámara, subir un archivo es el camino viable. */}
                         {isWeb ? (
                             <Button
                                 title="Subir una foto"
+                                variant="secondary"
                                 onPress={pickFromGallery}
                             />
                         ) : null}
                     </View>
-                ) : null}
+                )}
 
-                {granted && !mountError ? (
-                    <>
-                        <View style={styles.viewfinder} pointerEvents="none">
-                            <View
-                                style={[styles.corner, styles.cornerTopLeft]}
-                            />
-                            <View
-                                style={[styles.corner, styles.cornerTopRight]}
-                            />
-                            <View
-                                style={[
-                                    styles.corner,
-                                    styles.cornerBottomLeft,
-                                ]}
-                            />
-                            <View
-                                style={[
-                                    styles.corner,
-                                    styles.cornerBottomRight,
-                                ]}
-                            />
-                        </View>
+                <View style={styles.overlay} pointerEvents="box-none">
+                    <TopBar
+                        variant="transparent"
+                        title="Captura"
+                        leftAction={{
+                            icon: 'chevronLeft',
+                            label: 'Regresar',
+                            onPress: onBack,
+                        }}
+                    />
 
-                        <View style={styles.controls}>
-                            {/* La galería es solo web: en nativo no hay picker. */}
+                    {mountError ? (
+                        <View style={styles.permission}>
+                            <Text color="textOnPrimary" align="center">
+                                {mountError}
+                            </Text>
                             {isWeb ? (
-                                <Pressable
+                                <Button
+                                    title="Subir una foto"
                                     onPress={pickFromGallery}
+                                />
+                            ) : null}
+                        </View>
+                    ) : null}
+
+                    {granted && !mountError ? (
+                        <>
+                            <View style={styles.viewfinder} pointerEvents="none">
+                                <View
+                                    style={[styles.corner, styles.cornerTopLeft]}
+                                />
+                                <View
+                                    style={[styles.corner, styles.cornerTopRight]}
+                                />
+                                <View
+                                    style={[
+                                        styles.corner,
+                                        styles.cornerBottomLeft,
+                                    ]}
+                                />
+                                <View
+                                    style={[
+                                        styles.corner,
+                                        styles.cornerBottomRight,
+                                    ]}
+                                />
+                            </View>
+
+                            <View style={styles.controls}>
+                                {/* La galería es solo web: en nativo no hay picker. */}
+                                {isWeb ? (
+                                    <Pressable
+                                        onPress={pickFromGallery}
+                                        accessibilityRole="button"
+                                        accessibilityLabel="Elegir de la galería"
+                                        style={({ pressed }) => [
+                                            styles.gallery,
+                                            pressed && styles.pressed,
+                                        ]}
+                                    >
+                                        <Icon
+                                            name="image"
+                                            size={theme.typography.fontSize.xxl}
+                                            color={theme.colors.textOnPrimary}
+                                        />
+                                    </Pressable>
+                                ) : (
+                                    <View style={styles.gallery}>
+                                        <Icon
+                                            name="image"
+                                            size={theme.typography.fontSize.xxl}
+                                            color={theme.colors.textOnPrimary}
+                                        />
+                                    </View>
+                                )}
+                                <Pressable
+                                    onPress={takePhoto}
+                                    disabled={capturing}
                                     accessibilityRole="button"
-                                    accessibilityLabel="Elegir de la galería"
+                                    accessibilityLabel="Tomar foto"
+                                    accessibilityState={{ busy: capturing }}
                                     style={({ pressed }) => [
-                                        styles.gallery,
-                                        pressed && styles.pressed,
+                                        styles.shutter,
+                                        (pressed || capturing) && styles.pressed,
                                     ]}
                                 >
-                                    <Icon
-                                        name="image"
-                                        size={theme.typography.fontSize.xxl}
-                                        color={theme.colors.textOnPrimary}
-                                    />
+                                    <View style={styles.shutterInner} />
                                 </Pressable>
-                            ) : (
-                                <View style={styles.gallery}>
-                                    <Icon
-                                        name="image"
-                                        size={theme.typography.fontSize.xxl}
-                                        color={theme.colors.textOnPrimary}
-                                    />
-                                </View>
-                            )}
-                            <Pressable
-                                onPress={takePhoto}
-                                disabled={capturing}
-                                accessibilityRole="button"
-                                accessibilityLabel="Tomar foto"
-                                accessibilityState={{ busy: capturing }}
-                                style={({ pressed }) => [
-                                    styles.shutter,
-                                    (pressed || capturing) && styles.pressed,
-                                ]}
-                            >
-                                <View style={styles.shutterInner} />
-                            </Pressable>
-                        </View>
-                    </>
-                ) : null}
+                            </View>
+                        </>
+                    ) : null}
+                </View>
             </View>
-        </View>
+        </FadeView>
     );
 }

@@ -198,6 +198,14 @@ describe('RootNavigator', () => {
 
         expect(screen.getByText('Buenos Días')).toBeTruthy();
         expect(
+            screen.getByRole('button', { name: 'Ir a Mis Cultivos' })
+        ).toBeTruthy();
+        expect(
+            screen.getByRole('button', {
+                name: 'Ir al historial de diagnósticos',
+            })
+        ).toBeTruthy();
+        expect(
             screen.getByRole('button', { name: 'Fotografía' })
         ).toBeTruthy();
     });
@@ -327,7 +335,9 @@ describe('RootNavigator', () => {
         await renderNavigator();
 
         await fireEvent.press(
-            screen.getByRole('button', { name: 'Historial de diagnósticos' })
+            screen.getByRole('button', {
+                name: 'Ir al historial de diagnósticos',
+            })
         );
 
         expect(await screen.findByText('Diagnósticos')).toBeTruthy();

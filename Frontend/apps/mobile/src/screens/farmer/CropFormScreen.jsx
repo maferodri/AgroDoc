@@ -24,6 +24,7 @@ import {
     Text,
     useTheme,
 } from '@agrodoc/ui';
+import { FadeView } from '../../components/FadeView/FadeView';
 import { CropLocationMap } from '../../components/CropLocationMap';
 import { CropSavedSheet } from '../../components/CropSavedSheet';
 import { TopBar } from '../../components/TopBar';
@@ -148,96 +149,98 @@ export default function CropFormScreen({ onBack, onOpenCrops, onOpenDetail }) {
                 ]}
             />
 
-            <ScrollView
-                contentContainerStyle={styles.content}
-                keyboardShouldPersistTaps="handled"
-            >
-                <FormField
-                    label="Nombre Del Lote"
-                    placeholder="Ej. Lote Norte 05"
-                    value={name}
-                    onChangeText={setName}
-                    autoCapitalize="words"
-                />
+            <FadeView>
+                <ScrollView
+                    contentContainerStyle={styles.content}
+                    keyboardShouldPersistTaps="handled"
+                >
+                    <FormField
+                        label="Nombre Del Lote"
+                        placeholder="Ej. Lote Norte 05"
+                        value={name}
+                        onChangeText={setName}
+                        autoCapitalize="words"
+                    />
 
-                <SelectField
-                    label="Tipo De Cultivo"
-                    placeholder="Seleccionar cultivo"
-                    options={(cropTypes.data ?? []).map((type) => ({
-                        id: type.id,
-                        label: type.name_es,
-                    }))}
-                    selectedId={cropType?.id ?? null}
-                    onSelect={setCropType}
-                    loading={cropTypes.isPending}
-                    loadingText="Cargando tipos de cultivo…"
-                    error={cropTypes.isError}
-                    errorText="No se pudo cargar el catálogo de cultivos."
-                    onRetry={() => cropTypes.refetch()}
-                    emptyText="No hay tipos de cultivo registrados en el servidor."
-                />
+                    <SelectField
+                        label="Tipo De Cultivo"
+                        placeholder="Seleccionar cultivo"
+                        options={(cropTypes.data ?? []).map((type) => ({
+                            id: type.id,
+                            label: type.name_es,
+                        }))}
+                        selectedId={cropType?.id ?? null}
+                        onSelect={setCropType}
+                        loading={cropTypes.isPending}
+                        loadingText="Cargando tipos de cultivo…"
+                        error={cropTypes.isError}
+                        errorText="No se pudo cargar el catálogo de cultivos."
+                        onRetry={() => cropTypes.refetch()}
+                        emptyText="No hay tipos de cultivo registrados en el servidor."
+                    />
 
-                <View style={styles.field}>
-                    <Text variant="label" color="text">
-                        Ubicación
-                    </Text>
-                    <View style={styles.locationCard}>
-                        <CropLocationMap
-                            coordinates={coordinates}
-                            onChange={setCoordinates}
-                        />
-                        <Text variant="caption" color="notselected">
-                            {coordinates
-                                ? `${formatCoordinates(coordinates)} · toca el mapa para ajustar`
-                                : 'Toca el mapa para ubicar el lote.'}
+                    <View style={styles.field}>
+                        <Text variant="label" color="text">
+                            Ubicación
                         </Text>
-                        <Button
-                            title="Obtener Ubicación Actual"
-                            icon={
-                                <Icon
-                                    name="geoAlt"
-                                    size={theme.typography.fontSize.base}
-                                    color={theme.colors.textOnPrimary}
-                                />
-                            }
-                            fullWidth
-                            onPress={() => setPermissionVisible(true)}
-                        />
+                        <View style={styles.locationCard}>
+                            <CropLocationMap
+                                coordinates={coordinates}
+                                onChange={setCoordinates}
+                            />
+                            <Text variant="caption" color="notselected">
+                                {coordinates
+                                    ? `${formatCoordinates(coordinates)} · toca el mapa para ajustar`
+                                    : 'Toca el mapa para ubicar el lote.'}
+                            </Text>
+                            <Button
+                                title="Obtener Ubicación Actual"
+                                icon={
+                                    <Icon
+                                        name="geoAlt"
+                                        size={theme.typography.fontSize.base}
+                                        color={theme.colors.textOnPrimary}
+                                    />
+                                }
+                                fullWidth
+                                onPress={() => setPermissionVisible(true)}
+                            />
+                        </View>
+                        {locationError ? (
+                            <Text variant="caption" color="danger">
+                                {locationError}
+                            </Text>
+                        ) : null}
                     </View>
-                    {locationError ? (
-                        <Text variant="caption" color="danger">
-                            {locationError}
-                        </Text>
-                    ) : null}
-                </View>
 
-                <FormField
-                    label="Fecha De Siembra"
-                    placeholder="MM/DD/YYYY"
-                    value={plantedOn}
-                    onChangeText={(text) =>
-                        setPlantedOn(updatePlantingDateInput(plantedOn, text))
-                    }
-                    keyboardType="number-pad"
-                    maxLength={10}
-                    error={
-                        hasInvalidDate
-                            ? 'Escribe una fecha válida.'
-                            : hasFutureDate
-                              ? 'La fecha no puede ser futura.'
-                              : undefined
-                    }
-                />
+                    <FormField
+                        label="Fecha De Siembra"
+                        placeholder="MM/DD/YYYY"
+                        value={plantedOn}
+                        onChangeText={(text) =>
+                            setPlantedOn(updatePlantingDateInput(plantedOn, text))
+                        }
+                        keyboardType="number-pad"
+                        maxLength={10}
+                        error={
+                            hasInvalidDate
+                                ? 'Escribe una fecha válida.'
+                                : hasFutureDate
+                                  ? 'La fecha no puede ser futura.'
+                                  : undefined
+                        }
+                    />
 
-                <FormField
-                    label="Etapa De Crecimiento"
-                    placeholder="Ej. Floración"
-                    value={growthStage}
-                    onChangeText={setGrowthStage}
-                    maxLength={50}
-                    helperText="Opcional; déjalo vacío si no aplica"
-                />
-            </ScrollView>
+                    <FormField
+                        label="Etapa De Crecimiento"
+                        placeholder="Ej. Floración"
+                        value={growthStage}
+                        onChangeText={setGrowthStage}
+                        maxLength={50}
+                        helperText="Opcional; déjalo vacío si no aplica"
+                    />
+                </ScrollView>
+            </FadeView>
 
             <View
                 style={[

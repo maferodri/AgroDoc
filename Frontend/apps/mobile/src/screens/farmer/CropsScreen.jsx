@@ -7,6 +7,7 @@ import { useMemo } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { getCropSubtitle, useCrops } from '@agrodoc/features';
 import { CropCard, Icon, Text, useTheme } from '@agrodoc/ui';
+import { FadeView } from '../../components/FadeView/FadeView';
 import { BottomNav } from '../../components/BottomNav';
 import { TopBar } from '../../components/TopBar';
 import { getStyles } from './CropsScreen.styles';
@@ -49,42 +50,44 @@ export default function CropsScreen({
                 ]}
             />
 
-            <ScrollView contentContainerStyle={styles.content}>
-                {cropsQuery.isLoading ? (
-                    <Text color="notselected">Cargando cultivos…</Text>
-                ) : null}
+            <FadeView>
+                <ScrollView contentContainerStyle={styles.content}>
+                    {cropsQuery.isLoading ? (
+                        <Text color="notselected">Cargando cultivos…</Text>
+                    ) : null}
 
-                {cropsQuery.isError ? (
-                    <Text color="danger">
-                        No se pudieron cargar tus cultivos.
-                    </Text>
-                ) : null}
-
-                {crops.map((crop) => (
-                    <Pressable
-                        key={crop.id}
-                        onPress={() => onOpenCrop?.(crop)}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Ver ${crop.name}`}
-                        style={({ pressed }) => pressed && styles.pressed}
-                    >
-                        <CropCard
-                            name={crop.name}
-                            subtitle={getCropSubtitle(crop)}
-                        />
-                    </Pressable>
-                ))}
-
-                {cropsQuery.isSuccess ? (
-                    <View style={styles.notice}>
-                        <Text variant="body" color="primary">
-                            {hasCrops
-                                ? 'No hay más cultivos registrados. Utiliza el botón posterior para agregar un nuevo registro a tu gestión.'
-                                : 'Aún no tienes cultivos registrados. Utiliza el botón + para agregar el primero.'}
+                    {cropsQuery.isError ? (
+                        <Text color="danger">
+                            No se pudieron cargar tus cultivos.
                         </Text>
-                    </View>
-                ) : null}
-            </ScrollView>
+                    ) : null}
+
+                    {crops.map((crop) => (
+                        <Pressable
+                            key={crop.id}
+                            onPress={() => onOpenCrop?.(crop)}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Ver ${crop.name}`}
+                            style={({ pressed }) => pressed && styles.pressed}
+                        >
+                            <CropCard
+                                name={crop.name}
+                                subtitle={getCropSubtitle(crop)}
+                            />
+                        </Pressable>
+                    ))}
+
+                    {cropsQuery.isSuccess ? (
+                        <View style={styles.notice}>
+                            <Text variant="body" color="primary">
+                                {hasCrops
+                                    ? 'No hay más cultivos registrados. Utiliza el botón posterior para agregar un nuevo registro a tu gestión.'
+                                    : 'Aún no tienes cultivos registrados. Utiliza el botón + para agregar el primero.'}
+                            </Text>
+                        </View>
+                    ) : null}
+                </ScrollView>
+            </FadeView>
 
             {/* Alta de lote: abre el formulario de registro. */}
             <Pressable
