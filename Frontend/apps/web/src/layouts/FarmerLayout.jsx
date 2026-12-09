@@ -84,6 +84,7 @@ export function FarmerLayout({
                         <View
                             key={pathname}
                             testID="page-transition"
+                            dataSet={{ pageEnter: true }}
                             style={styles.transition}
                         >
                             {children}

@@ -99,6 +99,7 @@ export function PanelLayout({ variant = 'admin' }) {
                     <View
                         key={location.pathname}
                         testID="page-transition"
+                        dataSet={{ pageEnter: true }}
                         style={styles.transition}
                     >
                         <Outlet />
