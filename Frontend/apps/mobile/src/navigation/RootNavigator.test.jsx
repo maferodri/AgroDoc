@@ -11,7 +11,69 @@ import RootNavigator from './RootNavigator';
 
 jest.mock('@agrodoc/features', () => ({
     useAuth: jest.fn(),
+    useCrops: () => ({
+        data: [
+            {
+                id: '88888888-8888-4888-8888-888888888888',
+                name: 'Maíz Amarillo',
+                growth_stage: 'Floración',
+                status: 'active',
+            },
+        ],
+        isLoading: false,
+        isError: false,
+        isSuccess: true,
+    }),
+    getCropSubtitle: (crop) =>
+        crop.growth_stage
+            ? `Etapa: ${crop.growth_stage}`
+            : `Estado: ${crop.status}`,
+    useCropTypes: () => ({ data: [], isLoading: false, isError: false }),
+    useCreateCrop: () => ({
+        mutate: jest.fn(),
+        isPending: false,
+        error: null,
+    }),
+    formatCoordinates: ({ latitude, longitude }) =>
+        `${latitude}, ${longitude}`,
+    formatPlantingDateInput: (text) => text,
+    parsePlantingDate: () => null,
     usePredictImage: () => ({ mutate: jest.fn() }),
+    useCreateConsultation: () => ({
+        mutate: jest.fn(),
+        isPending: false,
+        error: null,
+    }),
+    useCreateDiagnosis: () => ({
+        mutate: jest.fn(),
+        isPending: false,
+        error: null,
+    }),
+    useDiagnoses: () => ({
+        data: [
+            {
+                id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+                crop_id: '88888888-8888-4888-8888-888888888888',
+                pest_common_name: 'Roya Del Café',
+                confidence_percent: 87,
+                image_url: '/media/diagnoses/2026/01/cafe.jpg',
+                created_at: '2026-01-15T10:00:00.000Z',
+            },
+        ],
+        isLoading: false,
+        isError: false,
+        isSuccess: true,
+    }),
+    useDiagnosis: () => ({
+        data: null,
+        isLoading: false,
+        isError: false,
+    }),
+    diagnosisImageUrl: (path) => path,
+    diagnosisPercent: (confidence) => Math.round(confidence * 100),
+    formatDiagnosisDate: () => '15 Ene 2026',
+    humanizeLabel: (label) => label,
+    useCurrentUser: () => ({ isError: false }),
     useLoginForm: () => ({
         email: '',
         password: '',
@@ -51,6 +113,14 @@ jest.mock('@agrodoc/features', () => ({
 jest.mock('../notifications', () => ({
     usePushNotifications: () => {},
     subscribeToNotificationTaps: () => () => {},
+}));
+
+// Evita depender del GPS real en las pruebas.
+jest.mock('../config/location', () => ({
+    getCurrentCoordinates: async () => ({
+        latitude: 14.0833,
+        longitude: -86.5833,
+    }),
 }));
 
 // Evita depender del módulo nativo de la cámara en las pruebas.
@@ -132,6 +202,73 @@ describe('RootNavigator', () => {
         expect(screen.getByText('Buenos Días')).toBeTruthy();
     });
 
+    it('navega entre Historial, Ajustes e Inicio desde la barra inferior', async () => {
+        useAuth.mockReturnValue({
+            isAuthenticated: true,
+            role: 'farmer',
+            user: { full_name: 'María Agricultora', role: 'farmer' },
+        });
+
+        await renderNavigator();
+
+        await fireEvent.press(
+            screen.getByRole('tab', { name: 'Historial' })
+        );
+        expect(await screen.findByText('Diagnósticos')).toBeTruthy();
+
+        await fireEvent.press(screen.getByRole('tab', { name: 'Ajustes' }));
+        expect(await screen.findByText('Perfil')).toBeTruthy();
+
+        await fireEvent.press(screen.getByRole('tab', { name: 'Inicio' }));
+        expect(await screen.findByText('Buenos Días')).toBeTruthy();
+    });
+
+    it('abre cultivos desde la barra inferior y regresa al inicio', async () => {
+        useAuth.mockReturnValue({
+            isAuthenticated: true,
+            role: 'farmer',
+        });
+
+        await renderNavigator();
+
+        await fireEvent.press(
+            screen.getByRole('tab', { name: 'Cultivos' })
+        );
+        expect(screen.getByText('Maíz Amarillo')).toBeTruthy();
+        expect(
+            screen.getByRole('button', { name: 'Nuevo cultivo' })
+        ).toBeTruthy();
+
+        await fireEvent.press(
+            screen.getByRole('button', { name: 'Regresar' })
+        );
+        expect(screen.getByText('Buenos Días')).toBeTruthy();
+    });
+
+    it('abre el alta de cultivo desde el botón flotante', async () => {
+        useAuth.mockReturnValue({
+            isAuthenticated: true,
+            role: 'farmer',
+        });
+
+        await renderNavigator();
+
+        await fireEvent.press(
+            screen.getByRole('tab', { name: 'Cultivos' })
+        );
+        await fireEvent.press(
+            screen.getByRole('button', { name: 'Nuevo cultivo' })
+        );
+
+        expect(screen.getByText('Registrar Cultivo')).toBeTruthy();
+        expect(
+            screen.getByRole('button', { name: 'Guardar Cultivo' })
+        ).toBeTruthy();
+        expect(
+            screen.getByRole('button', { name: 'Obtener Ubicación Actual' })
+        ).toBeTruthy();
+    });
+
     it('muestra la verificación de la imagen después de tomar la foto', async () => {
         useAuth.mockReturnValue({
             isAuthenticated: true,
@@ -160,6 +297,23 @@ describe('RootNavigator', () => {
             screen.getByRole('button', { name: 'Regresar' })
         );
         expect(screen.getByText('Buenos Días')).toBeTruthy();
+    });
+
+    it('abre el historial de diagnósticos desde el inicio', async () => {
+        useAuth.mockReturnValue({
+            isAuthenticated: true,
+            role: 'farmer',
+        });
+
+        await renderNavigator();
+
+        await fireEvent.press(
+            screen.getByRole('button', { name: 'Historial de diagnósticos' })
+        );
+
+        expect(await screen.findByText('Diagnósticos')).toBeTruthy();
+        expect(screen.getByText('Roya Del Café')).toBeTruthy();
+        expect(screen.getByText('Maíz Amarillo')).toBeTruthy();
     });
 
     it('muestra el login cuando no hay sesión', async () => {

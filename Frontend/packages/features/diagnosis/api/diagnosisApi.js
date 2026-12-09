@@ -7,6 +7,8 @@ import { request } from '@agrodoc/api';
 import {
     consultationSchema,
     createConsultationSchema,
+    diagnosisListSchema,
+    diagnosisRecordSchema,
     diagnosisRequestSchema,
     diagnosisSchema,
     predictionSchema,
@@ -77,4 +79,67 @@ export async function createConsultation(
     });
 
     return consultationSchema.parse(response);
+}
+
+/**
+ * Guarda un diagnóstico real (`POST /diagnoses`).
+ *
+ * Envía la foto como `multipart/form-data` con el cultivo elegido. A diferencia
+ * de `/detection/predict`, el backend persiste el resultado y, si la confianza
+ * es baja, escala el caso a un agrónomo automáticamente.
+ *
+ * @param {{ cropId: string, image: Blob|File }} input Cultivo e imagen.
+ * @param {{ accessToken: string, signal?: AbortSignal }} options Sesión.
+ * @returns {Promise<object>} Diagnóstico guardado y validado.
+ */
+export async function createDiagnosis(
+    { cropId, image },
+    { accessToken, signal } = {}
+) {
+    const form = new FormData();
+    form.append('crop_id', cropId);
+    // El nombre evita que el backend lea la parte como texto y no como archivo.
+    form.append('image', image, image?.name || 'diagnosis.jpg');
+
+    const response = await request('/diagnoses', {
+        method: 'POST',
+        body: form,
+        token: accessToken,
+        signal,
+    });
+
+    return diagnosisRecordSchema.parse(response);
+}
+
+/**
+ * Lista los diagnósticos del agricultor (`GET /diagnoses`).
+ *
+ * @param {{ cropId?: string, accessToken: string, signal?: AbortSignal }} options
+ *   Filtro opcional por cultivo y sesión.
+ * @returns {Promise<object[]>} Diagnósticos validados.
+ */
+export async function listDiagnoses({ cropId, accessToken, signal } = {}) {
+    const query = cropId ? `?crop_id=${encodeURIComponent(cropId)}` : '';
+    const response = await request(`/diagnoses${query}`, {
+        token: accessToken,
+        signal,
+    });
+
+    return diagnosisListSchema.parse(response);
+}
+
+/**
+ * Detalle de un diagnóstico (`GET /diagnoses/{id}`), con sus tratamientos.
+ *
+ * @param {{ id: string, accessToken: string, signal?: AbortSignal }} options
+ *   Identificador y sesión.
+ * @returns {Promise<object>} Diagnóstico validado.
+ */
+export async function getDiagnosis({ id, accessToken, signal } = {}) {
+    const response = await request(`/diagnoses/${encodeURIComponent(id)}`, {
+        token: accessToken,
+        signal,
+    });
+
+    return diagnosisRecordSchema.parse(response);
 }

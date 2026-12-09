@@ -58,6 +58,88 @@ const consultations = [
     },
 ];
 
+const crops = [
+    {
+        id: '88888888-8888-4888-8888-888888888888',
+        owner_id: users.farmer.id,
+        farm_id: null,
+        crop_type_id: 1,
+        name: 'Maíz Amarillo',
+        planted_on: '2026-01-10',
+        growth_stage: 'Floración',
+        status: 'active',
+        latitude: 14.0833,
+        longitude: -86.5833,
+        created_at: '2026-01-15T10:00:00.000Z',
+        updated_at: '2026-01-15T10:00:00.000Z',
+    },
+    {
+        id: '99999999-9999-4999-8999-999999999999',
+        owner_id: users.farmer.id,
+        farm_id: null,
+        crop_type_id: 2,
+        name: 'Tomates',
+        planted_on: '2025-12-20',
+        growth_stage: null,
+        status: 'active',
+        latitude: 14.1,
+        longitude: -86.6,
+        created_at: '2026-01-15T10:00:00.000Z',
+        updated_at: '2026-01-15T10:00:00.000Z',
+    },
+];
+
+const diagnoses = [
+    {
+        id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+        user_id: users.farmer.id,
+        crop_id: crops[0].id,
+        image_path: pixel,
+        model_version: 'v1.0.0',
+        predicted_label: 'maize_leaf_spot',
+        pest_id: 1,
+        pest_common_name: 'Mancha Foliar Del Maíz',
+        confidence: 0.928,
+        confidence_percent: 93,
+        threshold_used: 0.7,
+        low_confidence: false,
+        top_k: [{ label: 'maize_leaf_spot', confidence: 0.928 }],
+        consultation_id: null,
+        created_at: '2026-01-15T10:00:00.000Z',
+        treatments: [
+            {
+                id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+                treatment_type: 'quimico',
+                title: 'Aplicación de fungicida',
+                description: null,
+                recommendation: 'Aplicar en las primeras horas de la mañana.',
+                dose: '2 g por litro de agua',
+                priority: 'alta',
+            },
+        ],
+        preventions: [],
+    },
+    {
+        id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+        user_id: users.farmer.id,
+        crop_id: crops[1].id,
+        image_path: pixel,
+        model_version: 'v1.0.0',
+        predicted_label: 'coffee_leaf_rust',
+        pest_id: 2,
+        pest_common_name: 'Roya Del Café',
+        confidence: 0.424,
+        confidence_percent: 42,
+        threshold_used: 0.7,
+        low_confidence: true,
+        top_k: [{ label: 'coffee_leaf_rust', confidence: 0.424 }],
+        consultation_id: null,
+        created_at: '2026-01-14T10:00:00.000Z',
+        treatments: [],
+        preventions: [],
+    },
+];
+
 /** Guarda una sesión en localStorage antes de cargar la app. */
 export async function seedSession(page, user) {
     await page.addInitScript(
@@ -198,6 +280,33 @@ export async function mockApi(page) {
             const updated = currentUsers.find((user) => user.id === id);
 
             return json(updated);
+        }
+
+        if (path === '/crops' && method === 'GET') {
+            return json(crops);
+        }
+
+        if (path === '/diagnoses' && method === 'GET') {
+            // `GET /diagnoses` devuelve `DiagnosisListItem`, no el detalle.
+            return json(
+                diagnoses.map((diagnosis) => ({
+                    id: diagnosis.id,
+                    crop_id: diagnosis.crop_id,
+                    pest_common_name: diagnosis.pest_common_name,
+                    confidence_percent: diagnosis.confidence_percent,
+                    image_url: diagnosis.image_path,
+                    created_at: diagnosis.created_at,
+                }))
+            );
+        }
+
+        if (path.startsWith('/diagnoses/') && method === 'GET') {
+            const id = path.split('/').pop();
+            const diagnosis = diagnoses.find((row) => row.id === id);
+
+            return diagnosis
+                ? json(diagnosis)
+                : json({ error: 'NOT_FOUND', message: 'Diagnóstico' }, 404);
         }
 
         if (path === '/consultations' && method === 'GET') {

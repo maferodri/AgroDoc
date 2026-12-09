@@ -13,6 +13,11 @@ import { FadeView } from '../../components/FadeView/FadeView';
 import { TopBar } from '../../components/TopBar';
 import { useHistoryView } from '../../config/useHistoryView';
 import CameraScreen from './CameraScreen';
+import CropDetailScreen from './CropDetailScreen';
+import CropFormScreen from './CropFormScreen';
+import CropsScreen from './CropsScreen';
+import DiagnosisDetailScreen from './DiagnosisDetailScreen';
+import DiagnosisHistoryScreen from './DiagnosisHistoryScreen';
 import DiagnosisResultScreen from './DiagnosisResultScreen';
 import PhotoVerificationScreen from './PhotoVerificationScreen';
 import ProfileScreen from './ProfileScreen';
@@ -24,11 +29,38 @@ export default function FarmerLobbyScreen() {
     const { user } = useAuth();
     const [view, setView] = useState('home');
     const [photo, setPhoto] = useState(null);
+    const [photoPart, setPhotoPart] = useState(null);
     const [prediction, setPrediction] = useState(null);
+    const [selectedDiagnosis, setSelectedDiagnosis] = useState(null);
+    const [historyCrop, setHistoryCrop] = useState(null);
+    const [crop, setCrop] = useState(null);
 
     // Navegación con historial (web) sobre el estado local.
     const navigate = useHistoryView(view, setView);
     const goHome = useCallback(() => navigate('home'), [navigate]);
+
+    // Destino único para la barra inferior en todas las pantallas.
+    const goToSection = useCallback(
+        (key) => {
+            if (key === 'home') {
+                goHome();
+            }
+
+            if (key === 'crops') {
+                navigate('crops');
+            }
+
+            if (key === 'history') {
+                setHistoryCrop(null);
+                navigate('history');
+            }
+
+            if (key === 'settings') {
+                navigate('profile');
+            }
+        },
+        [goHome, navigate]
+    );
 
     if (view === 'camera') {
         return (
@@ -49,27 +81,104 @@ export default function FarmerLobbyScreen() {
                 onBack={goHome}
                 onRetake={() => navigate('camera')}
                 onReplace={(picked) => setPhoto(picked)}
-                onAnalyzed={(result) => {
+                onAnalyzed={(result, image) => {
                     setPrediction(result);
+                    setPhotoPart(image);
                     navigate('result');
                 }}
+                onNavigate={goToSection}
             />
         );
     }
 
-    if (view === 'result' && photo && prediction) {
+    if (view === 'result' && photo && prediction && photoPart) {
         return (
             <DiagnosisResultScreen
                 photo={photo}
+                image={photoPart}
                 prediction={prediction}
                 onBack={goHome}
                 onCapture={() => navigate('camera')}
+                onNavigate={goToSection}
+            />
+        );
+    }
+
+    if (view === 'history') {
+        return (
+            <DiagnosisHistoryScreen
+                crop={historyCrop}
+                onBack={() =>
+                    historyCrop ? navigate('cropDetail') : goHome()
+                }
+                onOpenDiagnosis={(selected) => {
+                    setSelectedDiagnosis(selected);
+                    navigate('diagnosisDetail');
+                }}
+                onCapture={() => navigate('camera')}
+                onNavigate={goToSection}
+            />
+        );
+    }
+
+    if (view === 'diagnosisDetail' && selectedDiagnosis) {
+        return (
+            <DiagnosisDetailScreen
+                diagnosisId={selectedDiagnosis.id}
+                onBack={() => navigate('history')}
             />
         );
     }
 
     if (view === 'profile') {
-        return <ProfileScreen onBack={goHome} />;
+        return (
+            <ProfileScreen
+                onBack={goHome}
+                onNavigate={goToSection}
+                onCapture={() => navigate('camera')}
+            />
+        );
+    }
+
+    if (view === 'crops') {
+        return (
+            <CropsScreen
+                onBack={goHome}
+                onCapture={() => navigate('camera')}
+                onNewCrop={() => navigate('newCrop')}
+                onOpenCrop={(selected) => {
+                    setCrop(selected);
+                    navigate('cropDetail');
+                }}
+                onNavigate={goToSection}
+            />
+        );
+    }
+
+    if (view === 'newCrop') {
+        return (
+            <CropFormScreen
+                onBack={() => navigate('crops')}
+                onOpenCrops={() => navigate('crops')}
+                onOpenDetail={(created) => {
+                    setCrop(created);
+                    navigate('cropDetail');
+                }}
+            />
+        );
+    }
+
+    if (view === 'cropDetail' && crop) {
+        return (
+            <CropDetailScreen
+                crop={crop}
+                onBack={() => navigate('crops')}
+                onOpenHistory={() => {
+                    setHistoryCrop(crop);
+                    navigate('history');
+                }}
+            />
+        );
     }
 
     return (
@@ -118,16 +227,23 @@ export default function FarmerLobbyScreen() {
                         onPress={() => navigate('camera')}
                     />
                 </View>
+
+                {/* Seguimiento: historial de todos los diagnósticos del agricultor. */}
+                <Button
+                    title="Historial de diagnósticos"
+                    variant="ghost"
+                    fullWidth
+                    onPress={() => {
+                        setHistoryCrop(null);
+                        navigate('history');
+                    }}
+                />
             </FadeView>
 
             <BottomNav
                 activeKey="home"
                 onCapture={() => navigate('camera')}
-                onSelect={(key) => {
-                    if (key === 'settings') {
-                        navigate('profile');
-                    }
-                }}
+                onSelect={goToSection}
             />
         </View>
     );

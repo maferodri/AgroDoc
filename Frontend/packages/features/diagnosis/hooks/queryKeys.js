@@ -4,4 +4,6 @@
  */
 export const diagnosisKeys = {
     all: ['diagnosis'],
+    list: ['diagnosis', 'list'],
+    detail: (id) => ['diagnosis', 'detail', id],
 };

@@ -13,8 +13,8 @@ import { getStyles } from './BottomNav.styles';
 /** Secciones visibles solo en móvil. */
 const NAV_ITEMS = [
     { key: 'home', icon: 'home', label: 'Inicio', disabled: false },
-    { key: 'crops', icon: 'leaf', label: 'Cultivos', disabled: true },
-    { key: 'payments', icon: 'card', label: 'Pagos', disabled: true },
+    { key: 'crops', icon: 'leaf', label: 'Cultivos', disabled: false },
+    { key: 'history', icon: 'history', label: 'Historial', disabled: false },
     { key: 'settings', icon: 'settings', label: 'Ajustes', disabled: false },
 ];
 

@@ -41,6 +41,47 @@ test('un agricultor en /admin es redirigido a su ruta', async ({ page }) => {
     await expect(page.getByText('Panel de control')).toHaveCount(0);
 });
 
+test('el agricultor ve sus cultivos y navega desde la barra lateral', async ({
+    page,
+}) => {
+    await seedSession(page, users.farmer);
+    await page.goto('/agricultor');
+
+    await page.getByRole('tab', { name: 'Cultivos' }).click();
+
+    await expect(page).toHaveURL(/\/agricultor\/cultivos$/);
+    await expect(page.getByText('Mis Cultivos')).toBeVisible();
+    await expect(page.getByText('Maíz Amarillo')).toBeVisible();
+    await expect(page.getByText('Tomates')).toBeVisible();
+    await expect(
+        page.getByRole('button', { name: 'Nuevo Lote' })
+    ).toBeDisabled();
+});
+
+test('el agricultor consulta su historial de diagnósticos sin cámara', async ({
+    page,
+}) => {
+    await seedSession(page, users.farmer);
+    await page.goto('/agricultor');
+
+    await page.getByRole('tab', { name: 'Historial' }).click();
+
+    await expect(page).toHaveURL(/\/agricultor\/historial$/);
+    await expect(page.getByTestId('diagnoses-list')).toBeVisible();
+    await expect(page.getByText('Mancha Foliar Del Maíz')).toBeVisible();
+    await expect(page.getByText('Roya Del Café')).toBeVisible();
+    await expect(page.getByText('Confianza')).toHaveCount(2);
+    await expect(page.getByRole('button', { name: 'Diagnosticar' })).toHaveCount(0);
+
+    await page.getByText('Mancha Foliar Del Maíz').click();
+
+    await expect(page).toHaveURL(/\/agricultor\/historial\/dddddddd/);
+    await expect(
+        page.getByAltText('Foto del cultivo diagnosticado')
+    ).toBeVisible();
+    await expect(page.getByText('Aplicación de fungicida')).toBeVisible();
+});
+
 test('el admin desactiva un usuario con confirmación', async ({ page }) => {
     await login(page, 'admin@agrodoc.com');
     await page.goto('/admin/users');

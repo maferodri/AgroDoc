@@ -25,23 +25,66 @@ export {
     useSetUserRole,
     useUpdateAgronomistProfile,
 } from './admin/hooks/useAdminUsers.js';
-export { cropResponseSchema, cropSchema } from './crops/schemas/cropSchemas.js';
+export {
+    createCropSchema,
+    cropListSchema,
+    cropSchema,
+    cropStatusSchema,
+    cropTypeListSchema,
+    cropTypeSchema,
+} from './crops/schemas/cropSchemas.js';
+export {
+    createCrop,
+    listCrops,
+    listCropTypes,
+} from './crops/api/cropsApi.js';
+export {
+    useCropTypes,
+    useCrops,
+    useCreateCrop,
+} from './crops/hooks/useCrops.js';
+export { cropKeys } from './crops/hooks/queryKeys.js';
+export {
+    CROP_STATUS_LABELS,
+    formatCoordinates,
+    formatCropDate,
+    formatPlantingDateInput,
+    getCropSubtitle,
+    getCropTypeName,
+    parsePlantingDate,
+} from './crops/utils/cropUtils.js';
 export {
     createConsultationSchema,
+    diagnosisListItemSchema,
+    diagnosisListSchema,
+    diagnosisRecordSchema,
     diagnosisRequestSchema,
     diagnosisSchema as diagnosisResultSchema,
+    diagnosisTreatmentSchema,
     predictionSchema,
+    topKEntrySchema,
 } from './diagnosis/schemas/diagnosisSchemas.js';
 export {
     analyzeDiagnosis,
     createConsultation,
+    createDiagnosis,
+    getDiagnosis,
+    listDiagnoses,
     predictImage,
 } from './diagnosis/api/diagnosisApi.js';
 export {
     useAnalyzeDiagnosis,
     useCreateConsultation,
+    useCreateDiagnosis,
+    useDiagnoses,
+    useDiagnosis,
     usePredictImage,
 } from './diagnosis/hooks/useDiagnosis.js';
+export {
+    diagnosisImageUrl,
+    diagnosisPercent,
+    formatDiagnosisDate,
+} from './diagnosis/utils/diagnosisUtils.js';
 export { DiagnosisResult } from './diagnosis/components/DiagnosisResult.jsx';
 // Consultas del agrónomo (bandeja, detalle, historial y conversación).
 export {

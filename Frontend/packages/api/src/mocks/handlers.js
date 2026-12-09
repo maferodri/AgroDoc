@@ -50,15 +50,19 @@ export const DEMO_USERS = {
 /** Estado mutable de las pruebas; se reinicia con `resetMockDatabase`. */
 let users = [];
 let consultations = [];
+let crops = [];
 let consultationMessages = [];
 let pests = [];
+let diagnoses = [];
 
 /** Vuelve los datos simulados a su estado inicial. */
 export function resetMockDatabase() {
     users = Object.values(DEMO_USERS).map((user) => ({ ...user }));
     consultations = defaultConsultations();
+    crops = defaultCrops();
     consultationMessages = [];
     pests = defaultPests();
+    diagnoses = defaultDiagnoses();
 }
 
 /** Sesión simulada con tokens que codifican el id del usuario. */
@@ -152,7 +156,120 @@ function defaultPests() {
     ];
 }
 
+function defaultCrops() {
+    // Solo los campos del contrato `GET /crops`; la ubicación va por coordenadas.
+    return [
+        {
+            id: '88888888-8888-4888-8888-888888888888',
+            owner_id: DEMO_USERS.farmer.id,
+            farm_id: null,
+            crop_type_id: 1,
+            name: 'Maíz Amarillo',
+            planted_on: '2026-01-10',
+            growth_stage: 'Floración',
+            status: 'active',
+            latitude: 14.0833,
+            longitude: -86.5833,
+            created_at: now,
+            updated_at: now,
+        },
+        {
+            id: '99999999-9999-4999-8999-999999999999',
+            owner_id: DEMO_USERS.farmer.id,
+            farm_id: null,
+            crop_type_id: 2,
+            name: 'Tomates',
+            planted_on: '2025-12-20',
+            growth_stage: null,
+            status: 'active',
+            latitude: 14.1,
+            longitude: -86.6,
+            created_at: now,
+            updated_at: now,
+        },
+        {
+            id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+            owner_id: DEMO_USERS.farmer.id,
+            farm_id: null,
+            crop_type_id: 3,
+            name: 'Trigo De Invierno',
+            planted_on: '2025-11-05',
+            growth_stage: 'Maduración',
+            status: 'active',
+            latitude: 14.05,
+            longitude: -86.55,
+            created_at: now,
+            updated_at: now,
+        },
+    ];
+}
+
+function defaultDiagnoses() {
+    // Forma del contrato `Diagnosis` de `/diagnoses` (con tratamientos).
+    const treatment = {
+        id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+        treatment_type: 'quimico',
+        title: 'Aplicación de fungicida',
+        description: null,
+        recommendation: 'Aplicar en las primeras horas de la mañana.',
+        dose: '2 g por litro de agua',
+        priority: 'alta',
+    };
+
+    return [
+        {
+            id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+            user_id: DEMO_USERS.farmer.id,
+            crop_id: '88888888-8888-4888-8888-888888888888',
+            image_path: '/media/diagnoses/2026/01/maiz.jpg',
+            model_version: 'v1.0.0',
+            predicted_label: 'maize_leaf_spot',
+            pest_id: 1,
+            pest_common_name: 'Mancha Foliar Del Maíz',
+            confidence: 0.928,
+            confidence_percent: 93,
+            threshold_used: 0.7,
+            low_confidence: false,
+            top_k: [{ label: 'maize_leaf_spot', confidence: 0.928 }],
+            consultation_id: null,
+            created_at: now,
+            treatments: [treatment],
+            preventions: [],
+        },
+        {
+            id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+            user_id: DEMO_USERS.farmer.id,
+            crop_id: '99999999-9999-4999-8999-999999999999',
+            image_path: '/media/diagnoses/2026/01/tomate.jpg',
+            model_version: 'v1.0.0',
+            predicted_label: 'coffee_leaf_rust',
+            pest_id: 2,
+            pest_common_name: 'Roya Del Café',
+            confidence: 0.424,
+            confidence_percent: 42,
+            threshold_used: 0.7,
+            low_confidence: true,
+            top_k: [{ label: 'coffee_leaf_rust', confidence: 0.424 }],
+            consultation_id: null,
+            created_at: now,
+            treatments: [],
+            preventions: [],
+        },
+    ];
+}
+
 resetMockDatabase();
+
+/**
+ * Catálogo de tipos de cultivo (`GET /crop-types`).
+ * Mismo catálogo que `scripts/seed_agronomo.sql` en el backend, ordenado por
+ * nombre visible como lo devuelve el endpoint real.
+ */
+export const DEMO_CROP_TYPES = [
+    { id: 1, code: 'coffee', name_es: 'Café', scientific_name: 'Coffea arabica' },
+    { id: 2, code: 'bean', name_es: 'Frijol', scientific_name: 'Phaseolus vulgaris' },
+    { id: 3, code: 'maize', name_es: 'Maíz', scientific_name: 'Zea mays' },
+];
 
 function diagnosisFromImage(image = '') {
     const value = String(image).toLowerCase();
@@ -359,6 +476,70 @@ export const handlers = [
         return HttpResponse.json(user);
     }),
 
+    http.get(`${API_BASE_URL}/crops`, ({ request }) => {
+        const user = userFromRequest(request);
+
+        if (!user) {
+            return errorResponse(401, 'UNAUTHORIZED', 'Sesión expirada.');
+        }
+
+        return HttpResponse.json(
+            crops.filter((crop) => crop.owner_id === user.id)
+        );
+    }),
+
+    // Catálogo protegido: el formulario de alta elige la variedad por id.
+    http.get(`${API_BASE_URL}/crop-types`, ({ request }) => {
+        const user = userFromRequest(request);
+
+        if (!user) {
+            return errorResponse(401, 'UNAUTHORIZED', 'Sesión expirada.');
+        }
+
+        return HttpResponse.json(DEMO_CROP_TYPES);
+    }),
+
+    http.post(`${API_BASE_URL}/crops`, async ({ request }) => {
+        const user = userFromRequest(request);
+
+        if (!user) {
+            return errorResponse(401, 'UNAUTHORIZED', 'Sesión expirada.');
+        }
+
+        const body = await request.json();
+        const name = String(body?.name ?? '').trim();
+        const type = DEMO_CROP_TYPES.find(
+            (item) => item.id === body?.crop_type_id
+        );
+
+        if (!name || !type) {
+            return errorResponse(
+                422,
+                'VALIDATION_ERROR',
+                'Revisa el lote y el tipo de cultivo.'
+            );
+        }
+
+        const crop = {
+            id: crypto.randomUUID(),
+            owner_id: user.id,
+            farm_id: body.farm_id ?? null,
+            crop_type_id: type.id,
+            name,
+            planted_on: body.planted_on ?? null,
+            growth_stage: body.growth_stage ?? null,
+            status: 'active',
+            latitude: body.latitude,
+            longitude: body.longitude,
+            created_at: now,
+            updated_at: now,
+        };
+
+        crops.push(crop);
+
+        return HttpResponse.json(crop, { status: 201 });
+    }),
+
     http.get(`${API_BASE_URL}/agronomists/me`, ({ request }) => {
         const user = userFromRequest(request);
 
@@ -428,6 +609,70 @@ export const handlers = [
         const body = await request.json();
 
         return HttpResponse.json(diagnosisFromImage(body.image));
+    }),
+
+    // Diagnóstico persistido: el agricultor ya eligió el cultivo.
+    http.post(`${API_BASE_URL}/diagnoses`, async ({ request }) => {
+        const form = await request.formData();
+        const cropId = String(form.get('crop_id') || '');
+
+        if (!form.get('image') || !cropId) {
+            return errorResponse(
+                400,
+                'BAD_REQUEST',
+                'Faltan el cultivo o la imagen.'
+            );
+        }
+
+        const diagnosis = {
+            id: crypto.randomUUID(),
+            user_id: userFromRequest(request)?.id ?? DEMO_USERS.farmer.id,
+            crop_id: cropId,
+            image_path: '/media/diagnoses/2026/01/nuevo.jpg',
+            model_version: 'v1.0.0',
+            predicted_label: 'cafe_roya',
+            pest_id: 1,
+            pest_common_name: 'Roya Del Café',
+            confidence: 0.8734,
+            confidence_percent: 87,
+            threshold_used: 0.7,
+            low_confidence: false,
+            top_k: [{ label: 'cafe_roya', confidence: 0.8734 }],
+            consultation_id: null,
+            created_at: now,
+            treatments: [],
+            preventions: [],
+        };
+        diagnoses = [diagnosis, ...diagnoses];
+
+        return HttpResponse.json(diagnosis, { status: 201 });
+    }),
+
+    http.get(`${API_BASE_URL}/diagnoses`, ({ request }) => {
+        const cropId = new URL(request.url).searchParams.get('crop_id');
+        const rows = cropId
+            ? diagnoses.filter((diagnosis) => diagnosis.crop_id === cropId)
+            : diagnoses;
+
+        // El historial devuelve `DiagnosisListItem`, no el detalle completo.
+        return HttpResponse.json(
+            rows.map((diagnosis) => ({
+                id: diagnosis.id,
+                crop_id: diagnosis.crop_id,
+                pest_common_name: diagnosis.pest_common_name,
+                confidence_percent: diagnosis.confidence_percent,
+                image_url: diagnosis.image_path,
+                created_at: diagnosis.created_at,
+            }))
+        );
+    }),
+
+    http.get(`${API_BASE_URL}/diagnoses/:id`, ({ params }) => {
+        const diagnosis = diagnoses.find((row) => row.id === params.id);
+
+        return diagnosis
+            ? HttpResponse.json(diagnosis)
+            : errorResponse(404, 'NOT_FOUND', 'Diagnóstico no encontrado.');
     }),
 
     // Endpoint directo del modelo ONNX: espera la imagen en el campo `file`.

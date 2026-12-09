@@ -1,18 +1,58 @@
 /**
  * Documento: esquemas del feature de cultivos.
- * Validan los datos mínimos para registrar un lote antes de llamar al backend.
+ * Describen el cultivo tal como lo devuelve `GET /crops`, el catálogo de
+ * `GET /crop-types` y el cuerpo de `POST /crops`. Los campos que el backend no
+ * entrega (área, ubicación legible) no se inventan.
  */
 import { z } from 'zod';
 
-/** Cultivo registrado por el agricultor. */
+/** Estados válidos de un cultivo en el contrato. */
+export const cropStatusSchema = z.enum(['active', 'harvested', 'discarded']);
+
+/** Cultivo devuelto por el backend. */
 export const cropSchema = z.object({
-    lote: z.string().trim().min(1, 'Ingresa el nombre del lote.'),
-    variedad: z.string().trim().min(1, 'Selecciona la variedad del cultivo.'),
-    ubicacion: z.string().trim().min(1, 'Ingresa la ubicación del cultivo.'),
+    id: z.uuid(),
+    owner_id: z.uuid(),
+    farm_id: z.uuid().nullable().optional(),
+    crop_type_id: z.number().int(),
+    name: z.string().min(1),
+    planted_on: z.string().nullable().optional(),
+    growth_stage: z.string().nullable().optional(),
+    status: cropStatusSchema,
+    latitude: z.number(),
+    longitude: z.number(),
+    created_at: z.string().min(1),
+    updated_at: z.string().min(1),
 });
 
-/** Respuesta del backend al crear o consultar un cultivo. */
-export const cropResponseSchema = cropSchema.extend({
-    id: z.uuid(),
-    created_at: z.string().min(1),
+/** Lista devuelta por `GET /crops`. */
+export const cropListSchema = z.array(cropSchema);
+
+/** Tipo del catálogo devuelto por `GET /crop-types`. */
+export const cropTypeSchema = z.object({
+    id: z.number().int(),
+    code: z.string().min(1),
+    name_es: z.string().min(1),
+    scientific_name: z.string().nullable().optional(),
+});
+
+/** Catálogo de tipos de cultivo. */
+export const cropTypeListSchema = z.array(cropTypeSchema);
+
+/**
+ * Cuerpo de `POST /crops` ya validado por el formulario.
+ * `planted_on` es opcional: el contrato permite registrarlo sin fecha.
+ */
+export const createCropSchema = z.object({
+    name: z.string().trim().min(1, 'Escribe el nombre del lote.'),
+    crop_type_id: z
+        .number()
+        .int()
+        .positive('Selecciona el tipo de cultivo.'),
+    latitude: z.number().min(-90).max(90),
+    longitude: z.number().min(-180).max(180),
+    planted_on: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha debe tener el formato AAAA-MM-DD.')
+        .optional(),
 });

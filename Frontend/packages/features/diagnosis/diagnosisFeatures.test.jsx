@@ -7,7 +7,11 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from '@agrodoc/ui';
 import { light } from '@agrodoc/tokens';
-import { analyzeDiagnosis } from './api/diagnosisApi.js';
+import {
+    analyzeDiagnosis,
+    createDiagnosis,
+    listDiagnoses,
+} from './api/diagnosisApi.js';
 import { DiagnosisResult } from './components/DiagnosisResult.jsx';
 import {
     canAccessBasicDiagnosis,
@@ -78,6 +82,45 @@ describe('DiagnosisResult', () => {
             screen.getByText('Consultar con un agrónomo')
         ).toBeInTheDocument();
         expect(screen.getByTestId('confidence-hint')).toBeInTheDocument();
+    });
+});
+
+describe('historial de diagnósticos persistidos', () => {
+    it('lista los diagnósticos del agricultor y filtra por cultivo', async () => {
+        const session = await loginUser({
+            email: 'agricultor@agrodoc.com',
+            password: 'AgroDoc123',
+        });
+
+        const all = await listDiagnoses({ accessToken: session.access_token });
+        const delMaiz = await listDiagnoses({
+            cropId: '88888888-8888-4888-8888-888888888888',
+            accessToken: session.access_token,
+        });
+
+        expect(all).toHaveLength(2);
+        expect(delMaiz).toHaveLength(1);
+        expect(delMaiz[0].pest_common_name).toBe('Mancha Foliar Del Maíz');
+        expect(delMaiz[0].confidence_percent).toBe(93);
+    });
+
+    it('guarda la foto con el cultivo elegido en POST /diagnoses', async () => {
+        const session = await loginUser({
+            email: 'agricultor@agrodoc.com',
+            password: 'AgroDoc123',
+        });
+
+        const diagnosis = await createDiagnosis(
+            {
+                cropId: '88888888-8888-4888-8888-888888888888',
+                image: new Blob(['foto'], { type: 'image/jpeg' }),
+            },
+            { accessToken: session.access_token }
+        );
+
+        expect(diagnosis.crop_id).toBe('88888888-8888-4888-8888-888888888888');
+        expect(diagnosis.predicted_label).toBe('cafe_roya');
+        expect(diagnosis.confidence).toBeGreaterThan(0);
     });
 });
 
