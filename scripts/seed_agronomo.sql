@@ -24,6 +24,42 @@
 
 BEGIN;
 
+-- Repara ids demo creados por versiones anteriores del seed, que no cumplían
+-- RFC 9562 (versión/variante 0) y el frontend rechaza con `z.uuid()`.
+-- Los ids viejos cambian a los actuales; las filas hijas con FK real se
+-- eliminan primero porque las constraints no son diferibles.
+CREATE TEMP TABLE _demo_user_id_fix (old_id uuid PRIMARY KEY, new_id uuid NOT NULL)
+ON COMMIT DROP;
+
+INSERT INTO _demo_user_id_fix (old_id, new_id) VALUES
+    ('aaaaaaaa-0000-0000-0000-000000000001', 'aaaaaaaa-0000-4000-8000-000000000001'),
+    ('bbbbbbbb-0000-0000-0000-000000000002', 'bbbbbbbb-0000-4000-8000-000000000002'),
+    ('cccccccc-0000-0000-0000-000000000003', 'cccccccc-0000-4000-8000-000000000003');
+
+DELETE FROM agronomist_profiles p USING _demo_user_id_fix f WHERE p.user_id = f.old_id;
+DELETE FROM refresh_tokens r USING _demo_user_id_fix f WHERE r.user_id = f.old_id;
+DELETE FROM password_reset_codes c USING _demo_user_id_fix f WHERE c.user_id = f.old_id;
+DELETE FROM device_tokens d USING _demo_user_id_fix f WHERE d.user_id = f.old_id;
+
+-- Refs lógicas a users.id (no tienen FK).
+UPDATE consultations c SET requester_id = f.new_id
+FROM _demo_user_id_fix f WHERE c.requester_id = f.old_id;
+UPDATE consultations c SET agronomist_id = f.new_id
+FROM _demo_user_id_fix f WHERE c.agronomist_id = f.old_id;
+UPDATE consultation_messages m SET author_id = f.new_id
+FROM _demo_user_id_fix f WHERE m.author_id = f.old_id;
+UPDATE farms fa SET owner_id = f.new_id
+FROM _demo_user_id_fix f WHERE fa.owner_id = f.old_id;
+UPDATE crops cr SET owner_id = f.new_id
+FROM _demo_user_id_fix f WHERE cr.owner_id = f.old_id;
+UPDATE diagnoses d SET user_id = f.new_id
+FROM _demo_user_id_fix f WHERE d.user_id = f.old_id;
+
+UPDATE users u SET id = f.new_id
+FROM _demo_user_id_fix f
+WHERE u.id = f.old_id
+  AND NOT EXISTS (SELECT 1 FROM users existing WHERE existing.id = f.new_id);
+
 -- Catálogo de cultivos (la migración crea la tabla pero no la siembra).
 INSERT INTO crop_types (code, name_es, scientific_name) VALUES
     ('coffee', 'Café', 'Coffea arabica'),

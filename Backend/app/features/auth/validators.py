@@ -6,7 +6,7 @@ _PASSWORD_RULES: tuple[tuple[str, str], ...] = (
     (r"[A-Z]", "al menos una letra mayúscula"),
     (r"[a-z]", "al menos una letra minúscula"),
     (r"\d", "al menos un número"),
-    (r"[^\w\s]", "al menos un carácter especial (por ejemplo: !@#$%&*)"),
+    (r"[^\w\s]|_", "al menos un carácter especial (por ejemplo: !@#$%&*_)"),
 )
 
 

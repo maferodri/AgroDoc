@@ -150,6 +150,13 @@ def test_register_accepts_valid_password() -> None:
     assert _register_payload(password="OtraClave9!").password == "OtraClave9!"
 
 
+@pytest.mark.parametrize("special", ["!", "_", "#", "@"])
+def test_register_accepts_special_characters(special: str) -> None:
+    password = f"Clave123{special}"
+
+    assert _register_payload(password=password).password == password
+
+
 @pytest.mark.parametrize(
     "extra",
     [
