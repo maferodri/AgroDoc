@@ -14,6 +14,7 @@ import {
     cropListSchema,
     cropSchema,
     cropTypeListSchema,
+    updateCropSchema,
 } from './schemas/cropSchemas.js';
 import {
     formatCoordinates,
@@ -128,6 +129,27 @@ describe('catálogo y alta de cultivos', () => {
                 longitude: -86.5833,
             })
         ).toThrow();
+    });
+
+    it('acepta solo los campos editables de PATCH /crops', () => {
+        expect(
+            updateCropSchema.parse({
+                crop_type_id: 3,
+                status: 'harvested',
+                growth_stage: '  Maduración ',
+            })
+        ).toEqual({
+            crop_type_id: 3,
+            status: 'harvested',
+            growth_stage: 'Maduración',
+        });
+
+        expect(() => updateCropSchema.parse({})).toThrow();
+
+        // Lote, fecha y ubicación no son editables en el contrato.
+        expect(() => updateCropSchema.parse({ name: 'Lote' })).toThrow();
+        expect(() => updateCropSchema.parse({ planted_on: null })).toThrow();
+        expect(() => updateCropSchema.parse({ latitude: 14.0833 })).toThrow();
     });
 });
 

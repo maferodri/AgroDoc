@@ -14,6 +14,7 @@ import UsersPage from '../pages/admin/UsersPage';
 import AgronomistLobby from '../pages/agronomist/AgronomistLobby';
 import CropsPage from '../pages/farmer/CropsPage';
 import CropDetailPage from '../pages/farmer/CropDetailPage';
+import CropEditPage from '../pages/farmer/CropEditPage';
 import CropFormPage from '../pages/farmer/CropFormPage';
 import FarmerHistoryPage from '../pages/farmer/FarmerHistoryPage';
 import FarmerLobby from '../pages/farmer/FarmerLobby';
@@ -105,6 +106,14 @@ export default function AppRouter() {
                 element={
                     <ProtectedRoute roles={['farmer']}>
                         <CropDetailPage />
+                    </ProtectedRoute>
+                }
+            />
+            <Route
+                path={ROUTES.farmerCropEdit}
+                element={
+                    <ProtectedRoute roles={['farmer']}>
+                        <CropEditPage />
                     </ProtectedRoute>
                 }
             />

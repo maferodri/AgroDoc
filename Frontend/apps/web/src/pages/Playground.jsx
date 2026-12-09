@@ -40,6 +40,7 @@ import {
     PasswordResetForm,
     PestName,
     RegisterForm,
+    SelectField,
     StepIndicator,
     Text,
     useTheme,
@@ -54,6 +55,7 @@ import { ConsultationInbox } from '../components/ConsultationInbox';
 import { ConsultationDetail } from '../components/ConsultationDetail';
 import { ConsultationsHistory } from '../components/ConsultationsHistory';
 import { FarmerConsultation } from '../components/FarmerConsultation';
+import { CropSavedDialog } from '../components/CropSavedDialog';
 
 /** Cabecera grande que separa cada nivel de composición. */
 const LevelSection = ({ title, description, children }) => {
@@ -807,6 +809,30 @@ const FormFieldDemo = () => {
             <SubTitle>Sin etiqueta y deshabilitado</SubTitle>
             <FormField placeholder="Solo placeholder" />
             <FormField label="Variedad" value="Maíz amarillo" disabled />
+        </>
+    );
+};
+
+const SelectFieldDemo = () => {
+    const [selected, setSelected] = useState(1);
+    const options = [
+        { id: 1, label: 'Café' },
+        { id: 2, label: 'Frijol' },
+        { id: 3, label: 'Maíz' },
+    ];
+
+    return (
+        <>
+            <SubTitle>Con valor elegido</SubTitle>
+            <SelectField
+                label="Tipo De Cultivo"
+                options={options}
+                selectedId={selected}
+                onSelect={(option) => setSelected(option.id)}
+            />
+
+            <SubTitle>Lista vacía</SubTitle>
+            <SelectField label="Variedad" options={[]} />
         </>
     );
 };
@@ -1683,6 +1709,30 @@ const ConfirmDialogDemo = () => {
     );
 };
 
+const CropSavedDialogDemo = () => {
+    const [visible, setVisible] = useState(false);
+
+    return (
+        <>
+            <Button
+                title="Ver diálogo de cultivo"
+                onPress={() => setVisible(true)}
+            />
+            <CropSavedDialog
+                visible={visible}
+                crop={{
+                    id: '88888888-8888-4888-8888-888888888888',
+                    name: 'Lote Norte 05',
+                    planted_on: '2026-01-10',
+                }}
+                typeName="Maíz Amarillo"
+                onOpenCrops={() => setVisible(false)}
+                onOpenDetail={() => setVisible(false)}
+            />
+        </>
+    );
+};
+
 export default function Playground() {
     const theme = useTheme();
 
@@ -1870,6 +1920,10 @@ export default function Playground() {
                         <FormFieldDemo />
                     </CatalogItem>
 
+                    <CatalogItem name="SelectField">
+                        <SelectFieldDemo />
+                    </CatalogItem>
+
                     <CatalogItem name="CodeInput">
                         <CodeInputDemo />
                     </CatalogItem>
@@ -2007,6 +2061,10 @@ export default function Playground() {
 
                     <CatalogItem name="ConfirmDialog">
                         <ConfirmDialogDemo />
+                    </CatalogItem>
+
+                    <CatalogItem name="CropSavedDialog (web)">
+                        <CropSavedDialogDemo />
                     </CatalogItem>
                 </LevelSection>
             </View>

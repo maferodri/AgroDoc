@@ -1,6 +1,6 @@
 /**
  * Documento: estilos del alta de cultivo móvil.
- * Formulario con recuadro de ubicación, pie fijo y hojas inferiores.
+ * Formulario con recuadro de ubicación, pie fijo y hoja del permiso.
  */
 import { StyleSheet } from 'react-native';
 
@@ -17,21 +17,6 @@ export const getStyles = ({ colors, spacing, radius }) =>
         },
         field: {
             gap: spacing.xs,
-        },
-        select: {
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: spacing.xs,
-            borderWidth: 1,
-            borderColor: colors.border,
-            borderRadius: radius.input,
-            backgroundColor: colors.background,
-            paddingVertical: spacing.buttonY,
-            paddingHorizontal: spacing.buttonX,
-        },
-        pressed: {
-            opacity: 0.85,
         },
         locationCard: {
             gap: spacing.sm,
@@ -75,28 +60,5 @@ export const getStyles = ({ colors, spacing, radius }) =>
             justifyContent: 'center',
             borderRadius: radius.full,
             backgroundColor: colors.primary,
-        },
-        dropdown: {
-            padding: spacing.xs,
-            borderWidth: 1,
-            borderColor: colors.border,
-            borderRadius: radius.md,
-            backgroundColor: colors.background,
-        },
-        dropdownMessage: {
-            paddingVertical: spacing.sm,
-            paddingHorizontal: spacing.sm,
-        },
-        option: {
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: spacing.sm,
-            paddingVertical: spacing.sm,
-            paddingHorizontal: spacing.sm,
-            borderRadius: radius.md,
-        },
-        optionSelected: {
-            backgroundColor: colors.surface,
         },
     });

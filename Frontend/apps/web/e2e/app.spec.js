@@ -114,6 +114,46 @@ test('el agricultor consulta su historial de diagnósticos sin cámara', async (
     await expect(page.getByText('Aplicación de fungicida')).toBeVisible();
 });
 
+test('el agricultor edita un cultivo y confirma los cambios', async ({
+    page,
+}) => {
+    await seedSession(page, users.farmer);
+    await page.goto('/agricultor/cultivos');
+
+    await page.getByRole('button', { name: 'Ver Maíz Amarillo' }).click();
+    await expect(page.getByText('Detalles de Cultivo')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Editar Información' }).click();
+    await expect(page).toHaveURL(/\/agricultor\/cultivos\/8888.*\/editar$/);
+    await expect(page.getByText('Editar Cultivo')).toBeVisible();
+    await expect(
+        page.getByText('La Ubicación No Se Puede Editar')
+    ).toBeVisible();
+
+    await page.getByRole('button', { name: 'Tipo De Cultivo' }).click();
+    await page.getByRole('button', { name: 'Frijol' }).click();
+    await page.getByRole('button', { name: 'Estado' }).click();
+    await page.getByRole('button', { name: 'Cosechado' }).click();
+    await page.getByPlaceholder('Ej. Floración').fill('Maduración');
+    await page.getByRole('button', { name: 'Guardar Cambios' }).click();
+
+    await expect(page.getByTestId('crop-saved-dialog')).toBeVisible();
+    await expect(page.getByText('Cultivo Actualizado')).toBeVisible();
+    await expect(
+        page.getByTestId('crop-saved-dialog').getByText('Maíz Amarillo')
+    ).toBeVisible();
+
+    await page.getByRole('button', { name: 'Ver Detalles Del Cultivo' }).click();
+
+    await expect(page).toHaveURL(
+        /\/agricultor\/cultivos\/88888888-8888-4888-8888-888888888888$/
+    );
+    await expect(page.getByTestId('crop-saved-dialog')).toHaveCount(0);
+    await expect(page.getByText('Maíz Amarillo')).toBeVisible();
+    await expect(page.getByText('Frijol')).toBeVisible();
+    await expect(page.getByText('Etapa: Maduración')).toBeVisible();
+});
+
 test('el admin desactiva un usuario con confirmación', async ({ page }) => {
     await login(page, 'admin@agrodoc.com');
     await page.goto('/admin/users');

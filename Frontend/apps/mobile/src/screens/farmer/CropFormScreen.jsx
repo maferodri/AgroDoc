@@ -2,10 +2,11 @@
  * Documento: alta de cultivo (móvil).
  * Formulario con lote, tipo de cultivo, ubicación por GPS y fecha de siembra.
  * Valida con el esquema del feature, guarda con `POST /crops` y confirma el
- * alta en una hoja inferior. Las coordenadas son obligatorias e inmutables.
+ * alta en la hoja de éxito compartida. Las coordenadas son obligatorias e
+ * inmutables.
  */
 import { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { Modal, ScrollView, View } from 'react-native';
 import {
     createCropSchema,
     formatCoordinates,
@@ -14,14 +15,22 @@ import {
     useCreateCrop,
     useCropTypes,
 } from '@agrodoc/features';
-import { Button, FormField, Icon, Text, useTheme } from '@agrodoc/ui';
+import {
+    Button,
+    FormField,
+    Icon,
+    SelectField,
+    Text,
+    useTheme,
+} from '@agrodoc/ui';
+import { CropSavedSheet } from '../../components/CropSavedSheet';
 import { TopBar } from '../../components/TopBar';
 import { getCurrentCoordinates } from '../../config/location';
 import { safeAreaBottom } from '../../config/webLayout';
 import { getStyles } from './CropFormScreen.styles';
 
 /**
- * Hoja inferior reutilizada por los tres diálogos de la pantalla.
+ * Hoja inferior del permiso de ubicación.
  *
  * @param {boolean} visible Controla la apertura.
  * @param {() => void} onClose Cierra la hoja.
@@ -60,7 +69,6 @@ export default function CropFormScreen({ onBack, onOpenCrops, onOpenDetail }) {
     const [cropType, setCropType] = useState(null);
     const [coordinates, setCoordinates] = useState(null);
     const [plantedOn, setPlantedOn] = useState('');
-    const [pickerOpen, setPickerOpen] = useState(false);
     const [permissionVisible, setPermissionVisible] = useState(false);
     const [locationError, setLocationError] = useState(null);
     const [savedCrop, setSavedCrop] = useState(null);
@@ -143,102 +151,22 @@ export default function CropFormScreen({ onBack, onOpenCrops, onOpenDetail }) {
                     autoCapitalize="words"
                 />
 
-                <View style={styles.field}>
-                    <Text variant="label" color="text">
-                        Tipo De Cultivo
-                    </Text>
-                    <Pressable
-                        onPress={() => setPickerOpen((open) => !open)}
-                        accessibilityRole="button"
-                        accessibilityLabel="Tipo De Cultivo"
-                        accessibilityState={{ expanded: pickerOpen }}
-                        style={({ pressed }) => [
-                            styles.select,
-                            pressed && styles.pressed,
-                        ]}
-                    >
-                        <Text
-                            color={cropType ? 'text' : 'notselected'}
-                            numberOfLines={1}
-                        >
-                            {cropType?.name_es ?? 'Seleccionar cultivo'}
-                        </Text>
-                        <Icon
-                            name={pickerOpen ? 'chevronUp' : 'chevronDown'}
-                            size={theme.typography.fontSize.sm}
-                            color={theme.colors.notselected}
-                        />
-                    </Pressable>
-
-                    {/* Desplegable: la lista se abre debajo del campo. */}
-                    {pickerOpen ? (
-                        <View style={styles.dropdown}>
-                            {cropTypes.isPending ? (
-                                <Text
-                                    variant="caption"
-                                    color="notselected"
-                                    style={styles.dropdownMessage}
-                                >
-                                    Cargando tipos de cultivo…
-                                </Text>
-                            ) : null}
-
-                            {cropTypes.isError ? (
-                                <View style={styles.dropdownMessage}>
-                                    <Text variant="caption" color="danger">
-                                        No se pudo cargar el catálogo de
-                                        cultivos.
-                                    </Text>
-                                    <Text
-                                        variant="link"
-                                        onPress={() => cropTypes.refetch()}
-                                    >
-                                        Reintentar
-                                    </Text>
-                                </View>
-                            ) : null}
-
-                            {cropTypes.isSuccess &&
-                            (cropTypes.data?.length ?? 0) === 0 ? (
-                                <Text
-                                    variant="caption"
-                                    color="notselected"
-                                    style={styles.dropdownMessage}
-                                >
-                                    No hay tipos de cultivo registrados en el
-                                    servidor.
-                                </Text>
-                            ) : null}
-
-                            {(cropTypes.data ?? []).map((type) => (
-                                <Pressable
-                                    key={type.id}
-                                    accessibilityRole="button"
-                                    accessibilityLabel={type.name_es}
-                                    onPress={() => {
-                                        setCropType(type);
-                                        setPickerOpen(false);
-                                    }}
-                                    style={({ pressed }) => [
-                                        styles.option,
-                                        (pressed ||
-                                            cropType?.id === type.id) &&
-                                            styles.optionSelected,
-                                    ]}
-                                >
-                                    <Text>{type.name_es}</Text>
-                                    {cropType?.id === type.id ? (
-                                        <Icon
-                                            name="check"
-                                            size={theme.typography.fontSize.base}
-                                            color={theme.colors.primary}
-                                        />
-                                    ) : null}
-                                </Pressable>
-                            ))}
-                        </View>
-                    ) : null}
-                </View>
+                <SelectField
+                    label="Tipo De Cultivo"
+                    placeholder="Seleccionar cultivo"
+                    options={(cropTypes.data ?? []).map((type) => ({
+                        id: type.id,
+                        label: type.name_es,
+                    }))}
+                    selectedId={cropType?.id ?? null}
+                    onSelect={setCropType}
+                    loading={cropTypes.isPending}
+                    loadingText="Cargando tipos de cultivo…"
+                    error={cropTypes.isError}
+                    errorText="No se pudo cargar el catálogo de cultivos."
+                    onRetry={() => cropTypes.refetch()}
+                    emptyText="No hay tipos de cultivo registrados en el servidor."
+                />
 
                 <View style={styles.field}>
                     <Text variant="label" color="text">
@@ -348,29 +276,11 @@ export default function CropFormScreen({ onBack, onOpenCrops, onOpenDetail }) {
                 />
             </Sheet>
 
-            <Sheet visible={Boolean(savedCrop)} onClose={onOpenCrops}>
-                <View style={styles.sheetIcon}>
-                    <Icon
-                        name="check"
-                        size={theme.typography.fontSize.xxl}
-                        color={theme.colors.textOnPrimary}
-                    />
-                </View>
-                <Text variant="title" color="primary" align="center">
-                    Cultivo Guardado
-                </Text>
-                <Button
-                    title="Mis Cultivos"
-                    fullWidth
-                    onPress={onOpenCrops}
-                />
-                <Button
-                    title="Ver Detalles Del Cultivo"
-                    variant="outline"
-                    fullWidth
-                    onPress={() => savedCrop && onOpenDetail(savedCrop)}
-                />
-            </Sheet>
+            <CropSavedSheet
+                visible={Boolean(savedCrop)}
+                onOpenCrops={onOpenCrops}
+                onOpenDetail={() => savedCrop && onOpenDetail(savedCrop)}
+            />
         </View>
     );
 }

@@ -56,3 +56,23 @@ export const createCropSchema = z.object({
         .regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha debe tener el formato AAAA-MM-DD.')
         .optional(),
 });
+
+/**
+ * Cuerpo de `PATCH /crops/{id}`.
+ * El contrato solo permite editar tipo, estado y etapa; el lote, la fecha de
+ * siembra y la ubicación son inmutables. `strict` rechaza cualquier otro campo.
+ */
+export const updateCropSchema = z
+    .object({
+        crop_type_id: z
+            .number()
+            .int()
+            .positive('Selecciona el tipo de cultivo.')
+            .optional(),
+        status: cropStatusSchema.optional(),
+        growth_stage: z.string().trim().max(50).nullable().optional(),
+    })
+    .strict()
+    .refine((value) => Object.keys(value).length > 0, {
+        message: 'Envía al menos un campo editable.',
+    });

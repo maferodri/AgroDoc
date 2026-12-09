@@ -1,8 +1,8 @@
 /**
  * Documento: detalle de cultivo (móvil).
  * Muestra los datos que devuelve `GET /crops`: lote, tipo, fecha, estado y
- * coordenadas. La edición y las recomendaciones quedan deshabilitadas hasta
- * las próximas épicas; el backend tampoco acepta cambios de ubicación.
+ * coordenadas. Desde aquí se abre la edición; el backend no acepta cambios de
+ * ubicación y las recomendaciones siguen pendientes.
  */
 import { useMemo } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -28,9 +28,15 @@ const BADGE_BY_STATUS = {
 /**
  * @param {object} crop Cultivo del contrato `GET /crops`.
  * @param {() => void} onBack Vuelve a la lista de cultivos.
+ * @param {() => void} onEdit Abre la edición del cultivo.
  * @param {() => void} [onOpenHistory] Abre el historial de diagnósticos del lote.
  */
-export default function CropDetailScreen({ crop, onBack, onOpenHistory }) {
+export default function CropDetailScreen({
+    crop,
+    onBack,
+    onEdit,
+    onOpenHistory,
+}) {
     const theme = useTheme();
     const styles = useMemo(() => getStyles(theme), [theme]);
     const cropTypes = useCropTypes();
@@ -101,8 +107,12 @@ export default function CropDetailScreen({ crop, onBack, onOpenHistory }) {
                     ))}
                 </View>
 
-                {/* Edición llega en una próxima épica; el historial ya es navegable. */}
-                <Button title="Editar Información" disabled fullWidth />
+                {/* Edición limitada a tipo, estado y etapa; lote, fecha y ubicación son inmutables. */}
+                <Button
+                    title="Editar Información"
+                    onPress={onEdit}
+                    fullWidth
+                />
                 <Button
                     title="Historial de diagnósticos"
                     variant="outline"

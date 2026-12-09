@@ -1,7 +1,7 @@
 /**
  * Documento: detalle de cultivo (web).
  * Muestra los datos que devuelve `GET /crops`: lote, tipo, fecha, estado y
- * coordenadas. La edición queda deshabilitada hasta que exista el endpoint.
+ * coordenadas. Desde aquí se abre la edición (la ubicación es inmutable).
  */
 import { useMemo } from 'react';
 import { View } from 'react-native';
@@ -152,11 +152,15 @@ export default function CropDetailPage() {
                             </Text>
                         </View>
 
-                        {/* La edición llega cuando exista `PATCH /crops/{id}`. */}
+                        {/* Edición limitada a tipo, estado y etapa; lote, fecha y ubicación son inmutables. */}
                         <Button
                             title="Editar Información"
                             fullWidth
-                            disabled
+                            onPress={() =>
+                                navigate(
+                                    `${ROUTES.farmerCrops}/${crop.id}/editar`
+                                )
+                            }
                         />
                     </View>
                 </View>

@@ -32,16 +32,21 @@ export {
     cropStatusSchema,
     cropTypeListSchema,
     cropTypeSchema,
+    updateCropSchema,
 } from './crops/schemas/cropSchemas.js';
 export {
     createCrop,
+    deleteCrop,
     listCrops,
     listCropTypes,
+    updateCrop,
 } from './crops/api/cropsApi.js';
 export {
     useCropTypes,
     useCrops,
     useCreateCrop,
+    useDeleteCrop,
+    useUpdateCrop,
 } from './crops/hooks/useCrops.js';
 export { cropKeys } from './crops/hooks/queryKeys.js';
 export {

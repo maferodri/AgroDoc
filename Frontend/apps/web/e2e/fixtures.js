@@ -350,6 +350,55 @@ export async function mockApi(page) {
                 : json({ error: 'NOT_FOUND', message: 'Diagnóstico' }, 404);
         }
 
+        if (/^\/crops\/[^/]+$/.test(path) && method === 'PATCH') {
+            const id = path.split('/')[2];
+            const body = request.postDataJSON();
+            const index = crops.findIndex((crop) => crop.id === id);
+
+            if (index === -1) {
+                return json(
+                    { error: 'NOT_FOUND', message: 'Cultivo no encontrado.' },
+                    404
+                );
+            }
+
+            const editable = ['crop_type_id', 'status', 'growth_stage'];
+
+            if (
+                !body ||
+                Object.keys(body).length === 0 ||
+                Object.keys(body).some((key) => !editable.includes(key))
+            ) {
+                return json(
+                    {
+                        error: 'VALIDATION_ERROR',
+                        message: 'Solo se pueden editar tipo, estado y etapa.',
+                    },
+                    422
+                );
+            }
+
+            crops[index] = { ...crops[index], ...body };
+
+            return json(crops[index]);
+        }
+
+        if (/^\/crops\/[^/]+$/.test(path) && method === 'DELETE') {
+            const id = path.split('/')[2];
+            const index = crops.findIndex((crop) => crop.id === id);
+
+            if (index === -1) {
+                return json(
+                    { error: 'NOT_FOUND', message: 'Cultivo no encontrado.' },
+                    404
+                );
+            }
+
+            crops[index] = { ...crops[index], status: 'discarded' };
+
+            return route.fulfill({ status: 204 });
+        }
+
         if (path === '/consultations' && method === 'GET') {
             return json(consultations);
         }
