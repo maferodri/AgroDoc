@@ -9,6 +9,7 @@ import { ScrollView, View } from 'react-native';
 import { Text, useTheme } from '@agrodoc/ui';
 import { diagnosisImageUrl, useDiagnosis } from '@agrodoc/features';
 import { DiagnosisDetail } from '../../components/DiagnosisDetail';
+import { FarmerConsultation } from '../../components/FarmerConsultation';
 import { SendToAgronomist } from '../../components/SendToAgronomist';
 import { TopBar } from '../../components/TopBar';
 import { getStyles } from './DiagnosisDetailScreen.styles';
@@ -68,12 +69,18 @@ export default function DiagnosisDetailScreen({ diagnosisId, onBack }) {
                         diagnosis={diagnosis}
                         photo={{ uri: diagnosisImageUrl(diagnosis.image_path) }}
                         action={
-                            <SendToAgronomist
-                                diagnosis={diagnosis}
-                                onSent={(consultation) =>
-                                    setConsultationId(consultation.id)
-                                }
-                            />
+                            diagnosis.consultation_id ? (
+                                <FarmerConsultation
+                                    consultationId={diagnosis.consultation_id}
+                                />
+                            ) : (
+                                <SendToAgronomist
+                                    diagnosis={diagnosis}
+                                    onSent={(consultation) =>
+                                        setConsultationId(consultation.id)
+                                    }
+                                />
+                            )
                         }
                     />
                 ) : null}

@@ -43,6 +43,7 @@ export {
     useUpdateConsultation,
 } from './hooks/useConsultations.js';
 export {
+    CONSULTATION_STATUS,
     byOldest,
     byUrgency,
     confidenceLevel,

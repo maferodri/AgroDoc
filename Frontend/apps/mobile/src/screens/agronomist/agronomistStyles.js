@@ -34,6 +34,16 @@ export const getStyles = ({ colors, spacing, radius, typography }) =>
             padding: spacing.md,
             paddingBottom: spacing.xxl,
         },
+        headerRow: {
+            flexDirection: 'row',
+            alignItems: 'flex-start',
+            justifyContent: 'space-between',
+            gap: spacing.sm,
+        },
+        headerText: {
+            flex: 1,
+            gap: spacing.xs / 2,
+        },
         sorts: {
             flexDirection: 'row',
             gap: spacing.xs,

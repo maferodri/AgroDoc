@@ -4,8 +4,9 @@
  * responder, verificar la etiqueta y marcar el caso como resuelto.
  */
 import { useMemo, useState } from 'react';
-import { Image, ScrollView, TextInput, View } from 'react-native';
+import { Image, Pressable, ScrollView, TextInput, View } from 'react-native';
 import {
+    CONSULTATION_STATUS,
     confidencePercent,
     humanizeLabel,
     useConsultationDetail,
@@ -81,7 +82,20 @@ export default function ConsultDetailScreen({ id, onBack }) {
         : null;
     const messages = messagesQuery.data ?? [];
     const pestOptions = pestsQuery.data ?? [];
-    const canResolve = verifiedLabel != null || modelWasCorrect != null;
+    const status = CONSULTATION_STATUS[consultation.status] ?? {
+        label: consultation.status,
+        variant: 'inactive',
+    };
+    const isClosed =
+        consultation.status === 'closed' ||
+        consultation.status === 'cancelled';
+    // El backend exige al menos una respuesta del agrónomo antes de cerrar.
+    const hasReply =
+        consultation.status === 'answered' ||
+        consultation.status === 'closed' ||
+        messages.some((message) => message.author_role === 'agronomist');
+    const canResolve =
+        !isClosed && hasReply && (verifiedLabel != null || modelWasCorrect != null);
     const error = sendMessage.error?.message || resolve.error?.message;
 
     const handleSend = () => {
@@ -105,14 +119,17 @@ export default function ConsultDetailScreen({ id, onBack }) {
             />
 
             <ScrollView contentContainerStyle={styles.content}>
-                <View>
-                    <Text variant="caption" color="notselected">
-                        Diagnóstico automático ·{' '}
-                        {formatDate(consultation.created_at)}
-                    </Text>
-                    <Text variant="title" color="primary">
-                        {confidencePercent(consultation.model_confidence)}
-                    </Text>
+                <View style={styles.headerRow}>
+                    <View style={styles.headerText}>
+                        <Text variant="caption" color="notselected">
+                            Diagnóstico automático ·{' '}
+                            {formatDate(consultation.created_at)}
+                        </Text>
+                        <Text variant="title" color="primary">
+                            {confidencePercent(consultation.model_confidence)}
+                        </Text>
+                    </View>
+                    <Badge variant={status.variant}>{status.label}</Badge>
                 </View>
 
                 <View style={styles.section}>
@@ -233,106 +250,168 @@ export default function ConsultDetailScreen({ id, onBack }) {
                     })}
                 </View>
 
-                <View style={styles.section}>
-                    <Text variant="subtitle">Responder</Text>
-
-                    {error ? <Text color="danger">{error}</Text> : null}
-
-                    <Text variant="caption" color="notselected">
-                        Etiqueta verificada (catálogo de plagas)
-                    </Text>
-                    <View style={styles.chipRow}>
-                        {pestOptions.map((option) => {
-                            const active =
-                                verifiedLabel === option.model_label;
-
-                            return (
-                                <Button
-                                    key={option.id}
-                                    title={option.common_name}
-                                    variant={active ? 'primary' : 'outline'}
-                                    onPress={() =>
-                                        setVerifiedLabel(option.model_label)
-                                    }
-                                />
-                            );
-                        })}
-                    </View>
-
-                    <Text variant="caption" color="notselected">
-                        ¿El modelo acertó?
-                    </Text>
-                    <View style={styles.chipRow}>
-                        {[
-                            [true, 'Sí acertó'],
-                            [false, 'No acertó'],
-                        ].map(([value, label]) => (
-                            <Button
-                                key={label}
-                                title={label}
-                                variant={
-                                    modelWasCorrect === value
-                                        ? 'primary'
-                                        : 'outline'
-                                }
-                                onPress={() => setModelWasCorrect(value)}
-                            />
-                        ))}
-                    </View>
-
-                    <Text variant="caption" color="notselected">
-                        Mensaje para el agricultor
-                    </Text>
-                    <TextInput
-                        multiline
-                        value={draft}
-                        onChangeText={setDraft}
-                        placeholder="Escribe la respuesta o recomendación…"
-                        placeholderTextColor={theme.colors.notselected}
-                        selectionColor={theme.colors.primary}
-                        accessibilityLabel="Mensaje para el agricultor"
-                        style={styles.textarea}
-                    />
-
-                    <View style={styles.actions}>
-                        <Button
-                            title="Enviar respuesta"
-                            onPress={handleSend}
-                            disabled={!trimmedDraft || sendMessage.isPending}
-                            loading={sendMessage.isPending}
-                        />
-                        <Button
-                            title="Marcar como resuelta"
-                            variant="outline"
-                            onPress={() =>
-                                resolve.mutate({
-                                    id,
-                                    verifiedLabel:
-                                        verifiedLabel ??
-                                        consultation.verified_label ??
-                                        consultation.model_label,
-                                    modelWasCorrect:
-                                        modelWasCorrect ??
-                                        consultation.model_was_correct ??
-                                        true,
-                                })
-                            }
-                            disabled={!canResolve || resolve.isPending}
-                            loading={resolve.isPending}
-                        />
-                    </View>
-
-                    {!canResolve ? (
-                        <Text variant="caption" color="notselected">
-                            Para resolver, elige primero una etiqueta o indica
-                            si el modelo acertó.
+                {isClosed ? (
+                    <View style={styles.section}>
+                        <Text variant="subtitle">
+                            {consultation.status === 'cancelled'
+                                ? 'Consulta cancelada'
+                                : 'Consulta resuelta'}
                         </Text>
-                    ) : null}
-                </View>
+                        {consultation.status === 'closed' ? (
+                            <>
+                                <Text variant="body">
+                                    Diagnóstico confirmado:{' '}
+                                    {humanizeLabel(
+                                        consultation.verified_label ??
+                                            consultation.model_label
+                                    )}
+                                </Text>
+                                <Text
+                                    variant="caption"
+                                    color="notselected"
+                                >
+                                    {consultation.model_was_correct
+                                        ? 'El agrónomo confirmó el diagnóstico automático.'
+                                        : 'El agrónomo corrigió el diagnóstico automático.'}
+                                </Text>
+                            </>
+                        ) : (
+                            <Text variant="caption" color="notselected">
+                                Esta consulta fue cancelada.
+                            </Text>
+                        )}
+                    </View>
+                ) : (
+                    <View style={styles.section}>
+                        <Text variant="subtitle">Responder</Text>
 
-                <Badge variant="active">
-                    {consultation.status.toUpperCase()}
-                </Badge>
+                        {error ? <Text color="danger">{error}</Text> : null}
+
+                        <Text variant="caption" color="notselected">
+                            Etiqueta verificada (catálogo de plagas)
+                        </Text>
+                        <View style={styles.chipRow}>
+                            {pestOptions.map((option) => {
+                                const active =
+                                    verifiedLabel === option.model_label;
+
+                                return (
+                                    <Pressable
+                                        key={option.id}
+                                        accessibilityRole="radio"
+                                        accessibilityState={{ selected: active }}
+                                        onPress={() =>
+                                            setVerifiedLabel(option.model_label)
+                                        }
+                                        style={[
+                                            styles.chip,
+                                            active && styles.chipActive,
+                                        ]}
+                                    >
+                                        <Text
+                                            variant="caption"
+                                            color={
+                                                active
+                                                    ? 'textOnPrimary'
+                                                    : 'text'
+                                            }
+                                        >
+                                            {option.common_name}
+                                        </Text>
+                                    </Pressable>
+                                );
+                            })}
+                        </View>
+
+                        <Text variant="caption" color="notselected">
+                            ¿El modelo acertó?
+                        </Text>
+                        <View style={styles.chipRow}>
+                            {[
+                                [true, 'Sí acertó'],
+                                [false, 'No acertó'],
+                            ].map(([value, label]) => {
+                                const active = modelWasCorrect === value;
+
+                                return (
+                                    <Pressable
+                                        key={label}
+                                        accessibilityRole="radio"
+                                        accessibilityState={{ selected: active }}
+                                        onPress={() => setModelWasCorrect(value)}
+                                        style={[
+                                            styles.chip,
+                                            active && styles.chipActive,
+                                        ]}
+                                    >
+                                        <Text
+                                            variant="caption"
+                                            color={
+                                                active
+                                                    ? 'textOnPrimary'
+                                                    : 'text'
+                                            }
+                                        >
+                                            {label}
+                                        </Text>
+                                    </Pressable>
+                                );
+                            })}
+                        </View>
+
+                        <Text variant="caption" color="notselected">
+                            Mensaje para el agricultor
+                        </Text>
+                        <TextInput
+                            multiline
+                            value={draft}
+                            onChangeText={setDraft}
+                            placeholder="Escribe la respuesta o recomendación…"
+                            placeholderTextColor={theme.colors.notselected}
+                            selectionColor={theme.colors.primary}
+                            accessibilityLabel="Mensaje para el agricultor"
+                            style={styles.textarea}
+                        />
+
+                        <View style={styles.actions}>
+                            <Button
+                                title="Enviar respuesta"
+                                onPress={handleSend}
+                                disabled={
+                                    !trimmedDraft || sendMessage.isPending
+                                }
+                                loading={sendMessage.isPending}
+                            />
+                            <Button
+                                title="Marcar como resuelta"
+                                variant="outline"
+                                onPress={() =>
+                                    resolve.mutate({
+                                        id,
+                                        verifiedLabel:
+                                            verifiedLabel ??
+                                            consultation.verified_label ??
+                                            consultation.model_label,
+                                        modelWasCorrect:
+                                            modelWasCorrect ??
+                                            consultation.model_was_correct ??
+                                            true,
+                                    })
+                                }
+                                disabled={!canResolve || resolve.isPending}
+                                loading={resolve.isPending}
+                            />
+                        </View>
+
+                        {!canResolve ? (
+                            <Text variant="caption" color="notselected">
+                                {hasReply
+                                    ? 'Elige la etiqueta verificada o indica si el modelo acertó para resolver.'
+                                    : 'Envía tu respuesta al agricultor para poder marcar la consulta como resuelta.'}
+                            </Text>
+                        ) : null}
+                    </View>
+                )}
             </ScrollView>
         </View>
     );
