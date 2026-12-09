@@ -53,6 +53,7 @@ let consultations = [];
 let crops = [];
 let consultationMessages = [];
 let pests = [];
+let diagnoses = [];
 
 /** Vuelve los datos simulados a su estado inicial. */
 export function resetMockDatabase() {
@@ -61,6 +62,7 @@ export function resetMockDatabase() {
     crops = defaultCrops();
     consultationMessages = [];
     pests = defaultPests();
+    diagnoses = defaultDiagnoses();
 }
 
 /** Sesión simulada con tokens que codifican el id del usuario. */
@@ -198,6 +200,60 @@ function defaultCrops() {
             longitude: -86.55,
             created_at: now,
             updated_at: now,
+        },
+    ];
+}
+
+function defaultDiagnoses() {
+    // Forma del contrato `Diagnosis` de `/diagnoses` (con tratamientos).
+    const treatment = {
+        id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+        treatment_type: 'quimico',
+        title: 'Aplicación de fungicida',
+        description: null,
+        recommendation: 'Aplicar en las primeras horas de la mañana.',
+        dose: '2 g por litro de agua',
+        priority: 'alta',
+    };
+
+    return [
+        {
+            id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+            user_id: DEMO_USERS.farmer.id,
+            crop_id: '88888888-8888-4888-8888-888888888888',
+            image_path: '/media/diagnoses/2026/01/maiz.jpg',
+            model_version: 'v1.0.0',
+            predicted_label: 'maize_leaf_spot',
+            pest_id: 1,
+            pest_common_name: 'Mancha Foliar Del Maíz',
+            confidence: 0.928,
+            confidence_percent: 93,
+            threshold_used: 0.7,
+            low_confidence: false,
+            top_k: [{ label: 'maize_leaf_spot', confidence: 0.928 }],
+            consultation_id: null,
+            created_at: now,
+            treatments: [treatment],
+            preventions: [],
+        },
+        {
+            id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+            user_id: DEMO_USERS.farmer.id,
+            crop_id: '99999999-9999-4999-8999-999999999999',
+            image_path: '/media/diagnoses/2026/01/tomate.jpg',
+            model_version: 'v1.0.0',
+            predicted_label: 'coffee_leaf_rust',
+            pest_id: 2,
+            pest_common_name: 'Roya Del Café',
+            confidence: 0.424,
+            confidence_percent: 42,
+            threshold_used: 0.7,
+            low_confidence: true,
+            top_k: [{ label: 'coffee_leaf_rust', confidence: 0.424 }],
+            consultation_id: null,
+            created_at: now,
+            treatments: [],
+            preventions: [],
         },
     ];
 }
@@ -553,6 +609,70 @@ export const handlers = [
         const body = await request.json();
 
         return HttpResponse.json(diagnosisFromImage(body.image));
+    }),
+
+    // Diagnóstico persistido: el agricultor ya eligió el cultivo.
+    http.post(`${API_BASE_URL}/diagnoses`, async ({ request }) => {
+        const form = await request.formData();
+        const cropId = String(form.get('crop_id') || '');
+
+        if (!form.get('image') || !cropId) {
+            return errorResponse(
+                400,
+                'BAD_REQUEST',
+                'Faltan el cultivo o la imagen.'
+            );
+        }
+
+        const diagnosis = {
+            id: crypto.randomUUID(),
+            user_id: userFromRequest(request)?.id ?? DEMO_USERS.farmer.id,
+            crop_id: cropId,
+            image_path: '/media/diagnoses/2026/01/nuevo.jpg',
+            model_version: 'v1.0.0',
+            predicted_label: 'cafe_roya',
+            pest_id: 1,
+            pest_common_name: 'Roya Del Café',
+            confidence: 0.8734,
+            confidence_percent: 87,
+            threshold_used: 0.7,
+            low_confidence: false,
+            top_k: [{ label: 'cafe_roya', confidence: 0.8734 }],
+            consultation_id: null,
+            created_at: now,
+            treatments: [],
+            preventions: [],
+        };
+        diagnoses = [diagnosis, ...diagnoses];
+
+        return HttpResponse.json(diagnosis, { status: 201 });
+    }),
+
+    http.get(`${API_BASE_URL}/diagnoses`, ({ request }) => {
+        const cropId = new URL(request.url).searchParams.get('crop_id');
+        const rows = cropId
+            ? diagnoses.filter((diagnosis) => diagnosis.crop_id === cropId)
+            : diagnoses;
+
+        // El historial devuelve `DiagnosisListItem`, no el detalle completo.
+        return HttpResponse.json(
+            rows.map((diagnosis) => ({
+                id: diagnosis.id,
+                crop_id: diagnosis.crop_id,
+                pest_common_name: diagnosis.pest_common_name,
+                confidence_percent: diagnosis.confidence_percent,
+                image_url: diagnosis.image_path,
+                created_at: diagnosis.created_at,
+            }))
+        );
+    }),
+
+    http.get(`${API_BASE_URL}/diagnoses/:id`, ({ params }) => {
+        const diagnosis = diagnoses.find((row) => row.id === params.id);
+
+        return diagnosis
+            ? HttpResponse.json(diagnosis)
+            : errorResponse(404, 'NOT_FOUND', 'Diagnóstico no encontrado.');
     }),
 
     // Endpoint directo del modelo ONNX: espera la imagen en el campo `file`.

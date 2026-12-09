@@ -1,6 +1,6 @@
 /**
  * Documento: estilos del organismo RegisterForm.
- * Define la tarjeta web, la fila de contraseñas y la distribución vertical
+ * Define la tarjeta web y la distribución vertical
  * del formulario de creación de cuenta.
  */
 import { Platform, StyleSheet } from 'react-native';
@@ -45,19 +45,6 @@ export const getStyles = ({ colors, spacing, radius, shadow, size }) => {
         },
         form: {
             gap: spacing.inputGap,
-        },
-        passwordRow: {
-            flexDirection: 'row',
-            alignItems: 'flex-start',
-            gap: spacing.md,
-        },
-        passwordStack: {
-            gap: spacing.inputGap,
-        },
-        passwordField: {
-            flex: 1,
-            // Sin minWidth el contenido impide que la columna encoja en web.
-            minWidth: 0,
         },
         submit: {
             marginTop: spacing.sm,

@@ -72,7 +72,7 @@ export function PasswordResetForm({
             {...rest}
             style={[styles.container, isWeb && styles.card, style]}
         >
-            {/* En móvil el título va antes de la barra; en web la barra abre la tarjeta. */}
+            {/* En web la marca abre la tarjeta y la barra de pasos va debajo. */}
             {!isWeb && (
                 <Text
                     variant="title"
@@ -83,15 +83,6 @@ export function PasswordResetForm({
                     {title}
                 </Text>
             )}
-
-            <View style={isWeb ? styles.progress : styles.progressMobile}>
-                <StepIndicator steps={totalSteps} completed={step} />
-                {isWeb && (
-                    <Text variant="caption" color="notselected">
-                        Paso {step}/{totalSteps}
-                    </Text>
-                )}
-            </View>
 
             {isWeb && (
                 <View style={styles.header}>
@@ -124,6 +115,15 @@ export function PasswordResetForm({
                     </Text>
                 </View>
             )}
+
+            <View style={isWeb ? styles.progress : styles.progressMobile}>
+                <StepIndicator steps={totalSteps} completed={step} />
+                {isWeb && (
+                    <Text variant="caption" color="notselected">
+                        Paso {step}/{totalSteps}
+                    </Text>
+                )}
+            </View>
 
             <Text
                 variant="body"

@@ -31,6 +31,10 @@ export const getStyles = ({ colors, spacing, radius, shadow, typography }) =>
             flex: 1,
             gap: spacing.xs / 2,
         },
+        headerSide: {
+            alignItems: 'flex-end',
+            gap: spacing.xs / 2,
+        },
         imageBlock: {
             gap: spacing.md,
         },
@@ -112,10 +116,19 @@ export const getStyles = ({ colors, spacing, radius, shadow, typography }) =>
         },
         choiceRow: {
             flexDirection: 'row',
-            gap: spacing.md,
+            gap: spacing.sm,
         },
         choice: {
             paddingVertical: spacing.xs / 2,
+            paddingHorizontal: spacing.sm,
+            borderRadius: radius.full,
+            borderWidth: 1,
+            borderColor: colors.border,
+            backgroundColor: colors.surface,
+        },
+        choiceActive: {
+            backgroundColor: colors.primary,
+            borderColor: colors.primary,
         },
         actions: {
             flexDirection: 'row',

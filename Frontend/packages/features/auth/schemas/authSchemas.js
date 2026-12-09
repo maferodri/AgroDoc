@@ -4,6 +4,11 @@
  * tanto en formularios como al validar las respuestas del backend.
  */
 import { z } from 'zod';
+import {
+    PASSWORD_MAX_LENGTH,
+    PASSWORD_MIN_LENGTH,
+    getPasswordChecks,
+} from '@agrodoc/utils';
 
 /** Roles válidos del sistema; el administrador solo existe en la app web. */
 export const USER_ROLES = ['farmer', 'agronomist', 'admin'];
@@ -11,8 +16,46 @@ export const USER_ROLES = ['farmer', 'agronomist', 'admin'];
 /** Roles que un usuario puede elegir al registrarse desde la app. */
 export const REGISTER_ROLES = ['farmer', 'agronomist'];
 
+/** Planes de suscripción que expone `User.plan` en el contrato. */
+export const USER_PLANS = ['basic', 'premium'];
+
 export const roleSchema = z.enum(USER_ROLES);
 export const registerRoleSchema = z.enum(REGISTER_ROLES);
+export const userPlanSchema = z.enum(USER_PLANS);
+
+/** Mensaje por cada requisito incumplido de la política de contraseñas. */
+const PASSWORD_ERRORS = {
+    length: `La contraseña debe tener al menos ${PASSWORD_MIN_LENGTH} caracteres.`,
+    uppercase: 'La contraseña debe incluir al menos una letra mayúscula.',
+    lowercase: 'La contraseña debe incluir al menos una letra minúscula.',
+    number: 'La contraseña debe incluir al menos un número.',
+    symbol: 'La contraseña debe incluir al menos un símbolo (por ejemplo: ! @ # $ % _).',
+};
+
+/**
+ * Primer requisito incumplido de la política de contraseñas o `null`.
+ * Replica `validators.password_policy_errors` del backend para que el usuario
+ * vea el error antes de enviar el formulario.
+ *
+ * @param {string} password Contraseña a validar.
+ * @returns {string|null} Mensaje de error o `null` si cumple.
+ */
+export function passwordPolicyError(password) {
+    if (password.length > PASSWORD_MAX_LENGTH) {
+        return 'La contraseña es demasiado larga.';
+    }
+
+    const unmet = getPasswordChecks(password).find((check) => !check.met);
+    return unmet ? PASSWORD_ERRORS[unmet.key] : null;
+}
+
+/** Contraseña que cumple la política del backend. */
+const passwordSchema = z.string().superRefine((value, ctx) => {
+    const message = passwordPolicyError(value);
+    if (message) {
+        ctx.addIssue({ code: 'custom', message });
+    }
+});
 
 /** Usuario autenticado tal como lo devuelve `/users/me` y `AuthResponse`. */
 export const userSchema = z.object({
@@ -20,16 +63,19 @@ export const userSchema = z.object({
     email: z.email(),
     full_name: z.string().min(1),
     role: roleSchema,
+    // Las sesiones guardadas antes de que el contrato expusiera `plan` se
+    // hidratan con el plan por defecto.
+    plan: userPlanSchema.default('basic'),
     is_active: z.boolean(),
     // El backend puede devolver la fecha sin zona horaria; no se restringe el formato.
     created_at: z.string().min(1),
 });
 
-/** Perfil profesional del agrónomo. */
+/** Perfil profesional del agrónomo (los campos libres pueden venir nulos). */
 export const agronomistProfileSchema = z.object({
     user_id: z.uuid(),
-    specialty: z.string(),
-    license_number: z.string(),
+    specialty: z.string().nullable().optional(),
+    license_number: z.string().nullable().optional(),
     is_available: z.boolean(),
 });
 
@@ -55,9 +101,7 @@ export const loginRequestSchema = z.object({
 /** Datos del formulario de registro (HU1.2). */
 export const registerRequestSchema = z.object({
     email: z.email('Ingresa un correo válido.'),
-    password: z
-        .string()
-        .min(8, 'La contraseña debe tener al menos 8 caracteres.'),
+    password: passwordSchema,
     full_name: z.string().trim().min(1, 'Ingresa tu nombre completo.'),
 });
 
@@ -95,10 +139,7 @@ export const passwordResetVerifySchema = z.object({
 /** Cuerpo de `/auth/password-reset/confirm`: define la nueva contraseña. */
 export const passwordResetConfirmSchema = z.object({
     reset_token: z.string().min(1).max(512),
-    new_password: z
-        .string()
-        .min(8, 'La contraseña debe tener al menos 8 caracteres.')
-        .max(128),
+    new_password: passwordSchema,
 });
 
 /**
@@ -111,10 +152,7 @@ export const passwordResetConfirmFormSchema = z
             .string()
             .trim()
             .regex(/^\d{6}$/, 'Ingresa el código de 6 dígitos.'),
-        new_password: z
-            .string()
-            .min(8, 'La contraseña debe tener al menos 8 caracteres.')
-            .max(128, 'La contraseña es demasiado larga.'),
+        new_password: passwordSchema,
         confirm_password: z.string().min(1, 'Confirma tu contraseña.'),
     })
     .refine((data) => data.new_password === data.confirm_password, {

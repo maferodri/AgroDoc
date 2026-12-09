@@ -1,6 +1,6 @@
 /**
  * Documento: pruebas de la barra inferior móvil.
- * Confirma que Inicio, Cultivos, Ajustes y la cámara quedan habilitados.
+ * Confirma que Inicio, Cultivos, Historial, Ajustes y la cámara quedan habilitados.
  */
 import { render, screen } from '@testing-library/react-native';
 import { ThemeProvider } from '@agrodoc/ui';
@@ -11,7 +11,7 @@ const renderWithTheme = (ui) =>
     render(<ThemeProvider theme={light}>{ui}</ThemeProvider>);
 
 describe('BottomNav', () => {
-    it('deja disponibles Inicio, Cultivos, Ajustes y la cámara', async () => {
+    it('deja disponibles Inicio, Cultivos, Historial, Ajustes y la cámara', async () => {
         await renderWithTheme(<BottomNav />);
 
         expect(
@@ -24,12 +24,10 @@ describe('BottomNav', () => {
             screen.getByRole('tab', { name: 'Cultivos', disabled: false })
         ).toBeTruthy();
         expect(
-            screen.getByRole('tab', { name: 'Ajustes', disabled: false })
+            screen.getByRole('tab', { name: 'Historial', disabled: false })
         ).toBeTruthy();
-
-        // Pagos sigue sin backend.
         expect(
-            screen.getByRole('tab', { name: 'Pagos', disabled: true })
+            screen.getByRole('tab', { name: 'Ajustes', disabled: false })
         ).toBeTruthy();
     });
 

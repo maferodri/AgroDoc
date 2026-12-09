@@ -33,13 +33,18 @@ from app.core.security import create_access_token, hash_password, verify_passwor
 from app.features.auth import repository
 from app.features.auth.models import DeviceToken, User
 from app.features.auth.schemas import (
+    AdminMetricsResponse,
     AuthResponse,
+    ConsultationStatusCount,
+    CreateUserRequest,
+    DiagnosisDayCount,
     LoginRequest,
     MessageResponse,
     PasswordResetConfirmRequest,
     PasswordResetRequest,
     PasswordResetVerifyRequest,
     PasswordResetVerifyResponse,
+    PlanCount,
     RefreshRequest,
     RegisterDeviceTokenRequest,
     RegisterRequest,
@@ -473,12 +478,66 @@ def update_own_agronomist_profile(
     return actor
 
 
-def list_users(db: Session, *, actor: User) -> list[User]:
-    """Lista todas las cuentas. Solo administradores."""
+def create_user(db: Session, *, actor: User, payload: CreateUserRequest) -> User:
+    """Crea una cuenta con el rol indicado. Solo administradores."""
     if actor.role != "admin":
         raise ForbiddenError("No tienes permisos para realizar esta acción")
 
-    return repository.list_users(db)
+    if repository.get_user_by_email(db, payload.email) is not None:
+        raise ConflictError("El correo ya está registrado.")
+
+    user = repository.create_user(
+        db,
+        email=payload.email,
+        password_hash=hash_password(payload.password),
+        full_name=payload.full_name,
+        role=payload.role,
+    )
+    _sync_agronomist_profile(db, user=user)
+    db.commit()
+    return user
+
+
+def get_user(db: Session, *, actor: User, user_id: uuid.UUID) -> User:
+    """Devuelve una cuenta por id. Solo administradores."""
+    if actor.role != "admin":
+        raise ForbiddenError("No tienes permisos para realizar esta acción")
+
+    user = repository.get_user_by_id(db, user_id)
+    if user is None:
+        raise NotFoundError("Usuario no encontrado")
+    return user
+
+
+def list_users(
+    db: Session,
+    *,
+    actor: User,
+    role: str | None = None,
+    is_active: bool | None = None,
+    plan: str | None = None,
+    search: str | None = None,
+    limit: int | None = None,
+    offset: int = 0,
+) -> list[User]:
+    """Lista cuentas con filtros opcionales. Solo administradores."""
+    if actor.role != "admin":
+        raise ForbiddenError("No tienes permisos para realizar esta acción")
+
+    has_filters = any(value is not None for value in (role, is_active, plan, search, limit))
+    if not has_filters and not offset:
+        # Mantiene compatible el caso sin filtros y facilita los dobles de prueba.
+        return repository.list_users(db)
+
+    return repository.list_users(
+        db,
+        role=role,
+        is_active=is_active,
+        plan=plan,
+        search=search,
+        limit=limit,
+        offset=offset,
+    )
 
 
 def set_user_active(
@@ -510,6 +569,58 @@ def set_user_active(
 
     db.commit()
     return updated
+
+
+def set_user_plan(
+    db: Session,
+    *,
+    actor: User,
+    target_id: uuid.UUID,
+    plan: str,
+) -> User:
+    """Cambia el plan de una cuenta. Solo administradores."""
+    if actor.role != "admin":
+        raise ForbiddenError("No tienes permisos para realizar esta acción")
+
+    target = repository.get_user_by_id(db, target_id)
+    if target is None:
+        raise NotFoundError("Usuario no encontrado")
+
+    updated = repository.set_user_plan(db, user=target, plan=plan)
+    db.commit()
+    return updated
+
+
+def get_admin_metrics(db: Session, *, actor: User) -> AdminMetricsResponse:
+    """Métricas globales del panel. Solo administradores.
+
+    Importa los servicios de `diagnosis` y `consultations` dentro de la función
+    para no crear un ciclo de imports con `consultations.service`, que ya
+    depende de `auth.service`.
+    """
+    if actor.role != "admin":
+        raise ForbiddenError("No tienes permisos para realizar esta acción")
+
+    from app.features.consultations import service as consultations_service
+    from app.features.diagnosis import service as diagnosis_service
+
+    diagnoses = diagnosis_service.diagnoses_by_day(db)
+    low_confidence_pct = diagnosis_service.low_confidence_ratio(db)
+    status_counts = consultations_service.consultation_status_counts(db)
+    model_precision = consultations_service.model_accuracy(db)
+    plan_counts = repository.count_users_by_plan(db)
+
+    return AdminMetricsResponse(
+        diagnoses_by_day=[DiagnosisDayCount(date=day, count=count) for day, count in diagnoses],
+        low_confidence_pct=low_confidence_pct,
+        consultations_by_status=[
+            ConsultationStatusCount(status=status, count=count) for status, count in status_counts
+        ],
+        model_precision=model_precision,
+        users_by_plan=[
+            PlanCount(plan=plan, count=plan_counts.get(plan, 0)) for plan in ("basic", "premium")
+        ],
+    )
 
 
 def register_device_token(

@@ -12,6 +12,7 @@ export const ROUTES = {
     farmerCrops: '/agricultor/cultivos',
     farmerCropsNew: '/agricultor/cultivos/nuevo',
     farmerCropDetail: '/agricultor/cultivos/:cropId',
+    farmerHistory: '/agricultor/historial',
     agronomistLobby: '/agronomo',
     agronomistInbox: '/agronomo/bandeja',
     adminLobby: '/admin',

@@ -1,11 +1,50 @@
 /**
  * Documento: estilos de la página de cultivos web.
- * Encabezado con acción de alta y una lista de tarjetas.
+ * Dos paneles (barra lateral + contenido) y una lista de tarjetas.
  */
 import { StyleSheet } from 'react-native';
 
-export const getStyles = ({ spacing }) =>
+export const getStyles = ({ colors, spacing, radius }) =>
     StyleSheet.create({
+        screen: {
+            flex: 1,
+            flexDirection: 'row',
+            minHeight: '100vh',
+            backgroundColor: colors.background,
+        },
+        sidebar: {
+            width: 320,
+            borderRightWidth: 1,
+            borderRightColor: colors.border,
+        },
+        main: {
+            flex: 1,
+            backgroundColor: colors.background,
+        },
+        content: {
+            width: '100%',
+            maxWidth: 1180,
+            alignSelf: 'center',
+            gap: spacing.lg,
+            padding: spacing.xl,
+        },
+        topBar: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+        },
+        account: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.md,
+        },
+        iconButton: {
+            padding: spacing.xs,
+            borderRadius: radius.full,
+        },
+        pressed: {
+            opacity: 0.7,
+        },
         heading: {
             flexDirection: 'row',
             flexWrap: 'wrap',
@@ -20,8 +59,5 @@ export const getStyles = ({ spacing }) =>
         },
         list: {
             gap: spacing.lg,
-        },
-        pressed: {
-            opacity: 0.85,
         },
     });

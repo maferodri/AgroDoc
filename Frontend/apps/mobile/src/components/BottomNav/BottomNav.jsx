@@ -14,7 +14,7 @@ import { getStyles } from './BottomNav.styles';
 const NAV_ITEMS = [
     { key: 'home', icon: 'home', label: 'Inicio', disabled: false },
     { key: 'crops', icon: 'leaf', label: 'Cultivos', disabled: false },
-    { key: 'payments', icon: 'card', label: 'Pagos', disabled: true },
+    { key: 'history', icon: 'history', label: 'Historial', disabled: false },
     { key: 'settings', icon: 'settings', label: 'Ajustes', disabled: false },
 ];
 

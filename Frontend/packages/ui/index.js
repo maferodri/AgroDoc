@@ -31,6 +31,7 @@ export { ConfidenceBar } from './src/molecules/ConfidenceBar/ConfidenceBar';
 export { ConfidenceScore } from './src/molecules/ConfidenceScore/ConfidenceScore';
 export { PestName } from './src/molecules/PestName/PestName';
 export { PasswordInput } from './src/molecules/PasswordInput/PasswordInput';
+export { PasswordChecklist } from './src/molecules/PasswordChecklist/PasswordChecklist';
 export { CheckboxInput } from './src/molecules/CheckboxInput/CheckboxInput';
 export { OrDivider } from './src/molecules/OrDivider/OrDivider';
 export { StepIndicator } from './src/molecules/StepIndicator/StepIndicator';

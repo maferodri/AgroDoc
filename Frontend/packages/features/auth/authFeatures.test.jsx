@@ -85,10 +85,10 @@ describe('useRegisterForm', () => {
             result.current.setEmail('maria@agrodoc.com');
         });
         act(() => {
-            result.current.setPassword('AgroDoc123');
+            result.current.setPassword('AgroDoc123!');
         });
         act(() => {
-            result.current.setConfirmPassword('OtraClave1');
+            result.current.setConfirmPassword('OtraClave1!');
         });
         act(() => {
             result.current.submit();
@@ -109,10 +109,10 @@ describe('useRegisterForm', () => {
             result.current.setEmail('maria@agrodoc.com');
         });
         act(() => {
-            result.current.setPassword('AgroDoc123');
+            result.current.setPassword('AgroDoc123!');
         });
         act(() => {
-            result.current.setConfirmPassword('AgroDoc123');
+            result.current.setConfirmPassword('AgroDoc123!');
         });
 
         await act(async () => {
@@ -163,8 +163,8 @@ describe('useConfirmPasswordResetForm', () => {
 
         act(() => {
             result.current.setCode('123');
-            result.current.setNewPassword('NuevaClave123');
-            result.current.setConfirmPassword('NuevaClave123');
+            result.current.setNewPassword('NuevaClave123!');
+            result.current.setConfirmPassword('NuevaClave123!');
         });
         act(() => {
             result.current.submit();
@@ -175,7 +175,7 @@ describe('useConfirmPasswordResetForm', () => {
 
         act(() => {
             result.current.setCode('123456');
-            result.current.setConfirmPassword('OtraClave123');
+            result.current.setConfirmPassword('OtraClave123!');
         });
         act(() => {
             result.current.submit();
@@ -193,8 +193,8 @@ describe('useConfirmPasswordResetForm', () => {
 
         act(() => {
             result.current.setCode('123456');
-            result.current.setNewPassword('NuevaClave123');
-            result.current.setConfirmPassword('NuevaClave123');
+            result.current.setNewPassword('NuevaClave123!');
+            result.current.setConfirmPassword('NuevaClave123!');
         });
 
         await act(async () => {
@@ -212,8 +212,8 @@ describe('useConfirmPasswordResetForm', () => {
 
         act(() => {
             result.current.setCode('000000');
-            result.current.setNewPassword('NuevaClave123');
-            result.current.setConfirmPassword('NuevaClave123');
+            result.current.setNewPassword('NuevaClave123!');
+            result.current.setConfirmPassword('NuevaClave123!');
         });
 
         await act(async () => {

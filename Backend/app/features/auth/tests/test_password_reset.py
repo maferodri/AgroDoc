@@ -35,7 +35,7 @@ VERIFY_URL = f"{API}/auth/password-reset/verify"
 CONFIRM_URL = f"{API}/auth/password-reset/confirm"
 LOGIN_URL = f"{API}/auth/login"
 
-NEW_PASSWORD = "NuevaClave9"
+NEW_PASSWORD = "NuevaClave9!"
 OLD_PASSWORD = "Secreta123"
 
 
@@ -409,7 +409,7 @@ def test_confirm_rejects_reused_token(client, email_sender, reset_store):
     token = _verify_ok(client, reset_store.user.email, code)
 
     assert _confirm(client, token).status_code == 200
-    reused = _confirm(client, token, "OtraClave9")
+    reused = _confirm(client, token, "OtraClave9!")
 
     assert reused.status_code == 400
     assert _error_code(reused) == "invalid_reset_token"
