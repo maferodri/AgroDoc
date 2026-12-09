@@ -56,7 +56,9 @@ export {
     formatPlantingDateInput,
     getCropSubtitle,
     getCropTypeName,
+    isFuturePlantingDate,
     parsePlantingDate,
+    updatePlantingDateInput,
 } from './crops/utils/cropUtils.js';
 export {
     createConsultationSchema,

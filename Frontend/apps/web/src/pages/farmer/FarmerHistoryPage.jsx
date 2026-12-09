@@ -207,17 +207,35 @@ export default function FarmerHistoryPage() {
     const theme = useTheme();
     const styles = useMemo(() => getStyles(theme), [theme]);
     const navigate = useNavigate();
-    const { id } = useParams();
+    const { id, cropId } = useParams();
     const { user } = useAuth();
     const logout = useLogout();
     const cropsQuery = useCrops();
-    const diagnosesQuery = useDiagnoses();
+    const diagnosesQuery = useDiagnoses({ cropId });
     const detailQuery = useDiagnosis(id, { enabled: Boolean(id) });
     const crops = cropsQuery.data ?? [];
     const diagnoses = diagnosesQuery.data ?? [];
+    const crop = crops.find((item) => item.id === cropId);
+
+    // Ruta base: historial del cultivo o historial general.
+    const historyPath = cropId
+        ? `${ROUTES.farmerCrops}/${cropId}/historial`
+        : ROUTES.farmerHistory;
 
     const cropName = (cropId) =>
         crops.find((crop) => crop.id === cropId)?.name ?? 'Cultivo';
+
+    /** Vuelve al listado del historial o al detalle del cultivo. */
+    const goBackFromHistory = () => {
+        if (id) {
+            navigate(historyPath);
+            return;
+        }
+
+        if (cropId) {
+            navigate(`${ROUTES.farmerCrops}/${cropId}`);
+        }
+    };
 
     const selected = id ? detailQuery.data : null;
 
@@ -246,9 +264,9 @@ export default function FarmerHistoryPage() {
             >
                 <View style={styles.topBar}>
                     <View style={styles.crumbs}>
-                        {id ? (
+                        {id || cropId ? (
                             <Pressable
-                                onPress={() => navigate(ROUTES.farmerHistory)}
+                                onPress={goBackFromHistory}
                                 accessibilityRole="button"
                                 accessibilityLabel="Regresar"
                                 style={({ pressed }) => [
@@ -268,7 +286,11 @@ export default function FarmerHistoryPage() {
                                 Portal Agricultor
                             </Text>
                             <Text variant="title" color="primary">
-                                {id ? 'Detalle Del Diagnóstico' : 'Historial'}
+                                {id
+                                    ? 'Detalle Del Diagnóstico'
+                                    : cropId
+                                      ? `Diagnósticos · ${crop?.name ?? 'Cultivo'}`
+                                      : 'Historial'}
                             </Text>
                         </View>
                     </View>
@@ -307,15 +329,15 @@ export default function FarmerHistoryPage() {
                         <DiagnosisDetailView
                             diagnosis={selected}
                             cropName={cropName}
-                            onBack={() => navigate(ROUTES.farmerHistory)}
+                            onBack={() => navigate(historyPath)}
                         />
                     ) : null
                 ) : (
                     <>
                         <Text variant="body" color="notselected">
-                            Revisa el seguimiento de las plagas y enfermedades
-                            detectadas en tus cultivos. Para tomar nuevas fotos
-                            usa la app móvil de AgroDoc.
+                            {cropId
+                                ? `Seguimiento de las plagas y enfermedades detectadas en ${crop?.name ?? 'este cultivo'}.`
+                                : 'Revisa el seguimiento de las plagas y enfermedades detectadas en tus cultivos. Para tomar nuevas fotos usa la app móvil de AgroDoc.'}
                         </Text>
 
                         {diagnosesQuery.isLoading ? (
@@ -332,7 +354,9 @@ export default function FarmerHistoryPage() {
 
                         {diagnosesQuery.isSuccess && diagnoses.length === 0 ? (
                             <Text color="notselected">
-                                Aún no hay diagnósticos registrados.
+                                {cropId
+                                    ? 'Este cultivo aún no tiene diagnósticos registrados.'
+                                    : 'Aún no hay diagnósticos registrados.'}
                             </Text>
                         ) : null}
 
@@ -347,7 +371,7 @@ export default function FarmerHistoryPage() {
                                         key={diagnosis.id}
                                         onPress={() =>
                                             navigate(
-                                                `${ROUTES.farmerHistory}/${diagnosis.id}`
+                                                `${historyPath}/${diagnosis.id}`
                                             )
                                         }
                                         accessibilityRole="button"

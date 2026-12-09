@@ -10,8 +10,9 @@ import { useNavigate } from 'react-router-dom';
 import {
     createCropSchema,
     formatCoordinates,
-    formatPlantingDateInput,
+    isFuturePlantingDate,
     parsePlantingDate,
+    updatePlantingDateInput,
     useCreateCrop,
     useCropTypes,
 } from '@agrodoc/features';
@@ -41,19 +42,23 @@ export default function CropFormPage() {
     const [cropType, setCropType] = useState(null);
     const [coordinates, setCoordinates] = useState(null);
     const [plantedOn, setPlantedOn] = useState('');
+    const [growthStage, setGrowthStage] = useState('');
     const [locationError, setLocationError] = useState(null);
     const [savedCrop, setSavedCrop] = useState(null);
 
-    // La fecha es opcional en el contrato; si se escribe, debe ser real.
+    // La fecha es opcional en el contrato; si se escribe, debe ser real y no futura.
     const plantedOnIso = plantedOn.trim() ? parsePlantingDate(plantedOn) : null;
     const hasInvalidDate = plantedOn.trim().length > 0 && !plantedOnIso;
+    const hasFutureDate =
+        Boolean(plantedOnIso) && isFuturePlantingDate(plantedOnIso);
 
     // El alta exige lote, tipo y coordenadas (el backend no acepta sin ellas).
     const canSave =
         Boolean(name.trim()) &&
         Boolean(cropType) &&
         Boolean(coordinates) &&
-        !hasInvalidDate;
+        !hasInvalidDate &&
+        !hasFutureDate;
 
     /** Obtiene las coordenadas del navegador y muestra el motivo si falla. */
     const handleLocation = async () => {
@@ -77,6 +82,9 @@ export default function CropFormPage() {
             latitude: coordinates?.latitude,
             longitude: coordinates?.longitude,
             ...(plantedOnIso ? { planted_on: plantedOnIso } : {}),
+            ...(growthStage.trim()
+                ? { growth_stage: growthStage.trim() }
+                : {}),
         };
         const parsed = createCropSchema.safeParse(payload);
 
@@ -135,16 +143,28 @@ export default function CropFormPage() {
                         placeholder="MM/DD/YYYY"
                         value={plantedOn}
                         onChangeText={(text) =>
-                            setPlantedOn(formatPlantingDateInput(text))
+                            setPlantedOn(
+                                updatePlantingDateInput(plantedOn, text)
+                            )
                         }
                         keyboardType="number-pad"
                         maxLength={10}
-                        helperText="Solo números; las barras se agregan solas"
                         error={
                             hasInvalidDate
                                 ? 'Escribe una fecha válida.'
-                                : undefined
+                                : hasFutureDate
+                                  ? 'La fecha no puede ser futura.'
+                                  : undefined
                         }
+                    />
+
+                    <FormField
+                        label="Etapa De Crecimiento"
+                        placeholder="Ej. Floración"
+                        value={growthStage}
+                        onChangeText={setGrowthStage}
+                        maxLength={50}
+                        helperText="Opcional; déjalo vacío si no aplica"
                     />
                 </View>
 

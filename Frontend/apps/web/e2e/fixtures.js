@@ -314,7 +314,7 @@ export async function mockApi(page) {
                 crop_type_id: type.id,
                 name: body.name,
                 planted_on: body.planted_on ?? null,
-                growth_stage: null,
+                growth_stage: body.growth_stage ?? null,
                 status: 'active',
                 latitude: body.latitude,
                 longitude: body.longitude,
@@ -329,8 +329,13 @@ export async function mockApi(page) {
 
         if (path === '/diagnoses' && method === 'GET') {
             // `GET /diagnoses` devuelve `DiagnosisListItem`, no el detalle.
+            const cropId = url.searchParams.get('crop_id');
+            const rows = cropId
+                ? diagnoses.filter((diagnosis) => diagnosis.crop_id === cropId)
+                : diagnoses;
+
             return json(
-                diagnoses.map((diagnosis) => ({
+                rows.map((diagnosis) => ({
                     id: diagnosis.id,
                     crop_id: diagnosis.crop_id,
                     pest_common_name: diagnosis.pest_common_name,

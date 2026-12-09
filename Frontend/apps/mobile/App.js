@@ -9,7 +9,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider } from '@agrodoc/ui';
 import { light } from '@agrodoc/tokens';
 import RootNavigator from './src/navigation/RootNavigator';
-import { ensureViewportFit, webContentStyle, webRootStyle } from './src/config/webLayout';
+import { ensureViewportFit, ensureModalFrame, webContentStyle, webRootStyle } from './src/config/webLayout';
 
 export default function App() {
   // Se crea una sola instancia por montaje para conservar la caché de auth.
@@ -22,9 +22,11 @@ export default function App() {
       })
   );
 
-  // Solo afecta a web: habilita env(safe-area-inset-*) en iOS.
+  // Solo afecta a web: habilita env(safe-area-inset-*) en iOS y limita los
+  // modales al ancho de teléfono.
   useEffect(() => {
     ensureViewportFit();
+    ensureModalFrame();
   }, []);
 
   return (

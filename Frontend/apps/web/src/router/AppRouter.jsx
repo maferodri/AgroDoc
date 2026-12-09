@@ -118,6 +118,22 @@ export default function AppRouter() {
                 }
             />
             <Route
+                path={ROUTES.farmerCropHistory}
+                element={
+                    <ProtectedRoute roles={['farmer']}>
+                        <FarmerHistoryPage />
+                    </ProtectedRoute>
+                }
+            />
+            <Route
+                path={`${ROUTES.farmerCropHistory}/:id`}
+                element={
+                    <ProtectedRoute roles={['farmer']}>
+                        <FarmerHistoryPage />
+                    </ProtectedRoute>
+                }
+            />
+            <Route
                 path={ROUTES.farmerHistory}
                 element={
                     <ProtectedRoute roles={['farmer']}>

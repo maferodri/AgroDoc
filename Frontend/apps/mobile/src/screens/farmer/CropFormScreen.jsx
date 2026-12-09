@@ -1,17 +1,18 @@
 /**
  * Documento: alta de cultivo (móvil).
- * Formulario con lote, tipo de cultivo, ubicación por GPS y fecha de siembra.
- * Valida con el esquema del feature, guarda con `POST /crops` y confirma el
- * alta en la hoja de éxito compartida. Las coordenadas son obligatorias e
- * inmutables.
+ * Formulario con lote, tipo de cultivo, ubicación por GPS, fecha de siembra y
+ * etapa de crecimiento. Valida con el esquema del feature, guarda con
+ * `POST /crops` y confirma el alta en la hoja de éxito compartida. Las
+ * coordenadas son obligatorias e inmutables.
  */
 import { useMemo, useState } from 'react';
 import { Modal, ScrollView, View } from 'react-native';
 import {
     createCropSchema,
     formatCoordinates,
-    formatPlantingDateInput,
+    isFuturePlantingDate,
     parsePlantingDate,
+    updatePlantingDateInput,
     useCreateCrop,
     useCropTypes,
 } from '@agrodoc/features';
@@ -70,20 +71,24 @@ export default function CropFormScreen({ onBack, onOpenCrops, onOpenDetail }) {
     const [cropType, setCropType] = useState(null);
     const [coordinates, setCoordinates] = useState(null);
     const [plantedOn, setPlantedOn] = useState('');
+    const [growthStage, setGrowthStage] = useState('');
     const [permissionVisible, setPermissionVisible] = useState(false);
     const [locationError, setLocationError] = useState(null);
     const [savedCrop, setSavedCrop] = useState(null);
 
-    // La fecha es opcional en el contrato; si se escribe, debe ser real.
+    // La fecha es opcional en el contrato; si se escribe, debe ser real y no futura.
     const plantedOnIso = plantedOn.trim() ? parsePlantingDate(plantedOn) : null;
     const hasInvalidDate = plantedOn.trim().length > 0 && !plantedOnIso;
+    const hasFutureDate =
+        Boolean(plantedOnIso) && isFuturePlantingDate(plantedOnIso);
 
     // El alta exige lote, tipo y coordenadas (el backend no acepta sin ellas).
     const canSave =
         Boolean(name.trim()) &&
         Boolean(cropType) &&
         Boolean(coordinates) &&
-        !hasInvalidDate;
+        !hasInvalidDate &&
+        !hasFutureDate;
 
     /** Abre el permiso del sistema y guarda las coordenadas obtenidas. */
     const handleAllowLocation = async () => {
@@ -108,6 +113,9 @@ export default function CropFormScreen({ onBack, onOpenCrops, onOpenDetail }) {
             latitude: coordinates?.latitude,
             longitude: coordinates?.longitude,
             ...(plantedOnIso ? { planted_on: plantedOnIso } : {}),
+            ...(growthStage.trim()
+                ? { growth_stage: growthStage.trim() }
+                : {}),
         };
         const parsed = createCropSchema.safeParse(payload);
 
@@ -208,16 +216,26 @@ export default function CropFormScreen({ onBack, onOpenCrops, onOpenDetail }) {
                     placeholder="MM/DD/YYYY"
                     value={plantedOn}
                     onChangeText={(text) =>
-                        setPlantedOn(formatPlantingDateInput(text))
+                        setPlantedOn(updatePlantingDateInput(plantedOn, text))
                     }
                     keyboardType="number-pad"
                     maxLength={10}
-                    helperText="Solo números; las barras se agregan solas"
                     error={
                         hasInvalidDate
                             ? 'Escribe una fecha válida.'
-                            : undefined
+                            : hasFutureDate
+                              ? 'La fecha no puede ser futura.'
+                              : undefined
                     }
+                />
+
+                <FormField
+                    label="Etapa De Crecimiento"
+                    placeholder="Ej. Floración"
+                    value={growthStage}
+                    onChangeText={setGrowthStage}
+                    maxLength={50}
+                    helperText="Opcional; déjalo vacío si no aplica"
                 />
             </ScrollView>
 

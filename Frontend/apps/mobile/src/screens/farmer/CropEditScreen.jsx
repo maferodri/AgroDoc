@@ -1,13 +1,12 @@
 /**
  * Documento: edición de cultivo (móvil).
- * El contrato `PATCH /crops/{id}` solo permite editar tipo, estado y etapa; el
- * lote, la fecha y la ubicación se muestran como solo lectura. Guarda con
- * `PATCH`, elimina con `DELETE` y confirma con la hoja de éxito compartida.
+ * El contrato `PATCH /crops/{id}` permite editar tipo y etapa; el lote, la
+ * fecha y la ubicación se muestran como solo lectura. Guarda con `PATCH`,
+ * elimina con `DELETE` y confirma con la hoja de éxito compartida.
  */
 import { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import {
-    CROP_STATUS_LABELS,
     formatCropDate,
     updateCropSchema,
     useCropTypes,
@@ -29,12 +28,6 @@ import { TopBar } from '../../components/TopBar';
 import { safeAreaBottom } from '../../config/webLayout';
 import { getStyles } from './CropEditScreen.styles';
 
-/** Estados que el usuario puede asignar; descartar sigue siendo el botón aparte. */
-const STATUS_OPTIONS = [
-    { id: 'active', label: CROP_STATUS_LABELS.active },
-    { id: 'harvested', label: CROP_STATUS_LABELS.harvested },
-];
-
 /**
  * @param {object} crop Cultivo que se va a editar.
  * @param {() => void} onBack Vuelve al detalle del cultivo.
@@ -54,7 +47,6 @@ export default function CropEditScreen({
     const deleteCrop = useDeleteCrop();
 
     const [cropTypeId, setCropTypeId] = useState(crop.crop_type_id);
-    const [status, setStatus] = useState(crop.status);
     const [growthStage, setGrowthStage] = useState(crop.growth_stage ?? '');
     const [savedCrop, setSavedCrop] = useState(null);
     const [deleteOpen, setDeleteOpen] = useState(false);
@@ -64,13 +56,12 @@ export default function CropEditScreen({
         label: type.name_es,
     }));
 
-    const canSave = Boolean(cropTypeId) && Boolean(status) && !updateCrop.isPending;
+    const canSave = Boolean(cropTypeId) && !updateCrop.isPending;
 
-    /** Valida los tres campos editables y envía el PATCH al backend. */
+    /** Valida los campos editables y envía el PATCH al backend. */
     const handleSave = () => {
         const parsed = updateCropSchema.safeParse({
             crop_type_id: cropTypeId,
-            status,
             growth_stage: growthStage.trim() || null,
         });
 
@@ -156,14 +147,6 @@ export default function CropEditScreen({
                     errorText="No se pudo cargar el catálogo de cultivos."
                     onRetry={() => cropTypes.refetch()}
                     emptyText="No hay tipos de cultivo registrados en el servidor."
-                />
-
-                <SelectField
-                    label="Estado"
-                    placeholder="Seleccionar estado"
-                    options={STATUS_OPTIONS}
-                    selectedId={status}
-                    onSelect={(option) => setStatus(option.id)}
                 />
 
                 <FormField

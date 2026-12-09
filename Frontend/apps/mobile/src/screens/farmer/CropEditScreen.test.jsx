@@ -1,7 +1,7 @@
 /**
  * Documento: pruebas de la edición de cultivo móvil.
  * Confirman que lote y fecha se muestran como solo lectura, que la ubicación no
- * se edita, que el PATCH envía solo tipo/estado/etapa y que eliminar pide
+ * se edita, que el PATCH envía solo tipo y etapa y que eliminar pide
  * confirmación.
  */
 import {
@@ -97,7 +97,7 @@ describe('CropEditScreen', () => {
         ).toBeTruthy();
     });
 
-    it('envía solo tipo, estado y etapa al PATCH', async () => {
+    it('envía solo tipo y etapa al PATCH', async () => {
         await renderScreen();
 
         await fireEvent.changeText(
@@ -114,7 +114,6 @@ describe('CropEditScreen', () => {
                     id: crop.id,
                     payload: {
                         crop_type_id: 3,
-                        status: 'active',
                         growth_stage: 'Maduración',
                     },
                 },

@@ -1,7 +1,8 @@
 /**
  * Documento: detalle de cultivo (web).
  * Muestra los datos que devuelve `GET /crops`: lote, tipo, fecha, estado y
- * coordenadas. Desde aquí se abre la edición (la ubicación es inmutable).
+ * coordenadas. Desde aquí se abre la edición y el historial de diagnósticos del
+ * cultivo (la ubicación es inmutable).
  */
 import { useMemo } from 'react';
 import { View } from 'react-native';
@@ -148,13 +149,23 @@ export default function CropDetailPage() {
                             </Text>
                         </View>
 
-                        {/* Edición limitada a tipo, estado y etapa; lote, fecha y ubicación son inmutables. */}
+                        {/* Edición limitada a tipo y etapa; lote, fecha y ubicación son inmutables. */}
                         <Button
                             title="Editar Información"
                             fullWidth
                             onPress={() =>
                                 navigate(
                                     `${ROUTES.farmerCrops}/${crop.id}/editar`
+                                )
+                            }
+                        />
+                        <Button
+                            title="Historial de diagnósticos"
+                            variant="outline"
+                            fullWidth
+                            onPress={() =>
+                                navigate(
+                                    `${ROUTES.farmerCrops}/${crop.id}/historial`
                                 )
                             }
                         />

@@ -83,20 +83,64 @@ export function formatCropDate(isoDate) {
 
 /**
  * Convierte lo que el usuario escribe en el campo de fecha a `MM/DD/YYYY`.
- * Solo acepta dígitos y agrega las barras: `10122023` → `10/12/2023`.
+ * Solo acepta dígitos y agrega las barras en cuanto se completa cada grupo:
+ * `1` → `1`, `10` → `10/`, `1012` → `10/12/`.
  *
  * @param {string} text Texto del campo.
  * @returns {string} Fecha parcial o completa con barras.
  */
 export function formatPlantingDateInput(text) {
     const digits = String(text).replace(/\D/g, '').slice(0, 8);
-    const parts = [
-        digits.slice(0, 2),
-        digits.slice(2, 4),
-        digits.slice(4, 8),
-    ].filter(Boolean);
+    const month = digits.slice(0, 2);
+    const day = digits.slice(2, 4);
+    const year = digits.slice(4, 8);
 
-    return parts.join('/');
+    if (digits.length <= 2) {
+        return digits.length === 2 ? `${month}/` : month;
+    }
+
+    if (digits.length <= 4) {
+        return digits.length === 4 ? `${month}/${day}/` : `${month}/${day}`;
+    }
+
+    return `${month}/${day}/${year}`;
+}
+
+/**
+ * Aplica `formatPlantingDateInput` respetando el borrado del último separador.
+ * Si el usuario borra una barra, no se vuelve a añadir para que pueda seguir
+ * borrando el grupo completo.
+ *
+ * @param {string} current Valor actual del campo ya formateado.
+ * @param {string} next Texto que reporta el input.
+ * @returns {string} Nuevo valor del campo.
+ */
+export function updatePlantingDateInput(current, next) {
+    const deletedSeparator =
+        current.endsWith('/') && next === current.slice(0, -1);
+
+    return deletedSeparator ? next : formatPlantingDateInput(next);
+}
+
+/**
+ * Indica si una fecha `AAAA-MM-DD` es posterior a hoy (hora local).
+ *
+ * @param {string} isoDate Fecha del contrato.
+ * @returns {boolean} `true` si la siembra quedaría en el futuro.
+ */
+export function isFuturePlantingDate(isoDate) {
+    if (!isoDate) {
+        return false;
+    }
+
+    const now = new Date();
+    const today = [
+        now.getFullYear(),
+        String(now.getMonth() + 1).padStart(2, '0'),
+        String(now.getDate()).padStart(2, '0'),
+    ].join('-');
+
+    return isoDate > today;
 }
 
 /**
