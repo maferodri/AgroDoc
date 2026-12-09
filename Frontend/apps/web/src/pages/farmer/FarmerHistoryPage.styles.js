@@ -1,52 +1,14 @@
 /**
  * Documento: estilos del historial de diagnósticos web.
- * Dos paneles (barra lateral + contenido) con lista de seguimiento y detalle.
+ * Encabezado de la página, lista de seguimiento y detalle; el marco (barra
+ * lateral y barra superior) lo aporta `FarmerLayout`.
  */
 import { StyleSheet } from 'react-native';
 
-export const getStyles = ({ colors, spacing, radius }) =>
+export const getStyles = ({ spacing, radius, colors }) =>
     StyleSheet.create({
-        screen: {
-            flex: 1,
-            flexDirection: 'row',
-            minHeight: '100vh',
-            backgroundColor: colors.background,
-        },
-        sidebar: {
-            width: 320,
-            borderRightWidth: 1,
-            borderRightColor: colors.border,
-        },
-        main: {
-            flex: 1,
-            backgroundColor: colors.background,
-        },
-        content: {
-            width: '100%',
-            maxWidth: 1180,
-            alignSelf: 'center',
-            gap: spacing.lg,
-            padding: spacing.xl,
-        },
-        topBar: {
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: spacing.md,
-        },
-        crumbs: {
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: spacing.sm,
-        },
-        account: {
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: spacing.md,
-        },
-        iconButton: {
-            padding: spacing.xs,
-            borderRadius: radius.full,
+        heading: {
+            gap: spacing.xs,
         },
         pressed: {
             opacity: 0.7,
@@ -72,12 +34,6 @@ export const getStyles = ({ colors, spacing, radius }) =>
         detail: {
             gap: spacing.md,
             maxWidth: 760,
-        },
-        backLink: {
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: spacing.xs,
-            alignSelf: 'flex-start',
         },
         image: {
             width: '100%',

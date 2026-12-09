@@ -28,6 +28,21 @@ describe('SidebarNav', () => {
         expect(screen.getByRole('tab', { name: 'Cerrar Sesión' })).toBeInTheDocument();
     });
 
+    it('muestra Consultas e Historial en el portal agrónomo', () => {
+        renderWithTheme(
+            <SidebarNav variant="agronomist" activeKey="history" />
+        );
+
+        expect(screen.getByText('Portal Agrónomo')).toBeInTheDocument();
+        expect(screen.getByRole('tab', { name: 'Consultas' })).toBeInTheDocument();
+        expect(
+            screen.getByRole('tab', { name: 'Historial' })
+        ).toHaveAttribute('aria-selected', 'true');
+        expect(
+            screen.queryByRole('button', { name: 'SUSCRIPCIÓN PREMIUM' })
+        ).not.toBeInTheDocument();
+    });
+
     it('deshabilita las claves indicadas sin bloquear cerrar sesión', () => {
         renderWithTheme(
             <SidebarNav disabledKeys={['crops', 'premium', 'logout']} />

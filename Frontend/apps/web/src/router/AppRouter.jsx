@@ -170,6 +170,9 @@ export default function AppRouter() {
                     element={<Navigate to={ROUTES.agronomistInbox} replace />}
                 />
                 <Route path="bandeja" element={<AgronomistLobby />} />
+                <Route path="bandeja/:id" element={<AgronomistLobby />} />
+                <Route path="historial" element={<AgronomistLobby />} />
+                <Route path="perfil" element={<AgronomistLobby />} />
                 <Route
                     path="*"
                     element={<Navigate to={ROUTES.agronomistInbox} replace />}

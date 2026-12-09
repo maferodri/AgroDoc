@@ -408,6 +408,43 @@ export async function mockApi(page) {
             return json(consultations);
         }
 
+        if (/^\/consultations\/[^/]+$/.test(path) && method === 'GET') {
+            const id = path.split('/')[2];
+            const consultation = consultations.find((row) => row.id === id);
+
+            if (!consultation) {
+                return json(
+                    { error: 'NOT_FOUND', message: 'Consulta no encontrada.' },
+                    404
+                );
+            }
+
+            // `ConsultationDetail`: consulta base + diagnóstico anidado.
+            return json({
+                ...consultation,
+                diagnosis_id: '44444444-4444-4444-8444-444444444444',
+                image_path: consultation.image_url,
+                model_was_correct: null,
+                updated_at: consultation.created_at,
+                diagnosis: {
+                    id: '44444444-4444-4444-8444-444444444444',
+                    user_id: consultation.requester_id,
+                    crop_id: null,
+                    image_path: consultation.image_url,
+                    model_version: 'v1.0.0',
+                    predicted_label: consultation.model_label,
+                    pest_id: null,
+                    confidence: consultation.model_confidence,
+                    threshold_used: 0.5,
+                    low_confidence: false,
+                    top_k: [],
+                    consultation_id: consultation.id,
+                    created_at: consultation.created_at,
+                    treatments: [],
+                },
+            });
+        }
+
         if (path === '/agronomists/me' && method === 'GET') {
             return json({
                 ...users.agronomist,

@@ -1,12 +1,14 @@
 /**
  * Documento: navegador del agrónomo (móvil).
- * Compone bandeja, historial y detalle, registra notificaciones push y abre la
- * consulta de una notificación tocada (también al arrancar la app).
+ * Compone bandeja, historial, perfil y detalle. La barra inferior cambia de
+ * sección, el icono de perfil de la barra superior abre el perfil y el detalle
+ * se abre al tocar una consulta o una notificación push (también al arrancar).
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { useLogout } from '@agrodoc/features';
-import { ConfirmDialog, Text, useTheme } from '@agrodoc/ui';
+import { ConfirmDialog, useTheme } from '@agrodoc/ui';
+import { BottomNav } from '../../components/BottomNav';
 import { TopBar } from '../../components/TopBar';
 import {
     subscribeToNotificationTaps,
@@ -16,17 +18,21 @@ import { getStyles } from './agronomistStyles';
 import ConsultDetailScreen from './ConsultDetailScreen';
 import HistoryScreen from './HistoryScreen';
 import InboxScreen from './InboxScreen';
+import ProfileScreen from './ProfileScreen';
 
-const TABS = [
-    ['inbox', 'Bandeja'],
-    ['history', 'Historial'],
+/** Secciones de la barra inferior y el título de la barra superior. */
+const SECTIONS = [
+    { key: 'inbox', icon: 'chat', label: 'Consultas', title: 'Consultas' },
+    { key: 'history', icon: 'history', label: 'Historial', title: 'Historial' },
 ];
 
 export default function AgronomistNavigator() {
     const theme = useTheme();
     const styles = useMemo(() => getStyles(theme), [theme]);
     const logout = useLogout();
-    const [tab, setTab] = useState('inbox');
+    const [view, setView] = useState('inbox');
+    // Sección desde la que se abrió el perfil, para regresar a ella.
+    const [profileReturn, setProfileReturn] = useState('inbox');
     const [selectedId, setSelectedId] = useState(null);
     const [confirmLogout, setConfirmLogout] = useState(false);
 
@@ -38,7 +44,7 @@ export default function AgronomistNavigator() {
         () =>
             subscribeToNotificationTaps((consultationId) => {
                 setSelectedId(consultationId);
-                setTab('inbox');
+                setView('inbox');
             }),
         []
     );
@@ -49,10 +55,29 @@ export default function AgronomistNavigator() {
         return <ConsultDetailScreen id={selectedId} onBack={handleBack} />;
     }
 
+    const isProfile = view === 'profile';
+    const section = SECTIONS.find((item) => item.key === view);
+
     return (
         <View style={styles.screen}>
             <TopBar
-                title="Panel del agrónomo"
+                title={isProfile ? 'Perfil' : section.title}
+                leftAction={
+                    isProfile
+                        ? {
+                              icon: 'chevronLeft',
+                              label: 'Regresar',
+                              onPress: () => setView(profileReturn),
+                          }
+                        : {
+                              icon: 'person',
+                              label: 'Mi perfil',
+                              onPress: () => {
+                                  setProfileReturn(view);
+                                  setView('profile');
+                              },
+                          }
+                }
                 rightActions={[
                     {
                         icon: 'door',
@@ -62,34 +87,26 @@ export default function AgronomistNavigator() {
                 ]}
             />
 
-            <View accessibilityRole="tablist" style={styles.tabs}>
-                {TABS.map(([key, label]) => {
-                    const active = tab === key;
-
-                    return (
-                        <Pressable
-                            key={key}
-                            accessibilityRole="tab"
-                            accessibilityState={{ selected: active }}
-                            onPress={() => setTab(key)}
-                            style={[styles.tab, active && styles.tabActive]}
-                        >
-                            <Text
-                                variant="caption"
-                                color={active ? 'textOnPrimary' : 'text'}
-                            >
-                                {label}
-                            </Text>
-                        </Pressable>
-                    );
-                })}
+            <View style={styles.body}>
+                {isProfile ? (
+                    <ProfileScreen />
+                ) : view === 'history' ? (
+                    <HistoryScreen onSelect={setSelectedId} />
+                ) : (
+                    <InboxScreen onSelect={setSelectedId} />
+                )}
             </View>
 
-            {tab === 'history' ? (
-                <HistoryScreen onSelect={setSelectedId} />
-            ) : (
-                <InboxScreen onSelect={setSelectedId} />
-            )}
+            <BottomNav
+                activeKey={view}
+                items={SECTIONS.map(({ key, icon, label }) => ({
+                    key,
+                    icon,
+                    label,
+                }))}
+                showCapture={false}
+                onSelect={setView}
+            />
 
             <ConfirmDialog
                 visible={confirmLogout}

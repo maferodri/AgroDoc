@@ -11,23 +11,8 @@ export const getStyles = ({ colors, spacing, radius, typography }) =>
             flex: 1,
             backgroundColor: colors.background,
         },
-        tabs: {
-            flexDirection: 'row',
-            gap: spacing.xs,
-            paddingHorizontal: spacing.md,
-            paddingVertical: spacing.xs,
-            backgroundColor: colors.surface,
-            borderBottomWidth: 1,
-            borderBottomColor: colors.background,
-        },
-        tab: {
+        body: {
             flex: 1,
-            alignItems: 'center',
-            paddingVertical: spacing.xs,
-            borderRadius: radius.full,
-        },
-        tabActive: {
-            backgroundColor: colors.primary,
         },
         content: {
             gap: spacing.md,
@@ -164,5 +149,10 @@ export const getStyles = ({ colors, spacing, radius, typography }) =>
         actions: {
             gap: spacing.sm,
             marginTop: spacing.xs,
+        },
+        availabilityRow: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.sm,
         },
     });

@@ -125,6 +125,18 @@ test('el agricultor consulta su historial de diagnósticos sin cámara', async (
         page.getByAltText('Foto del cultivo diagnosticado')
     ).toBeVisible();
     await expect(page.getByText('Aplicación de fungicida')).toBeVisible();
+
+    // El detalle solo tiene el regreso de la barra superior.
+    await expect(
+        page.getByRole('button', { name: 'Volver al historial' })
+    ).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Regresar' }).click();
+    await expect(page).toHaveURL(/\/agricultor\/historial$/);
+
+    // Desde el historial general el regreso lleva al inicio del portal.
+    await page.getByRole('button', { name: 'Regresar' }).click();
+    await expect(page).toHaveURL(/\/agricultor$/);
 });
 
 test('el agricultor abre el historial de un cultivo y su diagnóstico', async ({
@@ -152,6 +164,18 @@ test('el agricultor abre el historial de un cultivo y su diagnóstico', async ({
         page.getByAltText('Foto del cultivo diagnosticado')
     ).toBeVisible();
     await expect(page.getByText('Aplicación de fungicida')).toBeVisible();
+
+    // El detalle vuelve al historial del cultivo, no al general.
+    await page.getByRole('button', { name: 'Regresar' }).click();
+    await expect(page).toHaveURL(
+        /\/agricultor\/cultivos\/88888888-8888-4888-8888-888888888888\/historial$/
+    );
+
+    // La barra superior del historial filtrado vuelve al detalle del cultivo.
+    await page.getByRole('button', { name: 'Regresar' }).click();
+    await expect(page).toHaveURL(
+        /\/agricultor\/cultivos\/88888888-8888-4888-8888-888888888888$/
+    );
 });
 
 test('el agricultor edita un cultivo y confirma los cambios', async ({
@@ -260,18 +284,39 @@ test('al promover a agrónomo se abre el perfil opcional', async ({ page }) => {
     ).toHaveCount(0);
 });
 
-test('el agrónomo ve la bandeja con imagen, diagnóstico y confianza', async ({
-    page,
-}) => {
+test('el agrónomo navega bandeja, historial y perfil', async ({ page }) => {
     await login(page, 'agronomo@agrodoc.com');
 
-    await expect(page).toHaveURL(/\/agronomo$/);
+    await expect(page).toHaveURL(/\/agronomo\/bandeja$/);
     await expect(page.getByText('Bandeja de consultas')).toBeVisible();
     await expect(page.getByText('Maize Leaf Spot')).toBeVisible();
     await expect(page.getByText('Confianza 93%')).toBeVisible();
     await expect(
         page.getByRole('img', { name: 'Foto del cultivo' })
     ).toBeVisible();
+
+    // La barra lateral cambia entre consultas e historial.
+    await page.getByRole('tab', { name: 'Historial' }).click();
+    await expect(page).toHaveURL(/\/agronomo\/historial$/);
+    await expect(page.getByText('Historial de consultas')).toBeVisible();
+
+    await page.getByRole('tab', { name: 'Consultas' }).click();
+    await expect(page).toHaveURL(/\/agronomo\/bandeja$/);
+
+    // El detalle se abre por URL y la topbar regresa a la bandeja.
+    await page
+        .getByRole('button', { name: 'Consulta Maize Leaf Spot' })
+        .click();
+    await expect(page).toHaveURL(/\/agronomo\/bandeja\/66666666/);
+    await expect(page.getByTestId('consultation-detail')).toBeVisible();
+    await page.getByRole('button', { name: 'Regresar' }).click();
+    await expect(page).toHaveURL(/\/agronomo\/bandeja$/);
+
+    // El avatar de la topbar abre el perfil del agrónomo.
+    await page.getByRole('button', { name: 'Mi perfil' }).click();
+    await expect(page).toHaveURL(/\/agronomo\/perfil$/);
+    await expect(page.getByText('Mi perfil')).toBeVisible();
+    await expect(page.getByLabel('Especialidad')).toHaveValue('Fitopatología');
 });
 
 test('la landing pública presenta AgroDoc y lleva al login', async ({ page }) => {

@@ -43,6 +43,7 @@ const SIDEBAR_VARIANTS = {
         showPremium: false,
         navItems: [
             { key: 'inbox', icon: 'chat', label: 'Consultas' },
+            { key: 'history', icon: 'history', label: 'Historial' },
         ],
     },
 };

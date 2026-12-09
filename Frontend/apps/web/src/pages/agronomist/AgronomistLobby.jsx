@@ -1,12 +1,14 @@
 /**
  * Documento: panel del agrónomo (web).
+ * La sección activa la decide la barra lateral (`/agronomo/bandeja`,
+ * `/agronomo/historial` y `/agronomo/perfil`, esta última desde el avatar).
  * Compone la bandeja de consultas, el detalle con la conversación y los
- * tratamientos, el historial de casos resueltos y la tarjeta del perfil.
- * Toda la lógica de datos vive en @agrodoc/features; aquí solo hay estado
- * visual (pestaña, consulta seleccionada, orden y página del historial).
+ * tratamientos, el historial de casos resueltos y el perfil. Toda la lógica de
+ * datos vive en @agrodoc/features; aquí solo hay el orden y la página.
  */
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
     byOldest,
     byUrgency,
@@ -27,14 +29,8 @@ import { AgronomistProfile } from '../../components/AgronomistProfile';
 import { ConsultationDetail } from '../../components/ConsultationDetail';
 import { ConsultationInbox } from '../../components/ConsultationInbox';
 import { ConsultationsHistory } from '../../components/ConsultationsHistory';
+import { ROUTES } from '../../router/routes';
 import { getStyles } from './AgronomistLobby.styles';
-
-/** Pestañas del panel: bandeja, historial y perfil. */
-const TABS = [
-    ['inbox', 'Bandeja'],
-    ['history', 'Historial'],
-    ['profile', 'Mi perfil'],
-];
 
 /** Filas por página del historial. */
 const HISTORY_PAGE_SIZE = 10;
@@ -47,11 +43,18 @@ function orderConsultations(consultations, sort) {
 export default function AgronomistLobby() {
     const theme = useTheme();
     const styles = useMemo(() => getStyles(theme), [theme]);
-    const { user } = useAuth();
+    const navigate = useNavigate();
+    const { pathname } = useLocation();
+    const { id } = useParams();
 
-    const [tab, setTab] = useState('inbox');
     const [sort, setSort] = useState('oldest');
-    const [selectedId, setSelectedId] = useState(null);
+
+    // La barra lateral decide la sección; `id` abre una consulta de la bandeja.
+    const view = pathname.startsWith(ROUTES.agronomistProfile)
+        ? 'profile'
+        : pathname.startsWith(ROUTES.agronomistHistory)
+          ? 'history'
+          : 'inbox';
 
     // Bandeja: solo consultas abiertas o asignadas (HU1).
     const inboxQuery = useConsultations({ sort });
@@ -67,119 +70,72 @@ export default function AgronomistLobby() {
     const profileQuery = useAgronomistProfile();
     const updateProfile = useUpdateAgronomistProfile();
 
-    if (tab === 'profile') {
+    if (view === 'profile') {
         return (
-            <View style={styles.screen}>
-                <Header theme={theme} user={user} tab={tab} onTabChange={setTab} />
-                <View style={styles.profileSection}>
+            <View style={styles.profileSection}>
+                <Text variant="title">Mi perfil</Text>
+                {profileQuery.isLoading ? (
+                    <Text color="notselected">Cargando perfil…</Text>
+                ) : profileQuery.isError ? (
+                    <Text color="danger">No se pudo cargar el perfil.</Text>
+                ) : (
                     <AgronomistProfile
                         account={profileQuery.data}
                         profile={profileQuery.data?.profile}
-                        loading={profileQuery.isLoading}
                         canEdit
                         saving={updateProfile.isPending}
                         error={updateProfile.error?.message}
                         onSave={(changes) => updateProfile.mutate(changes)}
                     />
-                </View>
+                )}
             </View>
         );
     }
 
-    if (tab === 'history') {
+    if (view === 'history') {
         return (
-            <View style={styles.screen}>
-                <Header theme={theme} user={user} tab={tab} onTabChange={setTab} />
-                <View style={styles.historySection}>
-                    <Text variant="title">Historial de consultas</Text>
+            <View style={styles.historySection}>
+                <Text variant="title">Historial de consultas</Text>
 
-                    {historyQuery.isLoading ? (
-                        <Text color="notselected">Cargando historial…</Text>
-                    ) : null}
+                {historyQuery.isLoading ? (
+                    <Text color="notselected">Cargando historial…</Text>
+                ) : null}
 
-                    {historyQuery.isError ? (
-                        <Text color="danger">No se pudo cargar el historial.</Text>
-                    ) : null}
+                {historyQuery.isError ? (
+                    <Text color="danger">No se pudo cargar el historial.</Text>
+                ) : null}
 
-                    {historyQuery.isSuccess ? (
-                        <ConsultationsHistory
-                            consultations={history}
-                            pageSize={HISTORY_PAGE_SIZE}
-                            onSelect={(id) => {
-                                setSelectedId(id);
-                                setTab('inbox');
-                            }}
-                        />
-                    ) : null}
-                </View>
+                {historyQuery.isSuccess ? (
+                    <ConsultationsHistory
+                        consultations={history}
+                        pageSize={HISTORY_PAGE_SIZE}
+                        onSelect={(consultationId) =>
+                            navigate(
+                                `${ROUTES.agronomistInbox}/${consultationId}`
+                            )
+                        }
+                    />
+                ) : null}
             </View>
         );
     }
 
-    // Bandeja con detalle: si hay una consulta seleccionada, se muestra su panel.
-    if (selectedId) {
-        return (
-            <View style={styles.screen}>
-                <Header theme={theme} user={user} tab={tab} onTabChange={setTab} />
-                <ConsultationPanel
-                    id={selectedId}
-                    onBack={() => setSelectedId(null)}
-                />
-            </View>
-        );
+    // Bandeja con detalle: la consulta de la URL ocupa el cuerpo.
+    if (id) {
+        return <ConsultationPanel id={id} />;
     }
 
     return (
-        <View style={styles.screen}>
-            <Header theme={theme} user={user} tab={tab} onTabChange={setTab} />
-            <View style={styles.body}>
-                <ConsultationInbox
-                    consultations={inbox}
-                    sort={sort}
-                    onSortChange={setSort}
-                    selectedId={selectedId}
-                    onSelect={setSelectedId}
-                    loading={inboxQuery.isLoading}
-                    error={inboxQuery.isError}
-                />
-            </View>
-        </View>
-    );
-}
-
-/** Encabezado con el nombre del agrónomo y las pestañas del panel. */
-function Header({ theme, user, tab, onTabChange }) {
-    const styles = useMemo(() => getStyles(theme), [theme]);
-
-    return (
-        <View style={styles.header}>
-            <View style={styles.headerText}>
-                <Text variant="title">Panel del agrónomo</Text>
-                <Text variant="body" color="notselected">
-                    {user?.full_name ?? 'Agrónomo'}
-                </Text>
-            </View>
-
-            <View accessibilityRole="tablist" style={styles.tabs}>
-                {TABS.map(([key, label]) => {
-                    const active = tab === key;
-
-                    return (
-                        <Text
-                            key={key}
-                            variant="caption"
-                            color={active ? 'textOnPrimary' : 'text'}
-                            accessibilityRole="tab"
-                            accessibilityState={{ selected: active }}
-                            onPress={() => onTabChange(key)}
-                            style={[styles.tab, active && styles.tabActive]}
-                        >
-                            {label}
-                        </Text>
-                    );
-                })}
-            </View>
-        </View>
+        <ConsultationInbox
+            consultations={inbox}
+            sort={sort}
+            onSortChange={setSort}
+            onSelect={(consultationId) =>
+                navigate(`${ROUTES.agronomistInbox}/${consultationId}`)
+            }
+            loading={inboxQuery.isLoading}
+            error={inboxQuery.isError}
+        />
     );
 }
 
@@ -187,7 +143,7 @@ function Header({ theme, user, tab, onTabChange }) {
  * Detalle de una consulta conectado al backend: trae el detalle, la conversación,
  * el cultivo y el catálogo de plagas, y envía mensajes y la resolución.
  */
-function ConsultationPanel({ id, onBack }) {
+function ConsultationPanel({ id }) {
     const theme = useTheme();
     const styles = useMemo(() => getStyles(theme), [theme]);
     const { user } = useAuth();
@@ -205,20 +161,8 @@ function ConsultationPanel({ id, onBack }) {
 
     if (detailQuery.isLoading || !consultation) {
         return (
-            <View style={styles.body}>
-                <View style={styles.backLink}>
-                    <Text
-                        variant="link"
-                        color="primary"
-                        accessibilityRole="button"
-                        onPress={onBack}
-                    >
-                        ← Volver a la bandeja
-                    </Text>
-                </View>
-                <View style={styles.historySection}>
-                    <Text color="notselected">Cargando consulta…</Text>
-                </View>
+            <View style={styles.historySection}>
+                <Text color="notselected">Cargando consulta…</Text>
             </View>
         );
     }
@@ -253,7 +197,6 @@ function ConsultationPanel({ id, onBack }) {
                         modelWasCorrect ?? consultation.model_was_correct ?? true,
                 })
             }
-            onBack={onBack}
         />
     );
 }
